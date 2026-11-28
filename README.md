@@ -22,6 +22,7 @@ Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B to board (on-sc
 - **Your ship.** An FTL-style deck plan: build gun batteries, holds, galleys, sick bays and more. Six hull types; capture and keep prizes.
 - **Ship battles.** Real-time broadsides with round, chain and grape shot.
 - **Boarding.** Turn-based, ranked crew combat: your captain and three officers against theirs, while the crews brawl on deck.
+- **Brutal battles.** Muzzle flashes and drifting gun smoke, splinters, shot holes, fires that spread and kill crew, falling masts, magazine explosions, bodies and blood in the water, and blood-soaked boarding fights where wounds show on every fighter. A title-screen switch turns blood and gore off.
 - **Raids.** Mass land battles. Sack, ransom or claim towns as your own havens.
 - **Characters.** A pixel-art creator with body, face, hair, beards, scars, jewellery, hats, coats, sashes, boots, peg legs, hooks and parrots. Restyle yourself and your officers at any Tailor & Barber.
 
