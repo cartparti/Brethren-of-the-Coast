@@ -1,0 +1,32 @@
+# Brethren of the Coast
+
+An open-world pirate RPG set in the Caribbean of 1715. Sail every island from the Bahamas to the Spanish Main, trade, take prizes, board enemy decks, raid towns and plant your flag, while keeping your crew fed, watered and loyal.
+
+![Brethren of the Coast icon](web/icons/icon-192.png)
+
+## Play
+
+- **On your phone:** open the GitHub Pages site, then use **Add to Home Screen** (iPhone: Safari → Share) or **Install app** (Android: Chrome → ⋮). It runs full screen and works offline.
+- **On PC:** open the same site in any modern browser.
+
+Map: tap or click to sail, drag to pan, scroll or pinch to zoom.
+Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B to board (on-screen buttons on touch).
+
+## What's in the game
+
+- **The whole Caribbean.** Every large island and around 90 small ones, 26 ports held by England, France, Spain, the Netherlands and the Brethren.
+- **Sailing.** Click-to-sail with wind, live merchant, navy and pirate traffic, storms and calms.
+- **Survival.** Food, water and rum each day; fever and scurvy; morale and mutiny; Oregon Trail-style events.
+- **Trade.** Supply-and-demand prices, cargo contracts, smuggling to pirate havens.
+- **Your ship.** An FTL-style deck plan: build gun batteries, holds, galleys, sick bays and more. Six hull types; capture and keep prizes.
+- **Ship battles.** Real-time broadsides with round, chain and grape shot.
+- **Boarding.** Turn-based, ranked crew combat: your captain and three officers against theirs, while the crews brawl on deck.
+- **Raids.** Mass land battles. Sack, ransom or claim towns as your own havens.
+- **Characters.** A pixel-art creator with body, face, hair, beards, scars, jewellery, hats, coats, sashes, boots, peg legs, hooks and parrots. Restyle yourself and your officers at any Tailor & Barber.
+
+## Layout
+
+- `web/` – the game, served as-is: `index.html`, the install manifest, the offline service worker, icons and fonts.
+- `.github/workflows/pages.yml` – publishes `web/` to GitHub Pages on every push to `main`.
+
+When you change the game, bump `CACHE` in `web/sw.js` so installed copies pick up the new version.
