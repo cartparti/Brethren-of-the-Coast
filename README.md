@@ -14,6 +14,7 @@ Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B to board (on-sc
 
 ## What's in the game
 
+- **Your story, your loyalties.** Choose where you were born, your heritage, faith and upbringing. You start as an independent captain; take commissions from governors and the Brethren council, earn merit, swear allegiance, rise through the ranks, draw pay, or defect.
 - **The whole Caribbean.** Every large island and around 90 small ones, 26 ports held by England, France, Spain, the Netherlands and the Brethren.
 - **Sailing.** Click-to-sail with wind, live merchant, navy and pirate traffic, storms and calms.
 - **Survival.** Food, water and rum each day; fever and scurvy; morale and mutiny; Oregon Trail-style events.
