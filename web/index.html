@@ -392,6 +392,7 @@ const GOODS={food:{n:'Provisions',p:6},water:{n:'Fresh Water',p:2},rum:{n:'Rum',
 const TRADE_GOODS=['sugar','tobacco','cocoa','logwood','cloth','spice'];
 
 const SHIPS={
+  pinnace:{n:'Pinnace',hull:70,guns:2,crew:22,cargo:55,speed:1.08,turn:1.45,slots:2,price:700,len:36,w:12,tier:1},
   sloop:{n:'Sloop',hull:110,guns:6,crew:50,cargo:100,speed:1.15,turn:1.35,slots:5,price:1800,len:46,w:14,tier:1},
   schooner:{n:'Schooner',hull:130,guns:8,crew:65,cargo:120,speed:1.2,turn:1.2,slots:6,price:3200,len:52,w:15,tier:1},
   brigantine:{n:'Brigantine',hull:185,guns:12,crew:100,cargo:130,speed:1.02,turn:1.0,slots:8,price:6500,len:60,w:17,tier:2},
@@ -412,6 +413,9 @@ const MODULES={
   armory:{n:'Armory',d:'Crew fight 15% harder when boarding or raiding',c:750,fx:{armory:.15},sym:'A'},
 };
 const ITEMS={
+  knife:{n:'Rusty knife',slot:'blade',dmg:[2,5],c:5},
+  nogun:{n:'No firearm',slot:'gun',dmg:[0,0],c:0},
+  rags:{n:'Ragged shirt',slot:'coat',prot:0,c:0},
   cutlass:{n:'Cutlass',slot:'blade',dmg:[4,7],c:120},
   axe:{n:'Boarding Axe',slot:'blade',dmg:[5,9],c:320},
   rapier:{n:'Rapier',slot:'blade',dmg:[5,9],acc:8,c:450},
@@ -576,17 +580,18 @@ function repAdd(f,v){G.rep[f]=clamp(G.rep[f]+v,-100,100)}
 
 function newGame(o){
   const S0=computeStart(o),startPort=S0.port;
-  G={v:2,day:1,t:1,player:{look:o.look||randomLook('pirates','captain'),name:o.name,nation:null,birth:o.birth,heritage:o.heritage,faith:o.faith,bg:o.bg,st:S0.st,lvl:1,xp:0,pts:0,hp:34,maxhp:34,gear:{blade:'cutlass',gun:'pistol',coat:o.bg==='officer'?'naval':'jerkin',hat:'tricorn'}},
-    officers:[mkOfficer(o.bg==='surgeon'?'surgeon':'brawler')],ship:{type:'sloop',name:o.ship||'Sea Wolf',hull:110,sails:100,crew:32,sick:0,modules:['hold',null,null,null,null]},
-    cargo:{food:30,water:34,rum:12,shot:60,medicine:3+S0.med,sugar:0,tobacco:0,cocoa:0,logwood:0,cloth:0,spice:0,timber:0,stone:0},
-    gold:S0.gold,morale:70,daysAtSea:0,wind:rand(0,Math.PI*2),windS:1,calmUntil:0,
+  G={v:2,day:1,t:1,player:{look:o.look||randomLook('pirates','captain'),name:o.name,nation:null,birth:o.birth,heritage:o.heritage,faith:o.faith,bg:o.bg,st:S0.st,lvl:1,xp:0,pts:0,hp:30,maxhp:30,gear:{blade:'knife',gun:'nogun',coat:'rags',hat:'bandana'}},
+    officers:[],ship:{type:'pinnace',name:o.ship||'Sea Wolf',hull:70,sails:100,crew:12,sick:0,modules:[null,null]},
+    cargo:{food:10,water:12,rum:3,shot:12,medicine:S0.med,sugar:0,tobacco:0,cocoa:0,logwood:0,cloth:0,spice:0,timber:0,stone:0},
+    gold:S0.gold,morale:55,daysAtSea:0,wind:rand(0,Math.PI*2),windS:1,calmUntil:0,
     rep:S0.rep,marque:null,allegiance:null,colonies:[],rank:0,merit:{},payAt:0,quests:[],ports:{},ships:[],nextId:1,respawn:[],logs:[],stats:{prizes:0,sunk:0,raids:0},
     x:0,y:0,h:0,target:null,best:1e9,stall:0};
   for(const p of PORTS)G.ports[p.id]=newPortState(p);
   const sp=PORTMAP[startPort];G.x=sp.x;G.y=sp.y;G.home=startPort;
   for(let i=0;i<20;i++)spawnShip();
   cam.x=G.x;cam.y=G.y;cam.z=1.15;
-  log(`${o.name} takes command of the ${G.ship.name} at ${sp.name}.`,'good');
+  log(`${o.name} has a leaky pinnace, a dozen hungry hands and ${G.gold} gold to their name.`,'good');
+  log('Sell what you can, buy provisions, and find work in the taverns and governors\' houses.');
   log('Tap the sea to set a course. Tap a port to sail there and dock.');
   log('You serve no flag. Governors and the Brethren council offer commissions; earn their trust and you can join them.');
   enterMap();openPort(startPort);
@@ -1090,7 +1095,7 @@ ACT.lend=d=>{const s=LOOT.s;if(d.m==='free'){if(s.kind!=='pirate')repAdd(s.facti
 
 // ================= boarding =================
 function unitFromPlayer(){const p=G.player,b=ITEMS[p.gear.blade],g=ITEMS[p.gear.gun],c=ITEMS[p.gear.coat];
-  return{id:'cap',name:p.name,cls:'Captain',hp:p.hp,maxhp:p.maxhp,mel:[b.dmg[0]+p.st.sword*.5,b.dmg[1]+p.st.sword*.6],gun:[g.dmg[0]+p.st.gun*.5,g.dmg[1]+p.st.gun*.6],aoeGun:g.aoe,prot:c.prot||0,dodge:6+p.st.sword+(c.dodge||0),acc:(b.acc||0)+p.st.gun,spd:5+Math.floor(p.st.sail/3),skills:['slash','lunge','pistol','rally','brace'],side:'a',look:p.look,weapon:p.gear.blade,ref:'player',cd:{}}}
+  return{id:'cap',name:p.name,cls:'Captain',hp:p.hp,maxhp:p.maxhp,mel:[b.dmg[0]+p.st.sword*.5,b.dmg[1]+p.st.sword*.6],gun:[g.dmg[0]+p.st.gun*.5,g.dmg[1]+p.st.gun*.6],aoeGun:g.aoe,prot:c.prot||0,dodge:6+p.st.sword+(c.dodge||0),acc:(b.acc||0)+p.st.gun,spd:5+Math.floor(p.st.sail/3),skills:['slash','lunge','pistol','rally','brace'].filter(k=>k!=='pistol'||p.gear.gun!=='nogun'),side:'a',look:p.look,weapon:p.gear.blade,ref:'player',cd:{}}}
 function unitFromOfficer(o){const c=CLASSES[o.cls];const sc=1+(o.lvl-1)*.1;return{id:o.id,name:o.name.split(' ')[0],cls:c.n,hp:o.hp,maxhp:o.maxhp,mel:c.mel.map(v=>v*sc),gun:c.gun.map(v=>v*sc),prot:c.prot,dodge:c.dodge,acc:0,spd:c.spd,skills:c.skills,side:'a',look:o.look,weapon:officerBlade(o),ref:o,cd:{}}}
 function genFoes(s){const t=SHIPS[s.type];const tier=t.tier;const sc=.8+tier*.22+G.player.lvl*.05;const f=s.faction;
   const pool=s.kind==='navy'?['marine','marine','musketeer']:s.kind==='pirate'?['cutthroat','cutthroat','musketeer']:['sailor','sailor','cutthroat'];
@@ -1586,7 +1591,7 @@ function drawNeckwear(g,nk,col){
   else if(nk==='Gold chain'){for(let x=10;x<14.2;x+=.5)PH(g,x,14.2+(2-Math.abs(x-12))*.45,'#f0c860');EL(g,12,15.8,.7,.7,'#e0b040');PH(g,11.75,15.6,'#fff0b0')}}
 function drawBlade(g,k,hx,hy,ang){const st='#dfe5e8',sdc='#8a949a',gold='#c9a24a';const dx=Math.cos(ang),dy=Math.sin(ang),nx=-dy,ny=dx;
   if(k==='axe'){const L=6.6,x2=hx+dx*L,y2=hy+dy*L;LB(g,hx-dx*.8,hy-dy*.8,x2,y2,.35,.35,'#6a4628');PG(g,[[x2-nx*.2,y2-ny*.2],[x2-dx*2.4-nx*.2,y2-dy*2.4-ny*.2],[x2-dx*2.8-nx*2.8,y2-dy*2.8-ny*2.8],[x2+dx*.4-nx*3,y2+dy*.4-ny*3]],st);return}
-  const len=k==='rapier'?9.5:k==='sabre'?8.4:7.4,curve=k==='rapier'?0:k==='sabre'?.9:1.5;
+  const len=k==='rapier'?9.5:k==='sabre'?8.4:k==='knife'?3.6:7.4,curve=k==='rapier'||k==='knife'?0:k==='sabre'?.9:1.5;
   for(let i=0;i<=12;i++){const t=i/12,bend=Math.sin(t*Math.PI)*curve,x=hx+dx*(t*len+.6)-nx*bend,y=hy+dy*(t*len+.6)-ny*bend;EL(g,x,y,k==='rapier'?.25:(1-t)*.35+.3,k==='rapier'?.25:.3,i>=11?sdc:st)}
   if(k==='rapier'){EL(g,hx+dx*.5,hy+dy*.5,1.2,.8,gold);LB(g,hx+dx*.6-nx*1.6,hy+dy*.6-ny*1.6,hx+dx*.6+nx*1.6,hy+dy*.6+ny*1.6,.2,.2,gold)}
   else EL(g,hx+dx*.5,hy+dy*.5,1.35,.6,gold);PH(g,hx-dx*.8,hy-dy*.8,shade(gold,.7))}
@@ -1774,7 +1779,8 @@ const PRESETS={
 };
 function hiddenOpt(L,k){return(k==='fh'&&L.g===1)||(k==='pr'&&L.ex!==1)||(k==='blC'&&!(L.bl===1||L.bl===3))||(k==='vsC'&&!L.vs)||(k==='hatC'&&(!L.hat||L.hat===8))||((k==='ctC'||k==='tr')&&!L.ct)||(k==='shC'&&L.sh===3)||(k==='nkC'&&L.nk!==1)||(k==='sl'&&L.ct)}
 function tatHint(L){const n=[];if(L.tCh&&L.sh!==3)n.push('chest ink shows with a bare chest');if((L.tRA||L.tLA)&&(L.ct||(!L.sl&&L.sh<2)))n.push('arm ink shows with rolled sleeves or sleeveless and no coat');if(L.tLg&&!([1,3,4].includes(L.pa)&&L.so<2))n.push('shin ink shows with ragged, rolled or wide trousers and no tall boots');return n.length?`<p class="muted" style="margin:0;font-size:13px">Hidden by clothes: ${n.join('; ')}.</p>`:''}
-function lookEditor(L){const tab=S.etab||'body';
+const START_OUTFIT={hat:4,hatC:12,sh:0,shC:1,sl:1,vs:0,ct:0,tr:0,nk:0,bl:0,sd:0,gl:0,pa:3,paC:8,so:2,ex:0,inj:0};
+function lookEditor(L){const create=S.editCtx==='create',TABS=create?EDIT_TABS.filter(t=>!['coat','lower','extras'].includes(t[0])):EDIT_TABS;if(!TABS.some(t=>t[0]===S.etab))S.etab='body';const tab=S.etab||'body';if(create){Object.assign(L,START_OUTFIT);EDIT.body=EDIT.body.filter(o=>o[0]!=='inj')}else if(!EDIT.body.some(o=>o[0]==='inj'))EDIT.body.push(['inj','Old wounds','inj']);
   const rows=EDIT[tab].filter(o=>!hiddenOpt(L,o[0])).map(([k,lab,list,col])=>{
     const nm=i=>list==='cloth'?LK.clothN[i]:list==='ink'?LK.inkN[i]:String(i+1);
     const ctl=col?`<div class="sws">${LK[list].map((c,i)=>`<button class="sw" style="--c:${c}" data-a="lkc" data-k="${k}" data-i="${i}" aria-pressed="${(L[k]||0)===i}" aria-label="${esc(lab)}: ${nm(i)}" title="${list==='cloth'||list==='ink'?nm(i):''}"></button>`).join('')}</div>`
@@ -1786,7 +1792,7 @@ function lookEditor(L){const tab=S.etab||'body';
    <div class="row" style="justify-content:center"><button class="btn sm" data-a="lkv">${S.pview==='b'?'Turn to front':'Turn around'}</button><button class="btn sm" data-a="lkr">Randomise</button></div>
    <div class="pvc"><span class="lbl">Move</span><div class="chipset">${POSES.map(p=>`<button class="btn sm ${pv===p[0]?'on':''}" data-a="ppose" data-p="${p[0]}">${p[1]}</button>`).join('')}</div>
    <span class="lbl">Mood</span><div class="chipset">${EMOS.map(e=>`<button class="btn sm ${pe===e[0]?'on':''}" data-a="pemo" data-e="${e[0]}">${e[1]}</button>`).join('')}</div></div></div>
-   <div class="cedr"><div class="etabs">${EDIT_TABS.map(t=>`<button class="btn sm ${tab===t[0]?'on':''}" data-a="etab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div><div class="opts">${pre}${rows}${tab==='tattoos'?tatHint(L):''}</div></div></div>`}
+   <div class="cedr"><div class="etabs">${TABS.map(t=>`<button class="btn sm ${tab===t[0]?'on':''}" data-a="etab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div><div class="opts">${create?'<p class="muted" style="margin:0;font-size:13px">You start with nothing: ragged trousers, a linen shirt, boots and a bandana. Buy better clothes at any Tailor &amp; Barber once you have coin.</p>':''}${pre}${rows}${tab==='tattoos'?tatHint(L):''}</div></div></div>`}
 function reEdit(){if(S.editCtx==='create')renderCreate(true);else if(S.editCtx==='tailor')renderPort(true)}
 ACT.lk=d=>{const o=Object.values(EDIT).flat().find(x=>x[0]===d.k);const n=LK[o[2]].length;S.draft[d.k]=((S.draft[d.k]||0)+ +d.d+n)%n;reEdit()};
 ACT.lkc=d=>{S.draft[d.k]=+d.i;reEdit()};
@@ -1798,7 +1804,7 @@ ACT.ppose=d=>{S.ppose=d.p;S.pt0=performance.now();if(d.p==='down'||d.p==='hit')S
 ACT.pemo=d=>{S.pemo=d.e;reEdit()};
 function officerBlade(o){return{brawler:'axe',marksman:'cutlass',surgeon:'rapier',quartermaster:'sabre'}[o.cls]||'cutlass'}
 function resolveLook(cv){const k=cv.dataset.look;
-  if(k==='draft')return{L:S.draft,weapon:G?G.player.gear.blade:'cutlass',view:S.pview||'f',pose:S.ppose||'idle',emo:S.pemo||'neutral',draft:true};
+  if(k==='draft')return{L:S.draft,weapon:G?G.player.gear.blade:'knife',view:S.pview||'f',pose:S.ppose||'idle',emo:S.pemo||'neutral',draft:true};
   if(k==='player'&&G)return{L:G.player.look,weapon:G.player.gear.blade,emo:G.player.hp<G.player.maxhp*.35?'hurt':G.morale>72?'happy':G.morale<25?'scared':'neutral'};
   if(k.startsWith('off:')&&G){const o=G.officers.find(x=>x.id===k.slice(4));return o&&{L:o.look,weapon:officerBlade(o),emo:o.hp<o.maxhp*.35?'hurt':'neutral'}}
   if(k.startsWith('vis:')&&S.visit){const o=S.visit.officers[+k.slice(4)];return o&&{L:o.look,weapon:officerBlade(o),emo:'smug'}}
@@ -1888,12 +1894,12 @@ const BACKGROUNDS=[
   {id:'sailor',n:'Sailor',st:{sail:4,lead:1},d:'Seamanship +4, Leadership +1. Your ship is faster and turns tighter.'},
   {id:'duelist',n:'Duelist',st:{sword:4,gun:1},d:'Swordplay +4, Marksmanship +1. Deadly in boarding actions.'},
   {id:'gunner',n:'Gunner',st:{gun:4,sail:1},d:'Marksmanship +4, Seamanship +1. Pistols and aimed shots hit hard.'},
-  {id:'merchant',n:'Merchant',st:{trade:4,lead:1},gold:1400,d:'Trade +4, Leadership +1, and 1,400 starting gold.'},
-  {id:'surgeon',n:'Ship\'s surgeon',st:{lead:2,trade:1,gun:1},med:12,d:'Leadership +2. Starts with a surgeon officer and a chest of medicine.'},
+  {id:'merchant',n:'Merchant',st:{trade:4,lead:1},gold:250,d:'Trade +4, Leadership +1, and a purse of 250 gold instead of 60.'},
+  {id:'surgeon',n:'Ship\'s surgeon',st:{lead:2,trade:1,gun:1},med:8,d:'Leadership +2. You carry a small chest of medicine.'},
   {id:'navigator',n:'Navigator',st:{sail:3,trade:2},d:'Seamanship +3, Trade +2. You read the stars and the charts.'},
   {id:'smuggler',n:'Smuggler',st:{trade:3,sail:2},rep:{pirates:10,england:-3,spain:-3,france:-3,dutch:-3},d:'Trade +3, Seamanship +2. The Brethren know you; customs men do too.'},
   {id:'maroon',n:'Maroon',st:{sword:3,sail:2},rep:{pirates:8},d:'Swordplay +3, Seamanship +2. You broke your chains and lived free in the hills before you took to the sea.'},
-  {id:'officer',n:'Cashiered officer',st:{lead:3,sword:2},d:'Leadership +3, Swordplay +2. Thrown out of a navy, but you kept the coat.'},
+  {id:'officer',n:'Cashiered officer',st:{lead:3,sword:2},d:'Leadership +3, Swordplay +2. Thrown out of a navy with nothing but your wits.'},
 ];
 const BY=a=>Object.fromEntries(a.map(x=>[x.id,x]));
 const BIRTH_BY=BY(BIRTHPLACES),HER_BY=BY(HERITAGES),FAITH_BY=BY(FAITHS),BG_BY=BY(BACKGROUNDS);
@@ -1919,7 +1925,7 @@ function heritageName(h,g){const P=NAMEPOOL[(HER_BY[h]||HERITAGES[0]).names];ret
 function computeStart(o){const B=BIRTH_BY[o.birth]||BIRTHPLACES[0],H=HER_BY[o.heritage]||HERITAGES[0],F=FAITH_BY[o.faith]||FAITHS[0],K=BG_BY[o.bg]||BACKGROUNDS[0];
   const st={sword:2,gun:2,sail:2,trade:2,lead:2};for(const k in K.st)st[k]+=K.st[k];for(const k in F.st||{})st[k]+=F.st[k];
   const rep={england:0,france:0,spain:0,dutch:0,pirates:0};const add=m=>{for(const k in m||{})rep[k]+=m[k]};add(B.rep);for(const l of H.langs)rep[l]+=4;add(F.rep);add(K.rep);
-  return{st,rep,gold:K.gold||800,port:B.port,med:K.med||0}}
+  return{st,rep,gold:K.gold||60,port:B.port,med:K.med||0}}
 function originLine(){const p=G.player;if(!p.birth)return `${p.nation?FACTIONS[p.nation].adj:''} ${p.bg}`;return `${HER_BY[p.heritage].n} ${BG_BY[p.bg].n.toLowerCase()} · born in ${BIRTH_BY[p.birth].n} · ${FAITH_BY[p.faith].n}`}
 
 // character creation, step one: your story
@@ -2447,7 +2453,7 @@ function genTown(pid){const P=PORTMAP[pid],ps=PS(pid),f=ps.faction,ST=TSTYLE[f]|
   s.spawn={x:pierX+3.5,y:yW+2.5};return s}
 
 // ---- your ship
-const SHIPDIM={sloop:[5,16,1],schooner:[5,18,2],brigantine:[6,22,2],fluyt:[7,24,3],frigate:[8,30,3],galleon:[9,34,3]};
+const SHIPDIM={pinnace:[5,13,1],sloop:[5,16,1],schooner:[5,18,2],brigantine:[6,22,2],fluyt:[7,24,3],frigate:[8,30,3],galleon:[9,34,3]};
 const hullHalf=(t,W)=>W/2*Math.min(1,Math.sqrt(Math.max(0,t)/.28))*(t>.92?1-(t-.92)*2.2:1);
 function shipHull(s,SW,SL,cx,top,floor){const rows=[];for(let y=0;y<SL;y++){const t=(y+.5)/SL,hw=hullHalf(t,SW),x0=Math.round(cx-hw),x1=Math.round(cx+hw)-1;rows.push([x0,x1]);for(let x=x0;x<=x1;x++)setT(s,x,top+y,(x===x0||x===x1||y===0||y===SL-1)?T.RAIL:floor)}return rows}
 const G_crew=()=>{G.crewLooks=G.crewLooks||Array.from({length:16},()=>randomLook('pirates','crew'));return G.crewLooks};
@@ -2580,7 +2586,7 @@ function prismGeo(w,d,h,alongZ){const hw=w/2+.25,hd=d/2+.25,v=[];const P=(a,b,c)
 function hullShape(pts){const sh=new THREE.Shape();pts.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));return sh}
 function deckTex(){if(W3.texCache.deck)return W3.texCache.deck;return W3.texCache.deck=texFrom(cvs2(32,32,g=>{PX(g,0,0,32,32,'#b8834e');for(let i=0;i<8;i++)PX(g,i*4,0,1,32,'#8a5a30')}),[1,1])}
 const P3H={table:.5,counter:.75,barrel:.62,keg:.55,crate:.55,stove:.62,bed:.4,desk:.52,pew:.4,altar:.7,candles:.72,mannequin:1.2,shipmodel:.65,plans:.56,timber:.4,cot:.35,bench:.32,well:.55,cart:.7,hay:.55,bonfire:.12,gallows:3,flowers:.3,ropes:.2,helm:.8,capstan:.6,bell:1.2,chest:.4,kegs:.55,sails:.4,workbench:.58,chart:.58,plant:.6,stool:.3,chair:.35,anchor:.3,fountain:.55,stall:.7,rock:.8,stake:.9,crop:.3,cane:1.4,logs:.45};
-const SHIPSPEC={sloop:{fb:1.3,masts:[[.46,14]],sq:false},schooner:{fb:1.4,masts:[[.34,15],[.62,16]],sq:false},brigantine:{fb:1.8,masts:[[.32,18],[.62,19]],sq:true},fluyt:{fb:2,masts:[[.26,17],[.5,19],[.74,15]],sq:true},frigate:{fb:2.4,masts:[[.26,21],[.5,23],[.74,18]],sq:true,castle:true},galleon:{fb:3,masts:[[.27,22],[.5,24],[.73,18]],sq:true,castle:true}};
+const SHIPSPEC={pinnace:{fb:1.1,masts:[[.45,10]],sq:false},sloop:{fb:1.3,masts:[[.46,14]],sq:false},schooner:{fb:1.4,masts:[[.34,15],[.62,16]],sq:false},brigantine:{fb:1.8,masts:[[.32,18],[.62,19]],sq:true},fluyt:{fb:2,masts:[[.26,17],[.5,19],[.74,15]],sq:true},frigate:{fb:2.4,masts:[[.26,21],[.5,23],[.74,18]],sq:true,castle:true},galleon:{fb:3,masts:[[.27,22],[.5,24],[.73,18]],sq:true,castle:true}};
 function floorsOf(b){return b.kind==='church'?0:b.planks?1:(b.role==='gov'||b.role==='tavern'||b.h>=5)?3:2}
 function facadeCanvas(b,ST,Hu,front){const PU=32,pw=b.w*PU,ph=Math.round(Hu*PU),FH=Math.round(2.1*PU),floors=Math.max(1,Math.round((Hu-.3)/2.1));return cvs2(pw,ph,(g)=>{const wall=b.wall;PX(g,0,0,pw,ph,wall);
   for(let i=0;i<pw*ph/90;i++){const u=hh(i,b.x,b.y);PX(g,u%pw,(u>>>7)%ph,2,1,shade(wall,.93+(u%5)/50))}
@@ -2901,7 +2907,7 @@ ACT.continue=()=>{const sv=loadGame();if(!sv)return;G=sv;migrateLooks();G.coloni
 const keepNames=()=>{const a=$('#crName'),b=$('#crShip');if(a)CR.name=a.value.trim()||CR.name;if(b)CR.ship=b.value.trim()||CR.ship};
 ACT.crBack=()=>{closeModal();titleScreen()};
 ACT.crStep=d=>{keepNames();CR.step=+d.s;S.pview='f';renderCreate()};
-ACT.crGo=()=>{keepNames();closeModal();const look=CR.look;CR.look=null;CR.step=1;S.editCtx=null;newGame({name:CR.name||heritageName(CR.heritage,look&&look.g===1),birth:CR.birth,heritage:CR.heritage,faith:CR.faith,bg:CR.bg,ship:CR.ship||'Sea Wolf',look})};
+ACT.crGo=()=>{keepNames();closeModal();const look=Object.assign(CR.look||randomLook('pirates','crew'),START_OUTFIT);CR.look=null;CR.step=1;S.editCtx=null;newGame({name:CR.name||heritageName(CR.heritage,look&&look.g===1),birth:CR.birth,heritage:CR.heritage,faith:CR.faith,bg:CR.bg,ship:CR.ship||'Sea Wolf',look})};
 function gameOver(text){G.over=true;try{localStorage.removeItem(SAVEKEY)}catch(e){}enterMap();
   openModal(`<div class="mh"><h2>The End of Captain ${esc(G.player.name)}</h2><span class="lbl">Day ${G.day}</span></div><div class="mb"><p class="prose">${esc(text)}</p><div class="cards"><div class="card"><div class="stat"><span>Gold</span><b class="mono">${fmt(G.gold)}</b></div><div class="stat"><span>Prizes</span><b class="mono">${G.stats.prizes}</b></div><div class="stat"><span>Ships sunk</span><b class="mono">${G.stats.sunk}</b></div><div class="stat"><span>Towns raided</span><b class="mono">${G.stats.raids}</b></div><div class="stat"><span>Level</span><b class="mono">${G.player.lvl}</b></div></div></div><div class="row"><button class="btn pri" data-a="restart">A new captain</button></div></div>`)}
 ACT.restart=()=>{closeModal();G=null;titleScreen()};
