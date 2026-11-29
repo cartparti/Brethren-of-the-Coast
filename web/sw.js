@@ -1,8 +1,8 @@
 // Offline cache: the whole game is a handful of files, so cache them all on install.
-const CACHE='brethren-v8';
+const CACHE='brethren-v9';
 const FILES=['./','index.html','manifest.webmanifest','fonts/fonts.css',
   'fonts/IMFellEnglishSC-400.woff2','fonts/PirataOne-400.woff2','fonts/Rajdhani-500.woff2','fonts/Rajdhani-600.woff2','fonts/Rajdhani-700.woff2','fonts/ShareTechMono-400.woff2','fonts/UnifrakturMaguntia-400.woff2',
-  'icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
+  'vendor/three.min.js','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 // Network first for the page (so updates arrive when online), cache first for everything else.

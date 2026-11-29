@@ -16,6 +16,8 @@ Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B to board (on-sc
 ## What's in the game
 
 - **Your story, your loyalties.** Choose where you were born, your heritage, faith and upbringing. You start as an independent captain; take commissions from governors and the Brethren council, earn merit, swear allegiance, rise through the ranks, draw pay, or defect.
+- **A 3D world on foot.** Towns, taverns, governors' houses, churches, forts, manors and your own ship are full 3D scenes with a chase camera, warm haze and pixel-art characters, with a minimap and a touch joystick on phones (switch to the flat 2D view any time).
+- **Colonies.** Found settlements on any unclaimed coast and build them up with gold, timber, stone and settlers: stockade, stone fort, manor house, wharf, warehouse, houses, farms, lumber camp, quarry, plantation, tavern and church. Collect taxes, move goods, station a garrison, and defend against raiders.
 - **Walk the world.** Step ashore in every port: each town is laid out in its nation's style (Spanish stucco and tile, English brick and slate, French shutters and balconies, Dutch gables, pirate shacks and tents), with taverns, governors' houses, churches, shops and homes you can enter, and townsfolk, guards and animals going about their day. Walk your own ship's deck and below decks, where every module you build is a room.
 - **The whole Caribbean.** Every large island and around 90 small ones, 26 ports held by England, France, Spain, the Netherlands and the Brethren.
 - **Sailing.** Click-to-sail with wind, live merchant, navy and pirate traffic, storms and calms.

@@ -304,14 +304,42 @@ canvas.porbig{border:2px solid #3f220f}
 #wprompt{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 72px);pointer-events:auto;font-size:17px;padding:10px 16px;white-space:nowrap}
 .whint{position:absolute;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);font:600 12px var(--f-body);color:#fff6dc;text-shadow:0 1px 2px #000}
 @media (max-width:640px){.whint{display:none}#wprompt{bottom:calc(env(safe-area-inset-bottom,0px) + 112px)}#whud .wbtns{max-width:calc(100% - 20px)}}
+
+/* 3D view, minimap, joystick */
+#cv3{position:fixed;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#wmini{position:absolute;left:max(10px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 74px);width:112px;height:112px;border:3px solid #6a3e1c;border-radius:10px;box-shadow:0 0 0 2px #2b1a0e,0 4px 12px rgba(0,0,0,.4);background:#1f9fca;pointer-events:none}
+#wjoy{position:absolute;left:max(20px,env(safe-area-inset-left,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 26px);width:124px;height:124px;border-radius:50%;background:rgba(43,26,14,.28);border:2px solid rgba(255,240,200,.6);pointer-events:auto;display:none;touch-action:none}
+#wjoy i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:rgba(255,236,190,.9);border:3px solid #6a3e1c;pointer-events:none}
+@media (pointer:coarse){#wjoy{display:block}.whint{display:none}#wprompt{bottom:calc(env(safe-area-inset-bottom,0px) + 168px)}}
+/* menus that work on phones and desktops */
+.menu-btn{display:none}
+@media (pointer:coarse){.btn{min-height:42px}.btn.sm{min-height:36px}.tab{min-height:42px}.sw{width:34px;height:34px}}
+@media (max-width:640px){
+  #modal{padding:0;align-items:stretch}
+  #modal>.panel{width:100%;max-height:none;height:100%;border-width:0;border-radius:0;box-shadow:none}
+  .mh{padding:calc(env(safe-area-inset-top,0px) + 10px) max(12px,env(safe-area-inset-right,0px)) 10px max(12px,env(safe-area-inset-left,0px));flex-wrap:wrap;gap:8px}
+  .mh h2{font-size:26px}.mh .row{gap:6px}
+  .tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:8px max(10px,env(safe-area-inset-left,0px)) 0}.tabs::-webkit-scrollbar{display:none}.tab{flex:none;padding:9px 12px}
+  .mb{padding:12px max(12px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 28px) max(12px,env(safe-area-inset-left,0px))}
+  .cards{grid-template-columns:1fr}
+  table.mkt thead{display:none}table.mkt,table.mkt tbody{display:block}
+  table.mkt tr{display:grid;grid-template-columns:1fr auto auto auto;gap:6px 12px;padding:10px 0;border-bottom:1px solid rgba(122,74,36,.25);align-items:center}
+  table.mkt td{border:0;padding:0}table.mkt td:empty{display:none}table.mkt td:last-child{grid-column:1/-1}table.mkt td:last-child .row{flex-wrap:wrap!important}
+  table.mkt td.n::before{content:attr(data-l)' ';font:12px var(--f-fell);color:#a8401c}
+  #hud{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;pointer-events:auto}#hud::-webkit-scrollbar{display:none}.chip{flex:none}
+  .menu-btn{display:inline-flex}#side .row{display:none}#side.open .row{display:flex}#side.open{background:rgba(248,234,208,.96);border:3px solid #6a3e1c;border-radius:8px;padding:8px}
+  #bctl .grp{flex:1 1 auto;justify-content:center}.sbox{width:min(270px,48vw)}
+}
 </style>
 
 <canvas id="cv"></canvas>
+<canvas id="cv3" hidden></canvas>
 <div id="hud" hidden></div>
 <div id="whud" hidden></div>
 <div id="log" hidden></div>
 <div id="ctx" hidden></div>
 <div id="side" hidden>
+  <button class="btn menu-btn" data-a="sideMenu" aria-label="Menu">☰ Menu</button>
   <div class="row" style="justify-content:flex-end">
     <button class="btn" data-a="openShip">Ship</button>
     <button class="btn" data-a="openCaptain">Captain</button>
@@ -334,6 +362,7 @@ canvas.porbig{border:2px solid #3f220f}
 <div id="title" hidden></div>
 <div id="modal" hidden><div class="panel" id="mp"></div></div>
 
+<script src="vendor/three.min.js"></script>
 <script>
 "use strict";
 // ================= utilities =================
@@ -549,9 +578,9 @@ function newGame(o){
   const S0=computeStart(o),startPort=S0.port;
   G={v:2,day:1,t:1,player:{look:o.look||randomLook('pirates','captain'),name:o.name,nation:null,birth:o.birth,heritage:o.heritage,faith:o.faith,bg:o.bg,st:S0.st,lvl:1,xp:0,pts:0,hp:34,maxhp:34,gear:{blade:'cutlass',gun:'pistol',coat:o.bg==='officer'?'naval':'jerkin',hat:'tricorn'}},
     officers:[mkOfficer(o.bg==='surgeon'?'surgeon':'brawler')],ship:{type:'sloop',name:o.ship||'Sea Wolf',hull:110,sails:100,crew:32,sick:0,modules:['hold',null,null,null,null]},
-    cargo:{food:30,water:34,rum:12,shot:60,medicine:3+S0.med,sugar:0,tobacco:0,cocoa:0,logwood:0,cloth:0,spice:0},
+    cargo:{food:30,water:34,rum:12,shot:60,medicine:3+S0.med,sugar:0,tobacco:0,cocoa:0,logwood:0,cloth:0,spice:0,timber:0,stone:0},
     gold:S0.gold,morale:70,daysAtSea:0,wind:rand(0,Math.PI*2),windS:1,calmUntil:0,
-    rep:S0.rep,marque:null,allegiance:null,rank:0,merit:{},payAt:0,quests:[],ports:{},ships:[],nextId:1,respawn:[],logs:[],stats:{prizes:0,sunk:0,raids:0},
+    rep:S0.rep,marque:null,allegiance:null,colonies:[],rank:0,merit:{},payAt:0,quests:[],ports:{},ships:[],nextId:1,respawn:[],logs:[],stats:{prizes:0,sunk:0,raids:0},
     x:0,y:0,h:0,target:null,best:1e9,stall:0};
   for(const p of PORTS)G.ports[p.id]=newPortState(p);
   const sp=PORTMAP[startPort];G.x=sp.x;G.y=sp.y;G.home=startPort;
@@ -632,6 +661,7 @@ cv.addEventListener('wheel',e=>{if(S.screen!=='map')return;e.preventDefault();co
 
 function mapTap(sx,sy){
   const[x,y]=toWorld(sx,sy);
+  for(const c of G.colonies||[])if(Math.hypot(c.x-x,c.y-y)<22/cam.z+8){G.target={x:c.x,y:c.y,colony:c.id};G.best=1e9;G.stall=0;S.follow=true;log(`Course set for ${c.name}.`);return}
   let port=null,bd=1e9;for(const p of PORTS){const d=Math.hypot(p.x-x,p.y-y);if(d<22/cam.z+8&&d<bd){bd=d;port=p}}
   if(port){G.target={x:port.x,y:port.y,port:port.id};log(`Course set for ${port.name}.`)}
   else{G.target={x,y}}
@@ -660,7 +690,7 @@ function movePlayer(days){
   G.x+=Math.cos(a)*step;G.y+=Math.sin(a)*step;G.h+=angDiff(G.h,a)*Math.min(1,days*10);
   if(d<G.best-1){G.best=d;G.stall=0}else{G.stall+=days;if(G.stall>1.2){G.target=null;if(T.port&&d<40){arrive(T)}else log('The pilot finds no passage that way.','bad')}}
 }
-function arrive(T){T=T||G.target;G.target=null;if(T&&T.port){openPort(T.port)}else{const q=nearTreasure();if(q)log('This is the island from the map. Dig here.','good')}}
+function arrive(T){T=T||G.target;G.target=null;if(T&&T.colony){enterColony(T.colony)}else if(T&&T.port){openPort(T.port)}else{const q=nearTreasure();if(q)log('This is the island from the map. Dig here.','good')}}
 function nearPort(){let best=null,bd=40;for(const p of PORTS){const d=Math.hypot(p.x-G.x,p.y-G.y);if(d<bd){bd=d;best=p}}return best}
 function nearTreasure(){return G.quests.find(q=>q.type==='treasure'&&!q.done&&Math.hypot(q.x-G.x,q.y-G.y)<Math.max(34,q.r+22))}
 function checkEncounters(){
@@ -690,7 +720,7 @@ function newDay(){
   if(st.carp&&sh.hull<st.hull)sh.hull=Math.min(st.hull,sh.hull+st.carp);
   if(G.player.hp<G.player.maxhp)G.player.hp=Math.min(G.player.maxhp,G.player.hp+2);
   for(const o of G.officers)o.hp=Math.min(o.maxhp,o.hp+2);
-  G.wind+=rand(-.25,.25);
+  G.wind+=rand(-.25,.25);colonyDay();
   for(const q of G.quests)if(q.deadline&&!q.done&&!q.failed&&G.day>q.deadline){q.failed=true;log(`Contract failed: ${q.title}.`,'bad');if(q.type==='deliver')repAdd(PS(q.to).faction,-5);if(q.type==='job')repAdd(q.f,-4)}
   if(sh.crew<=0){gameOver('The last of your crew is gone. The ship drifts on, a ghost among the cays.');return}
   if(G.morale<12&&Math.random()<.28){mutinyEvent();return}
@@ -748,6 +778,7 @@ function hud(){
     +`<div class="chip" id="wind"><svg id="windArrow" viewBox="0 0 24 24" style="transform:rotate(${wdeg}deg)"><path d="M3 12h15M13 6l6 6-6 6" stroke="#f1d48b" stroke-width="2.4" fill="none"/></svg><div><div class="lbl">Wind</div><div class="v">${G.calmUntil>G.t?'Calm':compass(G.wind)}</div></div></div>`;
   paintLooks($('#hud'));const ctxEl=$('#ctx');let h='';
   const np=nearPort();if(np&&!G.target)h+=`<button class="btn pri" data-a="dock" data-p="${np.id}">Enter ${esc(np.name)}</button>`;
+  const nc=nearColony();if(nc&&!G.target)h+=`<button class="btn pri" data-a="enterCol" data-c="${nc.id}">Enter ${esc(nc.name)}</button>`;else if(!np&&!G.target&&canFoundHere())h+=`<button class="btn" data-a="foundAsk">Found a colony here</button>`;
   const tq=nearTreasure();if(tq&&!G.target)h+=`<button class="btn pri" data-a="dig">Dig for treasure</button>`;
   if(G.target)h+=`<button class="btn" data-a="stop">Heave to</button>`;
   ctxEl.innerHTML=h;ctxEl.hidden=!h;
@@ -762,10 +793,10 @@ ACT.save=()=>{saveGame();log('Game saved.','good')};
 function saveGame(){try{localStorage.setItem(SAVEKEY,JSON.stringify(G))}catch(e){log('Could not save in this browser.','bad')}}
 function loadGame(){try{const s=localStorage.getItem(SAVEKEY);return s?JSON.parse(s):null}catch(e){return null}}
 
-function enterMap(){S.screen='map';for(const id of['#hud','#log','#side'])$(id).hidden=false;for(const id of['#bhud','#bctl','#bmsg','#board','#title','#bfxc','#whud'])$(id).hidden=true;hud();renderLog()}
+function enterMap(){S.screen='map';for(const id of['#hud','#log','#side'])$(id).hidden=false;for(const id of['#bhud','#bctl','#bmsg','#board','#title','#bfxc','#whud','#cv3'])$(id).hidden=true;hud();renderLog()}
 
 // ================= port =================
-function refreshPort(id){const st=PS(id),p=PORTMAP[id];const days=G.t-st.last;if(days>0){const k=1-Math.pow(.96,days);for(const g in GOODS)st.stock[g]=lerp(st.stock[g],st.eq[g],k);st.recruits=Math.min(p.size*14,st.recruits+days*.6*p.size);const maxG=p.size*45*(st.sackedUntil>G.t?.4:1);st.garrison=Math.min(maxG,st.garrison+days*p.size*.5);st.fort=Math.min(p.size*8,st.fort+days*.15);st.last=G.t}}
+function refreshPort(id){const st=PS(id),p=PORTMAP[id];for(const g in GOODS)if(st.stock[g]==null){const eq=p.size*(p.prod.includes(g)?120:p.dem.includes(g)?22:50);st.eq[g]=eq;st.stock[g]=eq;st.vr[g]=1}const days=G.t-st.last;if(days>0){const k=1-Math.pow(.96,days);for(const g in GOODS)st.stock[g]=lerp(st.stock[g],st.eq[g],k);st.recruits=Math.min(p.size*14,st.recruits+days*.6*p.size);const maxG=p.size*45*(st.sackedUntil>G.t?.4:1);st.garrison=Math.min(maxG,st.garrison+days*p.size*.5);st.fort=Math.min(p.size*8,st.fort+days*.15);st.last=G.t}}
 function priceOf(id,g){const p=PORTMAP[id],st=PS(id);let m=1;if(p.prod.includes(g))m=.55;if(p.dem.includes(g))m=1.6;if(st.faction==='pirates'&&['food','water','shot','medicine'].includes(g)&&!p.prod.includes(g))m*=1.2;if(st.sackedUntil>G.t)m*=1.3;
   return Math.max(1,GOODS[g].p*m*st.vr[g]*Math.sqrt(clamp(st.eq[g]/Math.max(1,st.stock[g]),.4,2.6)))}
 const buyP=(id,g)=>Math.max(1,Math.ceil(priceOf(id,g)*(1.06-G.player.st.trade*.012)));
@@ -801,10 +832,10 @@ ACT.ptab=d=>{S.tab=d.t;S.selSlot=null;S.tlr=null;S.editCtx=null;renderPort()};
 ACT.leavePort=()=>{if(S.screen==='walk'){S.scene=null;$('#whud').hidden=true;S.screen='map'}S.tlr=null;S.editCtx=null;closeModal();S.inPort=false;S.port=null;for(const s of G.ships)if(Math.hypot(s.x-G.x,s.y-G.y)<40)s.cool=Math.max(s.cool,G.t+1);enterMap()};
 function marketTab(id){const p=PORTMAP[id];
   const rows=Object.keys(GOODS).map(g=>{const b=buyP(id,g),s=sellP(id,g),have=Math.floor(G.cargo[g]);const tag=p.prod.includes(g)?'<span class="good">cheap here</span>':p.dem.includes(g)?'<span class="warnc">in demand</span>':'';
-    return `<tr><td>${GOODS[g].n} <span class="lbl">${tag}</span></td><td class="n">${b}</td><td class="n">${s}</td><td class="n">${have}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-a="buy" data-g="${g}" data-n="1">+1</button><button class="btn sm" data-a="buy" data-g="${g}" data-n="10">+10</button><button class="btn sm" data-a="buy" data-g="${g}" data-n="max">Max</button><button class="btn sm" data-a="sell" data-g="${g}" data-n="10" ${have?'':'disabled'}>−10</button><button class="btn sm" data-a="sell" data-g="${g}" data-n="all" ${have?'':'disabled'}>Sell all</button></div></td></tr>`}).join('');
+    return `<tr><td>${GOODS[g].n} <span class="lbl">${tag}</span></td><td class="n" data-l="Buy">${b}</td><td class="n" data-l="Sell">${s}</td><td class="n" data-l="Hold">${have}</td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-a="buy" data-g="${g}" data-n="1">+1</button><button class="btn sm" data-a="buy" data-g="${g}" data-n="10">+10</button><button class="btn sm" data-a="buy" data-g="${g}" data-n="max">Max</button><button class="btn sm" data-a="sell" data-g="${g}" data-n="10" ${have?'':'disabled'}>−10</button><button class="btn sm" data-a="sell" data-g="${g}" data-n="all" ${have?'':'disabled'}>Sell all</button></div></td></tr>`}).join('');
   const st=shipStats();const need=Math.ceil(G.ship.crew/10*(st.galley?.75:1));
   return `<div class="row" style="justify-content:space-between"><span class="muted">Hold ${cargoUsed()} / ${st.cargo}. Your crew of ${G.ship.crew} needs about ${need} provisions and ${Math.ceil(need*1.15)} water a day.</span><button class="btn pri" data-a="provision">Provision for 20 days</button></div>
-  <div class="tw"><table class="t"><thead><tr><th>Goods</th><th style="text-align:right">Buy</th><th style="text-align:right">Sell</th><th style="text-align:right">Hold</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`}
+  <div class="tw"><table class="t mkt"><thead><tr><th>Goods</th><th style="text-align:right">Buy</th><th style="text-align:right">Sell</th><th style="text-align:right">Hold</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`}
 function doBuy(g,n){const id=S.port;let bought=0,spent=0;for(let i=0;i<n;i++){const pr=buyP(id,g);if(G.gold<pr||cargoFree()<1)break;G.gold-=pr;G.cargo[g]+=1;PS(id).stock[g]=Math.max(1,PS(id).stock[g]-1);bought++;spent+=pr}return[bought,spent]}
 ACT.buy=d=>{const n=d.n==='max'?9999:+d.n;const[b]=doBuy(d.g,n);if(!b)log(G.gold<buyP(S.port,d.g)?'Not enough gold.':'The hold is full.','bad');renderPort()};
 ACT.sell=d=>{const id=S.port,g=d.g;let n=d.n==='all'?Math.floor(G.cargo[g]):Math.min(+d.n,Math.floor(G.cargo[g]));let got=0;for(let i=0;i<n;i++){const pr=sellP(id,g);G.gold+=pr;got+=pr;G.cargo[g]-=1;PS(id).stock[g]+=1}if(n)log(`Sold ${n} ${GOODS[g].n} for ${got} gold.`);renderPort()};
@@ -1152,7 +1183,7 @@ function boardEnd(win,done){if(!done){BD.over=true;BD.victor=win?'a':'f';BD.cur=
     enterMap();openModal(`<div class="mh"><h2>Overwhelmed</h2></div><div class="mb"><p class="prose">You come to on your own deck with a split scalp. The ${esc(s.name)}'s crew have stripped your hold, emptied half your strongbox (${fmt(g)} gold) and gone, laughing. Your surviving crew stare at you, wondering if you are still fit to be captain.</p><div class="row"><button class="btn pri" data-a="close">Lick your wounds</button></div></div>`)}}
 
 // ================= raid (mass battle) =================
-ACT.raid=d=>{$('#whud').hidden=true;S.scene=null;const id=d.p,p=PORTMAP[id],st=PS(id),ss=shipStats();closeModal();
+ACT.raid=d=>{$('#whud').hidden=true;$('#cv3').hidden=true;dispose3D(S.scene);S.scene=null;const id=d.p,p=PORTMAP[id],st=PS(id),ss=shipStats();closeModal();
   const f=st.faction;if(f==='pirates'){repAdd('pirates',-35)}else{repAdd(f,-30);for(const n of NATIONS)if(atWar(n,f))repAdd(n,G.marque===n?10:3)}
   let rep='';
   if(d.m==='bombard'){G.cargo.shot-=ss.guns*3;const fd=Math.min(st.fort,ss.guns*rand(.35,.6));st.fort-=fd;const dmg=Math.round(st.fort*rand(1.5,3)+rand(4,12));G.ship.hull=Math.max(1,G.ship.hull-dmg);rep=`Your broadsides silence ${Math.round(fd)} of the fort's guns. Return fire costs you ${dmg} hull.`}
@@ -1257,6 +1288,9 @@ function renderMap(){
     if(G&&!welcome(f)&&!own){ctx.strokeStyle='#e0402c';ctx.lineWidth=1.5;ctx.strokeRect(p.x-r-3,p.y-r-3,r*2+6,r*2+6)}
     if(z>.6||p.size===3){const fs=Math.max(10,12/Math.min(z,1.3))*(p.size===3?1.08:1);ctx.font=`700 ${fs/z*Math.min(z,1.3)}px 'Rajdhani', sans-serif`;ctx.lineWidth=3/z;ctx.strokeStyle='rgba(5,12,17,.85)';const ty=p.y-r-9/Math.max(z,.8);ctx.strokeText(p.name,p.x,ty);ctx.fillStyle='#f3ead2';ctx.fillText(p.name,p.x,ty)}}
   if(!G)return;
+  for(const c of G.colonies||[]){const r=40+Math.min(60,c.pop*.6);ctx.fillStyle='rgba(242,179,42,.13)';ctx.strokeStyle='rgba(242,179,42,.7)';ctx.lineWidth=1.5/z;ctx.setLineDash([4/z,4/z]);ctx.beginPath();ctx.arc(c.x,c.y,r,0,6.3);ctx.fill();ctx.stroke();ctx.setLineDash([]);
+    const d=7;ctx.fillStyle='#3f220f';ctx.beginPath();ctx.moveTo(c.x,c.y-d-2);ctx.lineTo(c.x+d+2,c.y);ctx.lineTo(c.x,c.y+d+2);ctx.lineTo(c.x-d-2,c.y);ctx.fill();ctx.fillStyle='#f2b32a';ctx.beginPath();ctx.moveTo(c.x,c.y-d);ctx.lineTo(c.x+d,c.y);ctx.lineTo(c.x,c.y+d);ctx.lineTo(c.x-d,c.y);ctx.fill();
+    const fs=13/Math.min(z,1.3);ctx.font=`700 ${fs}px 'Rajdhani', sans-serif`;ctx.textAlign='center';ctx.lineWidth=3/z;ctx.strokeStyle='rgba(5,12,17,.85)';ctx.strokeText(c.name,c.x,c.y-d-8/Math.max(z,.8));ctx.fillStyle='#ffd45a';ctx.fillText(c.name,c.x,c.y-d-8/Math.max(z,.8))}
   // ai ships
   const sc=Math.max(.9,1.15/z*1.1);
   for(const s of G.ships){const col=FACTIONS[s.faction].color;drawShip(ctx,s.x,s.y,s.h,sc,s.faction==='pirates'?'#111':col,{wake:true,sail:s.kind==='pirate'?'#3a3a3a':undefined,ring:s.bounty||s.treasure?'#e0402c':(hostileShip(s)?'rgba(224,64,44,.6)':null)})}
@@ -2336,12 +2370,12 @@ function genChurch(pid,b,ST,f){const w=14,h=16,cath=f==='spain'||f==='france',s=
     opts:()=>[{l:'Pray',f:()=>churchPray(f)},{l:'Donate 25 gold',f:()=>churchDonate(f)},{l:'Light a candle (2 gold)',f:()=>{if(G.gold<2)return;G.gold-=2;G.morale=clamp(G.morale+1,0,100);log('You light a candle for those lost at sea.')}}]});
   for(let i=0;i<3;i++){const[x,y]=[pick([3,4,9,10]),pick([7,9,11,13])];addNPC(s,{x:x+.5,y:y+.5,wander:false,name:name(),role:'Worshipper',look:townsfolkLook(f),line:()=>'*whispers a prayer*'})}return s}
 function churchPray(f){if(S.prayDay===G.day){log('You have already prayed today.');return}S.prayDay=G.day;G.player.hp=Math.min(G.player.maxhp,G.player.hp+Math.ceil(G.player.maxhp*.25));G.morale=clamp(G.morale+3,0,100);log('You kneel and pray. You feel stronger.','good')}
-function churchDonate(f){if(G.gold<25)return log('You have no coin to give.','bad');G.gold-=25;const fa=FAITH_BY[G.player.faith];const match=fa&&((fa.id==='catholic'&&(f==='spain'||f==='france'))||(fa.id==='anglican'&&f==='england')||(fa.id==='reformed'&&f==='dutch'));repAdd(f,match?5:2);log(`The ${match?'grateful ':''}priest blesses your voyage.`,'good')}
+function churchDonate(f){if(f==='colony'){if(G.gold<25)return;G.gold-=25;G.morale=clamp(G.morale+3,0,100);return log('The chapel bell rings for its governor.','good')}if(G.gold<25)return log('You have no coin to give.','bad');G.gold-=25;const fa=FAITH_BY[G.player.faith];const match=fa&&((fa.id==='catholic'&&(f==='spain'||f==='france'))||(fa.id==='anglican'&&f==='england')||(fa.id==='reformed'&&f==='dutch'));repAdd(f,match?5:2);log(`The ${match?'grateful ':''}priest blesses your voyage.`,'good')}
 function genHouse(pid,b,ST,f){const w=10,h=9,s=interiorBase(w,h,ST.inFloor===T.TILE?T.TILE:T.PLANK,ST.inWall,b.name,'Home',()=>enterTown(pid,b));
   obj(s,'bed',1,2,2,3,{c:pick(['#c8b896','#8a2a1c','#1f2e4c','#3e4c2c'])});obj(s,'table',5,4,2,1,{mugs:1});obj(s,'chair',4,4,1,1,{block:false,c:'#7a4a24'});obj(s,'fireplace',6,0,3,2);obj(s,'rug',4,6,3,1,{block:false,c:'#5e1a12'});obj(s,'plant',8,6);
   const key=pid+b.x+'_'+b.y;obj(s,'chest',8,2,1,1,{act:'Search the chest',ax:8.5,ay:3.6,fn:()=>lootChest(key,f,s)});
   if(Math.random()<.7)addNPC(s,{x:3,y:6,r:2,name:name(),role:'Resident',look:townsfolkLook(f),line:()=>pick(['What are you doing in my house?','Wipe your boots, sailor.','My husband is at sea. He\'ll be back... soon.','Have you come about the leaking roof?']),resident:true});return s}
-function lootChest(key,f,s){S.looted=S.looted||{};if(S.looted[key])return log('The chest is empty.');S.looted[key]=1;
+function lootChest(key,f,s){if(f==='colony')return log('This is your own colony. You leave the settlers\' things alone.');S.looted=S.looted||{};if(S.looted[key])return log('The chest is empty.');S.looted[key]=1;
   const witness=s.npcs.find(n=>n.resident&&Math.hypot(n.x-S.me.x,n.y-S.me.y)<7);if(witness){repAdd(f,-6);witness.emo='angry';log(`${witness.name} catches you rifling the chest! "Thief!" Your standing with ${FACTIONS[f].name} falls.`,'bad');return}
   const g=ri(5,45);G.gold+=g;log(`You find ${g} pieces of eight wrapped in a stocking.`,'good')}
 function hireNPC(o){if(G.officers.length>=3)return log('You already have three officers.','bad');if(G.gold<o.cost)return log('Not enough gold.','bad');G.gold-=o.cost;const i=S.visit.officers.indexOf(o);if(i>=0)S.visit.officers.splice(i,1);delete o.cost;G.officers.push(o);S.scene.npcs=S.scene.npcs.filter(n=>n.look!==o.look);log(`${o.name} signs your articles as ${CLASSES[o.cls].n}.`,'good')}
@@ -2363,7 +2397,7 @@ function genTown(pid){const P=PORTMAP[pid],ps=PS(pid),f=ps.faction,ST=TSTYLE[f]|
   if((!pir&&size>=2)||['nassau','tortuga'].includes(pid)){fort=ups.filter(b=>b!==plaza).sort((a,b)=>b.x0-a.x0)[0]}
   const blds=[];
   for(const bk of blocks){if(bk===plaza){fillT(s,bk.x0,bk.y0,bk.x1-bk.x0+1,bk.y1-bk.y0+1,g0,0);continue}
-    if(bk===fort){const fb={kind:'fort',x:bk.x0,y:bk.y0,w:bk.x1-bk.x0+1,h:bk.y1-bk.y0,ruin:pir};s.blds.push(fb);blockR(s,fb.x,fb.y,fb.w,fb.h);act(s,fb.x+fb.w/2,fb.y+fb.h+.5,pir?'Climb the ruined fort':'The fort gate',()=>talkFlavor(pir?'Old fort':'Fort gate',pir?'Weeds grow through the gun platforms. The Brethren use the old powder room as a rum cellar.':`The ${FACTIONS[f].adj} garrison watches you from the walls. ${Math.round(ps.garrison)} men and ${Math.round(ps.fort)} guns guard this town.`));
+    if(bk===fort){const fb={kind:'fort',x:bk.x0,y:bk.y0,w:bk.x1-bk.x0+1,h:bk.y1-bk.y0,ruin:pir};s.blds.push(fb);blockR(s,fb.x,fb.y,fb.w,fb.h);act(s,fb.x+fb.w/2,fb.y+fb.h+.5,pir?'Climb into the old fort':'Enter the fort',()=>enterFortTown(pid,fb));
       obj(s,'flagpole',fb.x+Math.floor(fb.w/2),fb.y+1,1,1,{tall:true,block:false,color:pir?'#111':FACTIONS[f].color});for(const gx of[fb.x+fb.w/2-1.5,fb.x+fb.w/2+1.5])addNPC(s,{x:gx,y:fb.y+fb.h+.6,wander:false,name:'Sentry',role:pir?'Lookout':`${FACTIONS[f].adj} sentry`,look:pir?randomLook('pirates','crew'):npcLookFor('guard',f),weapon:'sabre',line:()=>pir?'Sails on the horizon? No. Just a cloud. Again.':'Halt. State your business. Or don\'t, and keep walking.'});continue}
     let x=bk.x0;while(x<=bk.x1-3){const bw=Math.min(rp([4,5,5,6]),bk.x1-x+1);if(bw<4)break;const bh=Math.min(rp([4,5,5,4]),bk.y1-bk.y0+1);blds.push({x,y:bk.y1-bh+1,w:bw,h:bh,row:bk.row});x+=bw+1}
     for(let i=0;i<4;i++){const t=freeTile(s,bk.x0,bk.y0,bk.x1,bk.y1-4,rnd);if(t)obj(s,rp(['palm','palm','tree']),t[0],t[1],1,1,{tall:true,lean:rnd()<.5?-1:1})}
@@ -2392,8 +2426,9 @@ function genTown(pid){const P=PORTMAP[pid],ps=PS(pid),f=ps.faction,ST=TSTYLE[f]|
   fillT(s,pierX,yS,2,yW-yS+2,T.PLANK,0);fillT(s,pierX-1,yW+2,L+5,1,T.PLANK,0);const shipX=pierX+1,shipY=yW+3;
   act(s,pierX+3.5,yW+2.5,`Board the ${G.ship.name}`,()=>enterShip(true),1.4);
   const deco=[];for(let px=pierX+L+8;px<W-8;px+=L+9)deco.push(px);
+  const decoT=deco.map(()=>[pick(['sloop','brigantine','fluyt','schooner']),pick([FACTIONS[f].color,'#e8dfc8','#111'])]);s.moored=[{x:shipX,z:shipY+1.3,L,W:2.4,type:G.ship.type,flag:G.allegiance?FACTIONS[G.allegiance].color:'#f2b32a'},...deco.map((px,i)=>({x:px+2,z:yW+2.6,L:9,W:2.3,type:decoT[i][0],flag:decoT[i][1]}))];
   s.under=g=>{drawMooredShip(g,shipX*TS,shipY*TS+2,L*TS,2.6*TS,G.ship.type,G.allegiance?FACTIONS[G.allegiance].color:'#f2b32a');PX(g,(pierX+3)*TS,(yW+2)*TS+12,10,10,'#8a5a2e');
-    for(const px of deco){PX(g,px*TS,yS*TS+32,TS*2,(yW-yS+1)*TS-16,'#a8723e');drawMooredShip(g,(px+2)*TS,(yW+1)*TS+6,9*TS,2.4*TS,pick(['sloop','brigantine','fluyt','schooner']),pick([FACTIONS[f].color,'#e8dfc8','#111']))}};
+    for(const px of deco){PX(g,px*TS,yS*TS+32,TS*2,(yW-yS+1)*TS-16,'#a8723e');drawMooredShip(g,(px+2)*TS,(yW+1)*TS+6,9*TS,2.4*TS,decoT[deco.indexOf(px)][0],decoT[deco.indexOf(px)][1])}};
   for(const px of deco)blockR(s,px,yS+2,2,yW-yS-1,0);
   for(const px of deco)fillT(s,px,yS,2,yW-yS+1,T.PLANK,0);
   for(let i=0;i<5;i++){const x=pierX-4+i*2;if(!isBlk(s,x,yS))obj(s,pick(['barrel','crate','crate','ropes']),x,yS)}
@@ -2456,16 +2491,16 @@ function roomText(m){const st=shipStats(),need=G.ship.crew/10*(st.galley?.75:1)|
 
 // ---- moving between scenes
 S.towns={};
-function startWalk(s,pos){S.screen='walk';S.scene=s;if(!s.layer)renderLayer(s);S.me={x:pos.x,y:pos.y,view:'f',flip:false,dist:0,path:null,pending:null};S.fade=1;S.near=null;
+function startWalk(s,pos){if(S.scene&&S.scene!==s)dispose3D(S.scene);S.screen='walk';S.scene=s;if(!s.layer)renderLayer(s);S.use3d=init3D()&&S.view3d!==false;$('#cv3').hidden=!S.use3d;W3.snap=true;S.me={x:pos.x,y:pos.y,view:'f',flip:false,dist:0,path:null,pending:null};S.fade=1;S.near=null;
   for(const id of['#hud','#log','#side','#ctx','#bhud','#bctl','#board','#title'])$(id).hidden=true;$('#whud').hidden=false;renderWHud();if(S.modal)closeModal()}
-function enterTown(pid,from){let c=S.towns[pid];if(!c||c.day!==G.day||c.ship!==G.ship.type){c=S.towns[pid]={day:G.day,ship:G.ship.type,scene:genTown(pid),rooms:{}}}const s=c.scene;
+function enterTown(pid,from){if(String(pid).startsWith('col:'))return enterColony(pid.slice(4),from);let c=S.towns[pid];if(!c||c.day!==G.day||c.ship!==G.ship.type){c=S.towns[pid]={day:G.day,ship:G.ship.type,scene:genTown(pid),rooms:{}}}const s=c.scene;
   let pos=s.spawn;if(from&&typeof from==='object')pos={x:from.x+from.w/2,y:from.y+from.h+.6};startWalk(s,pos)}
 function enterInterior(pid,b){const c=S.towns[pid],k=b.x+'_'+b.y,ST=c.scene.style,f=c.scene.f;let s=c.rooms[k];
   if(!s){s=c.rooms[k]=b.role==='tavern'?genTavern(pid,b,ST,f):b.role==='gov'?genGov(pid,b,ST,f):b.role==='church'?genChurch(pid,b,ST,f):['outfit','tailor','yard'].includes(b.role)?genShop(pid,b,ST,f,b.role):genHouse(pid,b,ST,f)}
   startWalk(s,s.spawn)}
 function enterShip(docked,fromBelow){const s=genDeck(docked);startWalk(s,fromBelow?s.hatchAt:s.spawn)}
 function enterBelow(docked){const s=genBelow(docked);startWalk(s,s.spawn)}
-function closeWalk(){S.scene=null;$('#whud').hidden=true;enterMap()}
+function closeWalk(){dispose3D(S.scene);S.scene=null;$('#whud').hidden=true;enterMap()}
 function openService(tab){S.tab=tab;S.selSlot=null;S.tlr=null;S.editCtx=null;if(tab!=='tavern'||!S.visit)S.visit=S.visit||genVisit(S.port);renderPort()}
 function talkFlavor(title,text){S.talkOpts=[];openModal(`<div class="mh"><h2>${esc(title)}</h2><button class="btn" data-a="close">Close</button></div><div class="mb"><p class="prose">${esc(text)}</p></div>`)}
 function talk(n){n.face=performance.now()+5000;if(!n.animal){const dx=S.me.x-n.x;if(Math.abs(dx)>.1)n.flip=dx<0;n.view='f'}const line=typeof n.line==='function'?n.line():n.line;S.talkOpts=n.opts?n.opts():[];
@@ -2475,21 +2510,22 @@ function talk(n){n.face=performance.now()+5000;if(!n.animal){const dx=S.me.x-n.x
 ACT.topt=d=>{const o=S.talkOpts[+d.i];closeModal();o.f()};
 ACT.closePort=()=>{S.tlr=null;S.editCtx=null;closeModal()};
 ACT.wact=()=>{if(S.near)S.near.fn()};ACT.wsvc=()=>openService(S.tab||'market');ACT.wshore=()=>enterTown(S.port,'ship');ACT.wcast=()=>ACT.leavePort();ACT.whelm=()=>closeWalk();ACT.walkDeck=()=>enterShip(false);
-function renderWHud(){const s=S.scene,k=s.kind;let b='';
-  if(k==='town'||k==='interior')b+=`<button class="btn" data-a="wsvc">Port services</button>`;if(k==='town')b+=`<button class="btn pri" data-a="leavePort">Set sail</button>`;
+function renderWHud(){const s=S.scene,k=s.kind,col=!!(s.col||k==='colony');let b='';
+  if(col)b+=`<button class="btn" data-a="wcol">Manage colony</button>`;else if(k==='town'||k==='interior'||k==='fortin')b+=`<button class="btn" data-a="wsvc">Port services</button>`;
+  if(k==='town')b+=`<button class="btn pri" data-a="leavePort">Set sail</button>`;if(k==='colony')b+=`<button class="btn pri" data-a="whelm">Set sail</button>`;
   if(k==='deck'||k==='below'){if(s.docked)b+=`<button class="btn" data-a="wshore">Go ashore</button><button class="btn pri" data-a="wcast">Cast off</button>`;else b+=`<button class="btn pri" data-a="whelm">Back to the helm</button>`}
-  b+=`<button class="btn" data-a="openCaptain">Captain</button>`;
-  $('#whud').innerHTML=`<div class="sbox wtitle"><div class="lbl">${esc(s.sub||'')}</div><div class="nm">${esc(s.title)}</div></div><div class="wbtns">${b}</div><button id="wprompt" class="btn pri" data-a="wact" hidden></button><div class="whint">WASD or tap to walk · E to interact</div>`}
+  b+=`<button class="btn" data-a="openCaptain">Captain</button>`;if(W3.ok)b+=`<button class="btn" data-a="wview" aria-label="Switch view">${S.use3d?'2D':'3D'}</button>`;
+  $('#whud').innerHTML=`<div class="sbox wtitle"><div class="lbl">${esc(s.sub||'')}</div><div class="nm">${esc(s.title)}</div></div><canvas id="wmini" width="132" height="132" aria-label="Minimap"></canvas><div class="wbtns">${b}</div><button id="wprompt" class="btn pri" data-a="wact" hidden></button><div id="wjoy" aria-label="Move"><i></i></div><div class="whint">WASD or tap to walk · E to interact · C captain · L log</div>`;drawMinimap()}
 function renderPrompt(){const b=$('#wprompt');if(!b)return;const a=S.near,t=a?a.label:'';if(b._t!==t){b._t=t;b.hidden=!a;b.innerHTML=a?`${esc(t)} <span class="keys">E</span>`:''}}
 function allActs(){const s=S.scene,a=s.acts.slice();for(const n of s.npcs)a.push({x:n.x,y:n.y-.2,label:n.animal?`Look at ${n.name.toLowerCase()}`:`Talk to ${n.short||n.name}`,fn:()=>talk(n),r:1.25,npc:n});return a}
 function nearestAct(){let best=null,bd=1e9;for(const a of allActs()){const d=Math.hypot(a.x-S.me.x,a.y-S.me.y);if(d<a.r&&d<bd){bd=d;best=a}}return best}
-function walkTap(sx,sy){const c=S.cam,wx=((sx-W/2)/c.z+c.x)/TS,wy=((sy-H/2)/c.z+c.y)/TS;let hit=null,bd=1.1;
+function walkTap(sx,sy){let wx,wy;if(S.use3d){const p=tap3D(sx,sy);if(!p)return;wx=p.x;wy=p.y}else{const c=S.cam;wx=((sx-W/2)/c.z+c.x)/TS;wy=((sy-H/2)/c.z+c.y)/TS}let hit=null,bd=S.use3d?1.4:1.1;
   for(const a of allActs()){const ay=a.npc?a.y-1:a.y-.6;const d=Math.hypot(a.x-wx,ay-wy);if(d<bd){bd=d;hit=a}}
   if(hit){if(Math.hypot(hit.x-S.me.x,hit.y-S.me.y)<hit.r){hit.fn();return}const p=findPath(S.scene,S.me.x,S.me.y,hit.x,hit.y);if(p){S.me.path=p;S.me.pending=hit}return}
   const p=findPath(S.scene,S.me.x,S.me.y,wx,wy);if(p){S.me.path=p;S.me.pending=null;S.tapMark={x:wx,y:wy,t:performance.now()}}}
 function moveBody(s,b,dx,dy){const r=.26,ok=(x,y)=>!isBlk(s,x-r,y-.2)&&!isBlk(s,x+r,y-.2)&&!isBlk(s,x-r,y+.2)&&!isBlk(s,x+r,y+.2);let moved=false;if(ok(b.x+dx,b.y)){b.x+=dx;moved=true}if(ok(b.x,b.y+dy)){b.y+=dy;moved=true}return moved}
 function updateWalk(dt){const s=S.scene,me=S.me;if(!s)return;S.fade=Math.max(0,(S.fade||0)-dt*2.5);if(S.modal){me.moving=false;return}
-  let vx=0,vy=0;if(keys['w']||keys['arrowup'])vy-=1;if(keys['s']||keys['arrowdown'])vy+=1;if(keys['a']||keys['arrowleft'])vx-=1;if(keys['d']||keys['arrowright'])vx+=1;
+  let vx=0,vy=0;if(keys['w']||keys['arrowup'])vy-=1;if(keys['s']||keys['arrowdown'])vy+=1;if(keys['a']||keys['arrowleft'])vx-=1;if(keys['d']||keys['arrowright'])vx+=1;if(S.joy&&Math.hypot(S.joy.x,S.joy.y)>.2){vx+=S.joy.x;vy+=S.joy.y}
   if(vx||vy){me.path=null;me.pending=null;const l=Math.hypot(vx,vy);vx/=l;vy/=l}
   else if(me.path&&me.path.length){const p=me.path[0],dx=p.x-me.x,dy=p.y-me.y,d=Math.hypot(dx,dy);if(d<.12){me.path.shift();if(!me.path.length&&me.pending){const a=me.pending;me.pending=null;a.fn()}}else{vx=dx/d;vy=dy/d}}
   const sp=4.2*dt;if(vx||vy){if(me.path&&me.path.length){me.x+=vx*Math.min(sp,Math.hypot(me.path[0].x-me.x,me.path[0].y-me.y));me.y+=vy*Math.min(sp,Math.hypot(me.path[0].x-me.x,me.path[0].y-me.y))}else moveBody(s,me,vx*sp,vy*sp);me.dist+=sp;me.view=vy<0&&Math.abs(vy)>Math.abs(vx)?'b':'f';if(Math.abs(vx)>.2)me.flip=vx<0;me.moving=true}else me.moving=false;
@@ -2497,13 +2533,13 @@ function updateWalk(dt){const s=S.scene,me=S.me;if(!s)return;S.fade=Math.max(0,(
 function updateNPC(s,n,dt){if(!n.wander||(n.face&&n.face>performance.now())){n.moving=false;return}
   if(n.path&&n.path.length){const p=n.path[0],dx=p.x-n.x,dy=p.y-n.y,d=Math.hypot(dx,dy);if(d<.08){n.path.shift();return}const st=Math.min(d,n.speed*dt);n.x+=dx/d*st;n.y+=dy/d*st;n.dist+=st;n.view=dy<0&&Math.abs(dy)>Math.abs(dx)?'b':'f';if(Math.abs(dx)>.05)n.flip=dx<0;n.moving=true;return}
   n.moving=false;n.wait-=dt;if(n.wait<=0){n.wait=rand(2,7);const tx=n.hx+rand(-n.r,n.r),ty=n.hy+rand(-n.r,n.r);if(!isBlk(s,tx,ty)){const p=findPath(s,n.x,n.y,tx,ty);if(p&&p.length<45)n.path=p}}}
-function drawAnimal(n,now){const x=n.x*TS,y=n.y*TS,f=n.flip?-1:1,bob=n.moving?Math.abs(Math.sin(n.dist*8))*1:0;ctx.fillStyle='rgba(0,0,0,.22)';ctx.beginPath();ctx.ellipse(x,y,4,1.5,0,0,6.3);ctx.fill();ctx.save();ctx.translate(x,y-bob);ctx.scale(f,1);
-  if(n.animal==='chicken'){const peck=!n.moving&&Math.sin(now/300+n.x*7)>.7?2:0;PX(ctx,-3,-6,6,4,'#f2ece0');PX(ctx,2,-9+peck,3,3,'#f2ece0');PX(ctx,3,-10+peck,2,1,'#e0302a');PX(ctx,5,-8+peck,1,1,'#f0b030');PX(ctx,-1,-2,1,2,'#f0b030');PX(ctx,1,-2,1,2,'#f0b030');PX(ctx,-4,-7,2,2,'#d8d0c0')}
-  else if(n.animal==='dog'){PX(ctx,-5,-7,9,4,'#9a6a3a');PX(ctx,3,-10,4,4,'#9a6a3a');PX(ctx,6,-8,2,2,'#2a1a10');PX(ctx,3,-11,2,2,'#6a4426');PX(ctx,-4,-3,1,3,'#7a4a24');PX(ctx,2,-3,1,3,'#7a4a24');PX(ctx,-7,-8+Math.sin(now/90)*1,3,1,'#9a6a3a');PH(ctx,5,-9,'#000')}
-  else if(n.animal==='cat'){PX(ctx,-4,-6,7,3,'#6a6a6a');PX(ctx,2,-9,4,4,'#6a6a6a');PX(ctx,2,-10,1,1,'#6a6a6a');PX(ctx,5,-10,1,1,'#6a6a6a');PX(ctx,-6,-9,1,4,'#6a6a6a');PH(ctx,4,-8,'#e8d040')}
-  else if(n.animal==='pig'){PX(ctx,-5,-7,9,5,'#e8a8a0');PX(ctx,3,-8,4,4,'#e8a8a0');PX(ctx,6,-7,2,2,'#d08880');PX(ctx,-4,-2,2,2,'#c88880');PX(ctx,2,-2,2,2,'#c88880');PH(ctx,4,-7,'#000')}
-  else if(n.animal==='goat'){PX(ctx,-5,-8,8,5,'#e8e0d0');PX(ctx,2,-11,4,4,'#e8e0d0');PX(ctx,3,-13,1,2,'#8a7a5a');PX(ctx,5,-13,1,2,'#8a7a5a');PX(ctx,5,-8,1,2,'#c8c0b0');PX(ctx,-4,-3,1,3,'#8a7a5a');PX(ctx,1,-3,1,3,'#8a7a5a')}
-  ctx.restore()}
+function drawAnimal(n,now,g){g=g||ctx;const x=n.x*TS,y=n.y*TS,f=n.flip?-1:1,bob=n.moving?Math.abs(Math.sin(n.dist*8))*1:0;g.fillStyle='rgba(0,0,0,.22)';g.beginPath();g.ellipse(x,y,4,1.5,0,0,6.3);g.fill();g.save();g.translate(x,y-bob);g.scale(f,1);
+  if(n.animal==='chicken'){const peck=!n.moving&&Math.sin(now/300+n.x*7)>.7?2:0;PX(g,-3,-6,6,4,'#f2ece0');PX(g,2,-9+peck,3,3,'#f2ece0');PX(g,3,-10+peck,2,1,'#e0302a');PX(g,5,-8+peck,1,1,'#f0b030');PX(g,-1,-2,1,2,'#f0b030');PX(g,1,-2,1,2,'#f0b030');PX(g,-4,-7,2,2,'#d8d0c0')}
+  else if(n.animal==='dog'){PX(g,-5,-7,9,4,'#9a6a3a');PX(g,3,-10,4,4,'#9a6a3a');PX(g,6,-8,2,2,'#2a1a10');PX(g,3,-11,2,2,'#6a4426');PX(g,-4,-3,1,3,'#7a4a24');PX(g,2,-3,1,3,'#7a4a24');PX(g,-7,-8+Math.sin(now/90)*1,3,1,'#9a6a3a');PH(g,5,-9,'#000')}
+  else if(n.animal==='cat'){PX(g,-4,-6,7,3,'#6a6a6a');PX(g,2,-9,4,4,'#6a6a6a');PX(g,2,-10,1,1,'#6a6a6a');PX(g,5,-10,1,1,'#6a6a6a');PX(g,-6,-9,1,4,'#6a6a6a');PH(g,4,-8,'#e8d040')}
+  else if(n.animal==='pig'){PX(g,-5,-7,9,5,'#e8a8a0');PX(g,3,-8,4,4,'#e8a8a0');PX(g,6,-7,2,2,'#d08880');PX(g,-4,-2,2,2,'#c88880');PX(g,2,-2,2,2,'#c88880');PH(g,4,-7,'#000')}
+  else if(n.animal==='goat'){PX(g,-5,-8,8,5,'#e8e0d0');PX(g,2,-11,4,4,'#e8e0d0');PX(g,3,-13,1,2,'#8a7a5a');PX(g,5,-13,1,2,'#8a7a5a');PX(g,5,-8,1,2,'#c8c0b0');PX(g,-4,-3,1,3,'#8a7a5a');PX(g,1,-3,1,3,'#8a7a5a')}
+  g.restore()}
 function drawWalker(c,now,isMe){if(c.animal)return drawAnimal(c,now);const x=c.x*TS,y=c.y*TS;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y,6,2.2,0,0,6.3);ctx.fill();
   let pose='idle',f=0;if(c.pose==='down')pose='down';else if(c.moving){pose='walk';f=Math.floor(c.dist*2.6)%4}else{c.ph=c.ph??Math.random()*3000;f=Math.floor((now+c.ph)/620)%2}
   let emo=c.emo||'neutral';if(isMe)emo=G.player.hp<G.player.maxhp*.35?'hurt':'neutral';if(pose==='idle'&&emo==='neutral'&&((now+(c.ph||0))%3600)<130)emo='blink';
@@ -2523,12 +2559,304 @@ function renderWalk(now){const s=S.scene,me=S.me;if(!s)return;const Z=W<560?2:W<
   if(S.fade>0){ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=`rgba(0,0,0,${S.fade})`;ctx.fillRect(0,0,W,H)}}
 addEventListener('keydown',e=>{if(S.screen==='walk'&&!S.modal){const k=e.key.toLowerCase();if((k==='e'||k===' '||k==='enter')&&S.near){e.preventDefault();S.near.fn()}}});
 
+// ================= 3D walk view (three.js): chase camera, real buildings, billboard characters =================
+const W3={ok:false,tried:false};
+function init3D(){if(W3.tried)return W3.ok;W3.tried=true;try{if(!window.THREE)return false;const c=$('#cv3');const r=new THREE.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance'});
+  r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));W3.r=r;W3.ok=true;W3.cam=new THREE.PerspectiveCamera(50,1,.1,200);W3.ray=new THREE.Raycaster();W3.matCache={};W3.texCache={}}catch(e){console.warn('3D unavailable',e);W3.ok=false}return W3.ok}
+const P3H={table:.72,counter:1.05,barrel:.85,keg:.75,crate:.8,stove:.9,bed:.5,desk:.78,pew:.55,altar:1,candles:.95,mannequin:1.45,shipmodel:.9,plans:.8,timber:.5,cot:.45,bench:.45,well:.8,cart:.85,hay:.7,bonfire:.15,gallows:2.6,flowers:.4,ropes:.3,helm:1.1,capstan:.8,bell:1.3,chest:.55,kegs:.75,sails:.55,workbench:.85,chart:.85,plant:.75,stool:.4,chair:.5,anchor:.4,fountain:.7,stall:.95,ripe:.5,rock:1.1,stake:.9,crop:.45,logs:.6,cane:1.2};
+const WALLOBJ=new Set(['shelf','bookshelf','portrait','banner','glass','fireplace','notice','mirror','swords','guns','cloth']);
+function colAt(s,px,py){if(!s._gctx)s._gctx=s.layer.getContext('2d');const d=s._gctx.getImageData(clamp(px|0,0,s.layer.width-1),clamp(py|0,0,s.layer.height-1),1,1).data;return(d[0]<<16)|(d[1]<<8)|d[2]}
+function lam(c,o){const k=c+'|'+(o?JSON.stringify(o):'');let m=W3.matCache[k];if(!m){m=W3.matCache[k]=new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}))}return m}
+function texFrom(cv,rep){const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=W3.r.capabilities.getMaxAnisotropy();if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rep[0],rep[1])}return t}
+function cvs2(w,h,fn){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.imageSmoothingEnabled=false;fn(g,w,h);return c}
+function topUV(geo,s,cx,cz){const p=geo.attributes.position,uv=geo.attributes.uv;for(let i=8;i<12;i++){uv.setXY(i,(cx+p.getX(i))/s.w,1-(cz+p.getZ(i))/s.h)}uv.needsUpdate=true}
+function roofTex(color,kind){const k='roof'+color+kind;if(W3.texCache[k])return W3.texCache[k];const c=cvs2(32,32,(g)=>{PX(g,0,0,32,32,color);
+    if(kind==='thatch'){for(let i=0;i<90;i++){const u=hh(i,7,3);PX(g,u%32,(u>>>6)%32,1,4,u%3?shade(color,.8):shade(color,1.15))}}
+    else if(kind==='tile'){for(let r=0;r<8;r++)for(let x=(r%2)*2;x<32;x+=4)EL(g,x+2,r*4+3,1.6,1.6,shade(color,.78))}
+    else{for(let r=0;r<11;r++){PX(g,0,r*3,32,1,shade(color,.75));for(let x=(r%2)*3;x<32;x+=6)PX(g,x,r*3,1,3,shade(color,.85))}}});return W3.texCache[k]=texFrom(c)}
+function facadeCanvas(b,ST,Hu,front){const pw=b.w*32,ph=Math.round(Hu*32);return cvs2(pw,ph,(g)=>{const wall=b.wall;PX(g,0,0,pw,ph,wall);
+  if(b.brick)for(let y=4;y<ph;y+=6){PX(g,0,y,pw,1,shade(wall,.78));for(let x=((y/6|0)%2)?0:6;x<pw;x+=12)PX(g,x,y-5,1,5,shade(wall,.82))}
+  if(b.planks)for(let x=0;x<pw;x+=6)PX(g,x,0,1,ph,shade(wall,.72));if(b.timber){PX(g,0,0,3,ph,'#3a2414');PX(g,pw-3,0,3,ph,'#3a2414');PX(g,0,Math.round(ph*.48),pw,3,'#3a2414')}
+  PX(g,0,ph-4,pw,4,shade(wall,.62));PX(g,0,0,pw,3,ST.trim);const floors=Hu>=2.9?2:1,dcx=pw/2,church=b.kind==='church';
+  if(church&&front){EL(g,dcx,ph*.32,11,11,'#c9a24a');EL(g,dcx,ph*.32,8,8,'#3a6ad0');PX(g,dcx-1,ph*.32-8,2,16,'#c9a24a');PX(g,dcx-8,ph*.32-1,16,2,'#c9a24a')}
+  for(let fl=0;fl<floors;fl++)for(let i=0;i<b.w;i++){const cx=i*32+16;if(front&&fl===floors-1&&Math.abs(cx-dcx)<20)continue;if(church&&front&&fl===0&&Math.abs(cx-dcx)<30)continue;
+    const wy=fl===floors-1?ph-44:10+fl*36,lit=hh(b.x+i,b.y+fl,2)%4===0;PX(g,cx-8,wy,16,22,ST.trim);PX(g,cx-6,wy+2,12,18,church?'#4a7ac0':lit?'#ffe9a0':'#2a4a5a');PX(g,cx-1,wy+2,2,18,ST.trim);PX(g,cx-6,wy+10,12,2,ST.trim);
+    if(!b.planks&&!church){PX(g,cx-14,wy,6,22,b.shut);PX(g,cx+8,wy,6,22,b.shut);PX(g,cx-14,wy+10,6,1,shade(b.shut,.7));PX(g,cx+8,wy+10,6,1,shade(b.shut,.7))}
+    if(ST.balcony&&fl===0&&floors>1){PX(g,cx-12,wy+24,24,2,'#2a2a2a');for(let j=0;j<8;j++)PX(g,cx-12+j*3.3,wy+24,1,6,'#2a2a2a')}
+    if(b.flowers&&fl===floors-1){PX(g,cx-8,wy+22,16,3,'#a8582a');PX(g,cx-6,wy+20,3,2,'#ff4a6a');PX(g,cx+2,wy+20,3,2,'#ffd23a')}}
+  if(front){const dw=church?28:20,dh=church?42:32;PX(g,dcx-dw/2-2,ph-dh-2,dw+4,dh+2,'#2a1a0e');PX(g,dcx-dw/2,ph-dh,dw,dh,ST.door);PX(g,dcx-1,ph-dh,2,dh,shade(ST.door,.7));PX(g,dcx+4,ph-16,2,2,'#c9a24a');
+    if(church||ST===TSTYLE.spain)EL(g,dcx,ph-dh,dw/2,5,ST.door);
+    if(b.sign){PX(g,dcx+14,ph-48,18,2,'#2a2a2a');PX(g,dcx+14,ph-45,20,16,'#7a5230');PX(g,dcx+16,ph-43,16,12,'#9a6a3a');g.save();g.translate(dcx+24,ph-37);g.scale(2,2);signIcon(g,b.sign,0,0);g.restore()}}})}
+function prismGeo(w,d,h,alongZ){const hw=w/2+.25,hd=d/2+.25,v=[];const P=(a,b,c)=>v.push(a,b,c);
+  if(!alongZ){P(-hw,0,hd);P(hw,0,hd);P(hw,h,0);P(-hw,0,hd);P(hw,h,0);P(-hw,h,0);P(hw,0,-hd);P(-hw,0,-hd);P(-hw,h,0);P(hw,0,-hd);P(-hw,h,0);P(hw,h,0);P(-hw,0,-hd);P(-hw,0,hd);P(-hw,h,0);P(hw,0,hd);P(hw,0,-hd);P(hw,h,0)}
+  else{P(hw,0,hd);P(hw,0,-hd);P(0,h,-hd);P(hw,0,hd);P(0,h,-hd);P(0,h,hd);P(-hw,0,-hd);P(-hw,0,hd);P(0,h,hd);P(-hw,0,-hd);P(0,h,hd);P(0,h,-hd);P(-hw,0,hd);P(hw,0,hd);P(0,h,hd);P(hw,0,-hd);P(-hw,0,-hd);P(0,h,-hd)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));const uv=[];for(let i=0;i<v.length/3;i++)uv.push(v[i*3]*.5+v[i*3+2]*.5,v[i*3+1]*.9+v[i*3+2]*.5);g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g}
+function hullShape(pts){const sh=new THREE.Shape();pts.forEach((p,i)=>i?sh.lineTo(p[0],p[1]):sh.moveTo(p[0],p[1]));return sh}
+function deckTex(){if(W3.texCache.deck)return W3.texCache.deck;return W3.texCache.deck=texFrom(cvs2(32,32,g=>{PX(g,0,0,32,32,'#b8834e');for(let i=0;i<8;i++)PX(g,i*4,0,1,32,'#8a5a30')}),[1,1])}
+function shipMesh(Lt,Wt,type,flagC,furl){const grp=new THREE.Group();const pts=[];const N=24;for(let i=0;i<=N;i++){const t=i/N,hw=hullHalf(1-t,Wt);pts.push([t*Lt,-hw])}for(let i=N;i>=0;i--){const t=i/N,hw=hullHalf(1-t,Wt);pts.push([t*Lt,hw])}
+  const geo=new THREE.ExtrudeGeometry(hullShape(pts),{depth:1,bevelEnabled:false});geo.rotateX(Math.PI/2);const dt=deckTex();const m=new THREE.Mesh(geo,[lam(0xc08a54,{map:dt}),lam(0x4a2f18)]);m.position.y=.25;grp.add(m);
+  const n=type==='galleon'||type==='frigate'||type==='fluyt'?3:type==='sloop'?1:2;for(let i=0;i<n;i++){const mx=Lt*(n===1?.45:.28+i*(.42/(n-1)));const ms=new THREE.Mesh(new THREE.CylinderGeometry(.09,.12,7,6),lam(0x5a3418));ms.position.set(mx,3.7,0);grp.add(ms);
+    const yd=new THREE.Mesh(new THREE.BoxGeometry(.12,.12,Wt*1.3),lam(0x4a2e18));yd.position.set(mx,4.6,0);grp.add(yd);
+    if(furl){const sl=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,Wt*1.2,6),lam(0xefe6cf));sl.rotation.x=Math.PI/2;sl.position.set(mx,4.4,0);grp.add(sl)}
+    else{const sl=new THREE.Mesh(new THREE.PlaneGeometry(Wt*1.2,3.2),lam(0xefe6cf,{side:THREE.DoubleSide}));sl.rotation.y=Math.PI/2;sl.position.set(mx+.15,3,0);grp.add(sl)}}
+  const bs=new THREE.Mesh(new THREE.CylinderGeometry(.06,.08,3,5),lam(0x5a3418));bs.rotation.z=-Math.PI/2.6;bs.position.set(Lt+1,1,0);grp.add(bs);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(.9,.6),lam(new THREE.Color(flagC).getHex(),{side:THREE.DoubleSide}));fl.position.set(-.4,2.2,0);fl.rotation.y=Math.PI/2;grp.add(fl);
+  const gn=Math.floor(Lt/1.4);for(let i=0;i<gn;i++)for(const sd of[-1,1]){const c=new THREE.Mesh(new THREE.BoxGeometry(.25,.18,.18),lam(0x1e1e1e));c.position.set(1+i*1.2,.05,sd*(hullHalf(1-(1+i*1.2)/Lt,Wt)+.05));grp.add(c)}
+  return grp}
+function billboard(drawFn,w,h,cx,cy,sprite){const c=cvs2(w,h,drawFn);const t=texFrom(c);t.minFilter=THREE.LinearFilter;if(sprite){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,alphaTest:.35}));sp.scale.set(w/16,h/16,1);sp.center.set(cx/w,1-cy/h);return sp}
+  const gw=w/16,gh=h/16*1.12,geo=new THREE.PlaneGeometry(gw,gh);geo.translate(gw/2-cx/16,gh/2-(h-cy)/16*1.12,0);return new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:t,transparent:true,alphaTest:.35,side:THREE.DoubleSide}))}
+function charSprite(){const cv=document.createElement('canvas');cv.width=52;cv.height=72;const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;
+  const gw=SPR_W/16,gh=SPR_H/16*1.15,geo=new THREE.PlaneGeometry(gw,gh);geo.translate(0,gh/2-gh*(2.4/36),0);const sp=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,side:THREE.DoubleSide}));sp.renderOrder=1;
+  const sh=new THREE.Mesh(new THREE.CircleGeometry(.32,12),new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.28,depthWrite:false}));sh.rotation.x=-Math.PI/2;return{sp,cv,t,sh,key:''}}
+function fireSprite(r){const c=document.createElement('canvas');c.width=16;c.height=20;const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.set(r/6,r/4.8,1);sp.center.set(.5,0);return{sp,c,t}}
+function drawFire(c,now){const g=c.getContext('2d');g.clearRect(0,0,16,20);for(let i=0;i<5;i++){const u=Math.sin(now/90+i*1.7),h=12*(.8+.3*u);g.fillStyle=i%2?'#ffb43a':'#ff6a1a';g.beginPath();g.ellipse(8+(i-2)*2,20-h*.5,2.2,h*.55,0,0,6.3);g.fill()}g.fillStyle='#fff2a0';g.beginPath();g.ellipse(8,17,1.6,3,0,0,6.3);g.fill()}
+
+function build3D(s){const T3=THREE,sc=new T3.Scene(),W3s={scene:sc,chars:new Map(),fires:[],fade:[],flags:[]};const indoor=s.kind==='interior'||s.kind==='below'||s.kind==='fortin';
+  // lighting and atmosphere
+  if(indoor){sc.background=new T3.Color(s.kind==='below'?0x0c0705:0x140b06);sc.fog=new T3.Fog(s.kind==='below'?0x0c0705:0x1a0f08,14,32);sc.add(new T3.HemisphereLight(0xffe2b0,0x3a2414,.62));const d=new T3.DirectionalLight(0xffe8c0,.35);d.position.set(-.3,1,.5);sc.add(d)}
+  else{const sky=cvs2(4,64,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#4aa8e8');gr.addColorStop(.55,'#9ad4f2');gr.addColorStop(1,'#ffe0b0');g.fillStyle=gr;g.fillRect(0,0,w,h)});sc.background=new T3.CanvasTexture(sky);
+    sc.fog=new T3.Fog(0xf6dcb0,22,62);sc.add(new T3.HemisphereLight(0xcfeaff,0xc8a070,.62));const d=new T3.DirectionalLight(0xfff0d0,.62);d.position.set(-.6,1,.7);sc.add(d)}
+  // ground: the painted map, with the sea cut out so it can sit lower
+  const gc=cvs2(s.layer.width,s.layer.height,g=>{g.drawImage(s.layer,0,0);for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++){const t=s.t[y*s.w+x];if(t===T.WATER||(indoor&&t===T.VOID))g.clearRect(x*TS,y*TS,TS,TS)}});
+  const gt=texFrom(gc);const ground=new T3.Mesh(new T3.PlaneGeometry(s.w,s.h),new T3.MeshLambertMaterial({map:gt,transparent:true,alphaTest:.5}));ground.rotation.x=-Math.PI/2;ground.position.set(s.w/2,0,s.h/2);sc.add(ground);W3s.ground=ground;
+  const topMat=new T3.MeshLambertMaterial({map:gt});
+  const hasWater=s.t.some(t=>t===T.WATER);
+  if(hasWater){const wc=cvs2(64,64,g=>{PX(g,0,0,64,64,'#1fa2cc');for(let i=0;i<70;i++){const u=hh(i,3,9);PX(g,u%64,(u>>>7)%64,3+(u%3),1,'rgba(255,255,255,.35)')}for(let i=0;i<40;i++){const u=hh(i,5,2);PX(g,u%64,(u>>>7)%64,2,2,'#2bb6dc')}});
+    const wt=texFrom(wc,[(s.w+120)/4,(s.h+120)/4]);const water=new T3.Mesh(new T3.PlaneGeometry(s.w+120,s.h+120),new T3.MeshLambertMaterial({map:wt}));water.rotation.x=-Math.PI/2;water.position.set(s.w/2,-.5,s.h/2);sc.add(water);W3s.water=wt;
+    const v=[],add=(a,b,c)=>v.push(a,b,c);for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++){const t=s.t[y*s.w+x];if(t===T.WATER)continue;const wt2=(xx,yy)=>xx>=0&&yy>=0&&xx<s.w&&yy<s.h&&s.t[yy*s.w+xx]===T.WATER;
+      if(wt2(x,y+1)){add(x,0,y+1);add(x+1,0,y+1);add(x+1,-.55,y+1);add(x,0,y+1);add(x+1,-.55,y+1);add(x,-.55,y+1)}if(wt2(x,y-1)){add(x+1,0,y);add(x,0,y);add(x,-.55,y);add(x+1,0,y);add(x,-.55,y);add(x+1,-.55,y)}
+      if(wt2(x+1,y)){add(x+1,0,y+1);add(x+1,0,y);add(x+1,-.55,y);add(x+1,0,y+1);add(x+1,-.55,y);add(x+1,-.55,y+1)}if(wt2(x-1,y)){add(x,0,y);add(x,0,y+1);add(x,-.55,y+1);add(x,0,y);add(x,-.55,y+1);add(x,-.55,y)}}
+    const bg=new T3.BufferGeometry();bg.setAttribute('position',new T3.Float32BufferAttribute(v,3));bg.computeVertexNormals();sc.add(new T3.Mesh(bg,lam(0x9a7448)))}
+  if(indoor){const vp=new T3.Mesh(new T3.PlaneGeometry(s.w+60,s.h+60),new T3.MeshBasicMaterial({color:s.kind==='below'?0x080403:0x0e0805}));vp.rotation.x=-Math.PI/2;vp.position.set(s.w/2,-.02,s.h/2);sc.add(vp)}
+  // interior walls: the painted back wall stands up, side walls rise, the near wall is cut low so you can see in
+  if(s.kind==='interior'){const bw=cvs2((s.w-2)*TS,32,g=>g.drawImage(s.layer,TS,0,(s.w-2)*TS,32,0,0,(s.w-2)*TS,32));const back=new T3.Mesh(new T3.PlaneGeometry(s.w-2,3.2),new T3.MeshLambertMaterial({map:texFrom(bw)}));back.position.set(s.w/2,1.6,2);sc.add(back);
+    const sideT=texFrom(cvs2(32,64,(g)=>{PX(g,0,0,32,64,s.wallC);PX(g,0,40,32,24,shade(s.wallC,.7));PX(g,0,40,32,2,shade(s.wallC,.5));PX(g,0,0,32,4,shade(s.wallC,.5))}),[(s.h-3)/2,1]);
+    for(const[x,ry]of[[1,Math.PI/2],[s.w-1,-Math.PI/2]]){const m=new T3.Mesh(new T3.PlaneGeometry(s.h-3,3.2),new T3.MeshLambertMaterial({map:sideT}));m.rotation.y=ry;m.position.set(x,1.6,2+(s.h-3)/2);sc.add(m)}
+    const dx=Math.floor(s.w/2);for(const[x0,x1]of[[1,dx],[dx+1,s.w-1]]){const m=new T3.Mesh(new T3.BoxGeometry(x1-x0,.5,.25),lam(new T3.Color(s.wallC).getHex()));m.position.set((x0+x1)/2,.25,s.h-1);sc.add(m)}}
+  // rails and partitions on ships, ramparts in forts
+  const railH=s.kind==='below'?2.1:s.kind==='fortin'?2.8:.6;for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++){if(s.t[y*s.w+x]!==T.RAIL)continue;const m=new T3.Mesh(new T3.BoxGeometry(1,railH,1),lam(s.kind==='fortin'?0x8e8a80:s.kind==='below'?0x3a2414:0x5a3418));m.position.set(x+.5,railH/2,y+.5);sc.add(m);
+    if(s.kind==='fortin'&&(x+y)%2===0){const c=new T3.Mesh(new T3.BoxGeometry(.5,.45,.5),lam(0x8e8a80));c.position.set(x+.5,railH+.22,y+.5);sc.add(c)}}
+  if(s.kind==='deck'||s.kind==='below'){const rows=[];for(let y=0;y<s.h;y++){let x0=-1,x1=-1;for(let x=0;x<s.w;x++){const t=s.t[y*s.w+x];if(t===T.RAIL||t===T.DECK||t===T.DARK){if(x0<0)x0=x;x1=x}}if(x0>=0)rows.push([y,x0,x1+1])}
+    if(rows.length&&s.kind==='deck'){const pts=[];for(const[y,x0]of rows)pts.push([x0,y]);pts.push([rows[rows.length-1][1],rows[rows.length-1][0]+1]);for(let i=rows.length-1;i>=0;i--){const[y,,x1]=rows[i];pts.push([x1,y+1])}pts.push([rows[0][2],rows[0][0]]);
+      const geo=new T3.ExtrudeGeometry(hullShape(pts),{depth:1.4,bevelEnabled:false});geo.rotateX(Math.PI/2);const m=new T3.Mesh(geo,[lam(0x2a1a0e),lam(0x4a2f18)]);m.position.y=-.03;sc.add(m)}}
+  // buildings
+  for(const b of s.blds){const g=new T3.Group(),mats=[];const cx=b.x+b.w/2,cz=b.y+b.h/2;
+    if(b.kind==='fort'){const st=lam(b.wood?0x7a5230:0x8e8a80),H=2.8;for(const[x,z,w,d]of[[b.x,b.y,b.w,.9],[b.x,b.y+b.h-.9,b.w,.9],[b.x,b.y,.9,b.h],[b.x+b.w-.9,b.y,.9,b.h]]){const m=new T3.Mesh(new T3.BoxGeometry(w,H,d),st);m.position.set(x+w/2,H/2,z+d/2);g.add(m);for(let i=0;i<(w>d?w:d);i+=1.2){const c=new T3.Mesh(new T3.BoxGeometry(.5,.45,.5),st);c.position.set(w>d?x+i+.3:x+w/2,H+.22,w>d?z+d/2:z+i+.3);g.add(c)}}
+      for(const[x,z]of[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]]){const t=new T3.Mesh(new T3.CylinderGeometry(1,1.1,3.4,10),st);t.position.set(x,1.7,z);g.add(t)}
+      const gate=new T3.Mesh(new T3.PlaneGeometry(1.6,2),lam(0x1a120c));gate.position.set(cx,1,b.y+b.h+.01);g.add(gate);if(b.ruin)g.children.forEach((c,i)=>{if(i%3===1)c.scale.y=.45});sc.add(g);continue}
+    if(b.kind==='tent'){const m=new T3.Mesh(new T3.ConeGeometry(Math.min(b.w,b.h)*.6,2.6,4),lam(new T3.Color(b.wall).getHex()));m.rotation.y=Math.PI/4;m.position.set(cx,1.3,cz);g.add(m);sc.add(g);continue}
+    const Hu=b.kind==='church'?4.2:b.planks?2.2:b.h>=5?3.1:2.5;const fc=texFrom(facadeCanvas(b,s.style,Hu,true)),sc2=texFrom(facadeCanvas(Object.assign({},b,{w:b.h,sign:null}),s.style,Hu,false));
+    const side=new T3.MeshLambertMaterial({map:sc2,transparent:true}),front=new T3.MeshLambertMaterial({map:fc,transparent:true}),top=new T3.MeshLambertMaterial({color:new T3.Color(b.roof).getHex(),transparent:true});mats.push(side,front,top);
+    const box=new T3.Mesh(new T3.BoxGeometry(b.w,Hu,b.h),[side,side,top,top,front,side]);box.position.set(cx,Hu/2,cz);g.add(box);
+    const rk=b.roofK||'slate',rm=new T3.MeshLambertMaterial({map:roofTex(b.roof,rk),transparent:true,side:T3.DoubleSide});mats.push(rm);const alongZ=rk==='gable';
+    const roof=new T3.Mesh(prismGeo(b.w,b.h,alongZ?b.w*.55:b.h*.42,alongZ),rm);roof.position.set(cx,Hu,cz);g.add(roof);
+    if(b.chim){const c=new T3.Mesh(new T3.BoxGeometry(.5,1.2,.5),lam(0x6a5a4e));c.position.set(b.x+b.w-.8,Hu+.9,cz-.3);g.add(c)}
+    if(b.kind==='church'){const tw=new T3.Mesh(new T3.BoxGeometry(2,3.4,2),new T3.MeshLambertMaterial({color:new T3.Color(b.wall).getHex(),transparent:true}));tw.position.set(cx,Hu+1.7,b.y+b.h-1.2);g.add(tw);mats.push(tw.material);
+      const sp=s.f==='england'||s.f==='dutch'?new T3.Mesh(new T3.ConeGeometry(1.3,3,4),rm):new T3.Mesh(new T3.SphereGeometry(1.05,10,6,0,Math.PI*2,0,Math.PI/2),rm);sp.position.set(cx,Hu+3.4+(sp.geometry.type==='ConeGeometry'?1.5:0),b.y+b.h-1.2);if(sp.geometry.type==='ConeGeometry')sp.rotation.y=Math.PI/4;g.add(sp);
+      const cr=new T3.Mesh(new T3.BoxGeometry(.12,.9,.12),lam(0xc9a24a));cr.position.set(cx,Hu+(sp.geometry.type==='ConeGeometry'?6.3:4.9),b.y+b.h-1.2);g.add(cr)}
+    sc.add(g);W3s.fade.push({mats,x0:b.x,x1:b.x+b.w,z0:b.y,z1:b.y+b.h,h:Hu})}
+  // props: every solid object gets volume, its top painted from the map
+  for(const o of s.objs){if(o.block===false&&!['stool','chair','anchor'].includes(o.k))continue;if(s.kind==='interior'&&o.y<2&&WALLOBJ.has(o.k))continue;if(o.k==='label'||o.k==='rug'||o.k==='hatch'||o.k==='ladder'||o.k==='net')continue;
+    const cx=o.x+o.w/2,cz=o.y+o.h/2;
+    if(o.k==='cannon'){const g=new T3.Group();const cr=new T3.Mesh(new T3.BoxGeometry(.7,.35,.7),lam(0x5a3418));cr.position.y=.25;g.add(cr);const br=new T3.Mesh(new T3.CylinderGeometry(.13,.17,1.1,8),lam(0x2a2a2a));br.position.y=.5;if(o.dir){br.rotation.z=Math.PI/2*-(o.dir);br.position.x=o.dir*.3}else{br.rotation.x=Math.PI/2;br.position.z=-.3}g.add(br);g.position.set(cx,0,cz);sc.add(g);continue}
+    if(o.k==='barrel'||o.k==='keg'||o.k==='well'||o.k==='fountain'){const r=o.k==='fountain'?o.w*.45:o.k==='well'?.45:.36,h=P3H[o.k]||.8;const m=new T3.Mesh(new T3.CylinderGeometry(r,r*1.05,h,12),[lam(o.k==='keg'?0x2a2420:o.k==='barrel'?0x8a5a2e:0x8e8a80),topMat,topMat]);
+      const p=m.geometry.attributes.position,uv=m.geometry.attributes.uv;for(let i=0;i<p.count;i++)if(Math.abs(p.getY(i)-h/2)<.001||Math.abs(p.getY(i)+h/2)<.001)uv.setXY(i,(cx+p.getX(i))/s.w,1-(cz+p.getZ(i))/s.h);uv.needsUpdate=true;m.position.set(cx,h/2,cz);sc.add(m);continue}
+    if(o.k==='stall'){const g=new T3.Group();const c=new T3.Mesh(new T3.BoxGeometry(o.w*.95,.9,.8),lam(0x8a5a2e));c.position.set(0,.45,.1);g.add(c);const aw=new T3.Mesh(new T3.PlaneGeometry(o.w*1.05,1.1),new T3.MeshLambertMaterial({map:texFrom(cvs2(32,16,(gg)=>{for(let i=0;i<8;i++)PX(gg,i*4,0,4,16,i%2?'#f2ece0':(o.c||'#c8322a'))})),side:T3.DoubleSide}));aw.rotation.x=-Math.PI/3;aw.position.set(0,1.75,0);g.add(aw);
+      for(const px of[-o.w/2+.1,o.w/2-.1]){const pole=new T3.Mesh(new T3.CylinderGeometry(.04,.04,1.9,5),lam(0x5a3418));pole.position.set(px,.95,-.35);g.add(pole)}g.position.set(cx,0,cz);sc.add(g);continue}
+    if(o.k==='rowboat'||o.k==='hull'){const m=shipMesh(o.w,o.h*.9,'sloop','#efe6cf',true);m.children.forEach((c,i)=>{if(i>0&&o.k==='rowboat')c.visible=false});if(o.k==='hull')m.children.slice(1).forEach(c=>c.visible=false);m.scale.set(1,o.k==='hull'?.6:.35,1);m.position.set(o.x,o.k==='hull'?.4:.1,cz);sc.add(m);continue}
+    const h=P3H[o.k]||.7;const geo=new T3.BoxGeometry(o.w*.92,h,o.h*.92);topUV(geo,s,cx,cz);const sideC=shade('#'+colAt(s,cx*TS,cz*TS).toString(16).padStart(6,'0'),.72);
+    const m=new T3.Mesh(geo,[lam(sideC),lam(sideC),topMat,topMat,lam(sideC),lam(sideC)]);m.position.set(cx,h/2,cz);sc.add(m)}
+  // tall things: palms and trees as billboards, towers and masts as models
+  for(const o of s.tall){const x=o.x+.5,z=o.y+.9;
+    if(o.k==='palm'||o.k==='tree'||o.k==='lamp'){const sp=billboard(g=>drawTall(g,Object.assign({},o,{x:1,y:4}),0),48,80,24,78);sp.position.set(x,0,z);sc.add(sp);if(o.k==='lamp'){const l=new T3.PointLight(0xffd890,.0,4);}continue}
+    if(o.k==='mast'){const g=new T3.Group();const m=new T3.Mesh(new T3.CylinderGeometry(.13,.17,9,8),lam(0x6a4426));m.position.y=4.5;g.add(m);const yd=new T3.Mesh(new T3.BoxGeometry(o.span,.14,.14),lam(0x5a3418));yd.position.y=5.6;g.add(yd);
+      if(o.furl){const sl=new T3.Mesh(new T3.CylinderGeometry(.2,.2,o.span*.95,8),lam(0xefe6cf));sl.rotation.z=Math.PI/2;sl.position.y=5.4;g.add(sl)}else{const sl=new T3.Mesh(new T3.PlaneGeometry(o.span*.95,3.6,6,1),lam(0xefe6cf,{side:T3.DoubleSide}));sl.position.set(0,3.7,.1);g.add(sl);W3s.flags.push({m:sl,sail:true})}
+      const nest=new T3.Mesh(new T3.CylinderGeometry(.45,.35,.4,10),lam(0x5a3418));nest.position.y=8;g.add(nest);g.position.set(x,0,o.y+.5);sc.add(g);continue}
+    if(o.k==='flagpole'){const p=new T3.Mesh(new T3.CylinderGeometry(.05,.07,5,6),lam(0x5a3418));p.position.set(x,2.5,z-.4);sc.add(p);const f=new T3.Mesh(new T3.PlaneGeometry(1.4,.9,6,1),lam(new T3.Color(o.color).getHex(),{side:T3.DoubleSide}));f.position.set(x+.72,4.5,z-.4);sc.add(f);W3s.flags.push({m:f});continue}}
+  // moored ships beside the quay
+  if(s.kind==='town'||s.kind==='colony'){for(const ms of s.moored||[]){const m=shipMesh(ms.L,ms.W,ms.type,ms.flag,true);m.position.set(ms.x,-.1,ms.z);sc.add(m)}}
+  // fires and lights
+  let lights=0;for(const a of s.anims){if(a.k==='spray')continue;const f=fireSprite(a.k==='candle'?2:a.r||5);let z=a.y/TS;if(s.kind==='interior'&&z<2.1)z=2.08;f.sp.position.set(a.x/TS,s.kind==='interior'&&a.y/TS<2.1?.1:a.k==='candle'?.95:.2,z);sc.add(f.sp);W3s.fires.push(f);
+    if(indoor&&lights<4&&a.k==='fire'){const l=new T3.PointLight(0xffa850,1.1,9,1.6);l.position.set(a.x/TS,1,z+.4);sc.add(l);W3s.fires[W3s.fires.length-1].light=l;lights++}}
+  if(s.kind==='below'){for(let i=0;i<3;i++){const l=new T3.PointLight(0xffc070,.8,8,1.6);l.position.set(s.w/2,1.6,4+i*(s.h-8)/2);sc.add(l)}}
+  const mk=billboard(g=>{g.fillStyle='#ffd45a';g.strokeStyle='#3f220f';g.lineWidth=1.5;g.beginPath();g.moveTo(2,2);g.lineTo(14,2);g.lineTo(8,12);g.closePath();g.fill();g.stroke()},16,14,8,14,true);mk.scale.set(.55,.5,1);mk.visible=false;sc.add(mk);W3s.marker=mk;
+  return W3s}
+function charFor(W3s,key){let c=W3s.chars.get(key);if(!c){c=charSprite();W3s.scene.add(c.sp);W3s.scene.add(c.sh);W3s.chars.set(key,c)}return c}
+function render3D(now){const s=S.scene,me=S.me;if(!s)return;if(!s.three)s.three=build3D(s);const X=s.three,r=W3.r;
+  if(r.domElement.width!==Math.round(W*r.getPixelRatio())||r.domElement.height!==Math.round(H*r.getPixelRatio()))r.setSize(W,H,false);
+  const portrait=H>W,indoor=s.kind==='interior'||s.kind==='below'||s.kind==='fortin',camH=indoor?9:portrait?12:10.5,camB=indoor?8.4:portrait?9.4:11,ahead=indoor?1.2:portrait?4:2.2;
+  const cam=W3.cam;cam.aspect=W/H;cam.fov=portrait?50:40;cam.updateProjectionMatrix();const tx=me.x,tz=me.y;W3.cx=W3.cx==null||W3.snap?tx:lerp(W3.cx,tx,.14);W3.cz=W3.cz==null||W3.snap?tz:lerp(W3.cz,tz,.14);W3.snap=false;
+  cam.position.set(W3.cx,camH,W3.cz+camB);cam.lookAt(W3.cx,.6,W3.cz-ahead);
+  if(X.water)X.water.offset.set((now/9000)%1,(now/14000)%1);
+  for(const f of X.flags){const pa=f.m.geometry.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i);pa.setZ(i,Math.sin(now/(f.sail?600:250)+x*2)*(f.sail?.25:.12)*(f.sail?1:(x+.7)))}pa.needsUpdate=true}
+  for(const f of X.fires){drawFire(f.c,now+f.sp.position.x*400);f.t.needsUpdate=true;if(f.light)f.light.intensity=1+Math.sin(now/80+f.sp.position.x)*.15}
+  for(const b of X.fade){const inFront=b.z1>me.y-.3&&b.z0<me.y+5.5&&me.x>b.x0-1.2&&me.x<b.x1+1.2&&b.z0>me.y-b.h;const o=inFront?.28:1;for(const m of b.mats)m.opacity=lerp(m.opacity,o,.2)}
+  const seen=new Set(),now2=now;const put=(key,c,L,isMe)=>{seen.add(key);const ch=charFor(X,key);let pose='idle',f=0;if(c.pose==='down')pose='down';else if(c.moving){pose='walk';f=Math.floor(c.dist*2.6)%4}else{c.ph=c.ph??Math.random()*3000;f=Math.floor((now2+c.ph)/620)%2}
+    let emo=c.emo||'neutral';if(isMe)emo=G.player.hp<G.player.maxhp*.35?'hurt':'neutral';if(pose==='idle'&&emo==='neutral'&&((now2+(c.ph||0))%3600)<130)emo='blink';
+    const view=pose==='down'?'f':(c.view||'f'),flip=!!c.flip&&view!=='b';const k=JSON.stringify(L).length+view+pose+f+emo+flip+(c.animal||'');if(ch.key!==k||ch.L!==L){ch.key=k;ch.L=L;if(c.animal){const g=ch.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,52,72);g.setTransform(2,0,0,2,26,66);const sv={x:0,y:0,flip:c.flip,moving:c.moving,dist:c.dist,animal:c.animal};drawAnimal(sv,now2,g)}else putSprite(ch.cv,L,view,null,flip,pose,f,emo);ch.t.needsUpdate=true}
+    ch.sp.position.set(c.x,pose==='down'?.05:0,c.y);ch.sh.position.set(c.x,.02,c.y);ch.sh.visible=pose!=='down'};
+  put('me',me,G.player.look,true);for(const n of s.npcs)put(n.id,n,n.look,false);
+  for(const[k,c]of X.chars)if(!seen.has(k)){c.sp.visible=false;c.sh.visible=false}else{c.sp.visible=true}
+  const a=S.near;if(a&&!S.modal){X.marker.visible=true;X.marker.position.set(a.x,(a.npc?2.55:1.6)+Math.sin(now/200)*.08,a.npc?a.npc.y:a.y)}else X.marker.visible=false;
+  r.render(X.scene,cam)}
+function tap3D(sx,sy){const cam=W3.cam,v=new THREE.Vector3((sx/W)*2-1,-(sy/H)*2+1,.5).unproject(cam).sub(cam.position).normalize();if(v.y>=-.001)return null;const t=-cam.position.y/v.y;return{x:cam.position.x+v.x*t,y:cam.position.z+v.z*t}}
+function drawMinimap(){const mm=$('#wmini');if(!mm||!S.scene||!S.scene.layer)return;const s=S.scene,g=mm.getContext('2d'),sz=mm.width,sc=Math.min(sz/s.layer.width,sz/s.layer.height);
+  g.fillStyle=s.bg;g.fillRect(0,0,sz,sz);const ox=(sz-s.layer.width*sc)/2,oy=(sz-s.layer.height*sc)/2;g.imageSmoothingEnabled=true;g.drawImage(s.layer,ox,oy,s.layer.width*sc,s.layer.height*sc);
+  for(const a of s.acts){g.fillStyle='#ffd45a';g.fillRect(ox+a.x*TS*sc-1.5,oy+a.y*TS*sc-1.5,3,3)}for(const n of s.npcs){g.fillStyle=n.animal?'#e8dfc8':'#c8322a';g.fillRect(ox+n.x*TS*sc-1,oy+n.y*TS*sc-1,2,2)}
+  g.fillStyle='#fff';g.strokeStyle='#1a0e06';g.lineWidth=1.5;g.beginPath();g.arc(ox+S.me.x*TS*sc,oy+S.me.y*TS*sc,3.5,0,6.3);g.fill();g.stroke()}
+// on-screen joystick for touch screens
+(function(){let id=null,base=null;document.addEventListener('pointerdown',e=>{const j=e.target.closest&&e.target.closest('#wjoy');if(!j)return;e.preventDefault();id=e.pointerId;const r=j.getBoundingClientRect();base={x:r.left+r.width/2,y:r.top+r.height/2,r:r.width/2};mv(e)});
+  const mv=e=>{if(e.pointerId!==id||!base)return;let dx=e.clientX-base.x,dy=e.clientY-base.y;const d=Math.hypot(dx,dy),m=base.r*.8;if(d>m){dx*=m/d;dy*=m/d}S.joy={x:dx/m,y:dy/m};const k=$('#wjoy i');if(k)k.style.transform=`translate(${dx}px,${dy}px)`};
+  document.addEventListener('pointermove',mv);const up=e=>{if(e.pointerId!==id)return;id=null;base=null;S.joy=null;const k=$('#wjoy i');if(k)k.style.transform=''};document.addEventListener('pointerup',up);document.addEventListener('pointercancel',up)})();
+
+// ================= colonies: claim a coast, build it up =================
+GOODS.timber={n:'Timber',p:8};GOODS.stone={n:'Stone',p:11};
+const CBUILD={
+  stockade:{n:'Stockade',max:1,cost:{gold:200,timber:30},d:'A timber palisade around the settlement. Defence +10.'},
+  fort:{n:'Stone fort',max:2,req:'stockade',cost:{gold:900,timber:20,stone:60},d:'Bastions, a powder magazine and cannon. Defence +30 per level.'},
+  manor:{n:'Manor house',max:2,cost:{gold:700,timber:40,stone:30},d:'Your residence: rest, plan and collect taxes. Room for 10 more settlers per level.'},
+  docks:{n:'Wharf',max:1,cost:{gold:300,timber:40},d:'A proper wharf. Passing traders buy your surplus.'},
+  warehouse:{n:'Warehouse',max:3,cost:{gold:200,timber:30},d:'+300 storage per level.'},
+  houses:{n:'Houses',max:6,cost:{gold:150,timber:25},d:'Homes for 15 more settlers per level.'},
+  farm:{n:'Farm & fishery',max:3,cost:{gold:150,timber:15},d:'+4 provisions a day per level.'},
+  lumber:{n:'Lumber camp',max:3,cost:{gold:120},d:'+3 timber a day per level.'},
+  quarry:{n:'Quarry',max:3,cost:{gold:200,timber:20},d:'+2 stone a day per level.'},
+  plantation:{n:'Plantation',max:3,cost:{gold:400,timber:30},d:'+3 sugar or tobacco a day per level.'},
+  tavern:{n:'Tavern',max:1,cost:{gold:300,timber:30},d:'Settlers arrive faster, and you can sign them on as crew.'},
+  church:{n:'Church',max:1,cost:{gold:350,timber:20,stone:30},d:'Settlers grow content and taxes rise 10%.'},
+};
+const COLGOODS=['food','water','timber','stone','sugar','tobacco','rum','medicine','shot','cloth'];
+TOWNLINES.colony=['Good to see you, governor. The land is good here.','We cleared another acre this week. The soil is black as tar.','When will the next ship bring settlers? It gets lonely.','The children have started calling this place home.','A few more houses and this will be a proper town.','We saw sails on the horizon yesterday. Just a merchant, thank God.'];
+const colOf=id=>(G.colonies||[]).find(c=>c.id===id);
+const Lv=(c,k)=>c.b[k]||0;
+function colCost(k,lvl){const m=1+lvl*.6;return Object.fromEntries(Object.entries(CBUILD[k].cost).map(([r,v])=>[r,Math.round(v*m)]))}
+function colHave(c,r){return r==='gold'?G.gold:Math.floor((c.stock[r]||0)+(G.cargo[r]||0))}
+function colPay(c,cost){for(const[r,v]of Object.entries(cost)){if(r==='gold'){G.gold-=v;continue}let need=v;const fc=Math.min(c.stock[r]||0,need);c.stock[r]=(c.stock[r]||0)-fc;need-=fc;G.cargo[r]=(G.cargo[r]||0)-need}}
+function colStats(c){return{cap:10+Lv(c,'houses')*15+Lv(c,'manor')*10,store:200+Lv(c,'warehouse')*300,def:Lv(c,'stockade')*10+Lv(c,'fort')*30+c.garrison,
+  food:Lv(c,'farm')*4,timber:Lv(c,'lumber')*3,stone:Lv(c,'quarry')*2,crop:Lv(c,'plantation')*3,tax:c.pop*.4*(1+Lv(c,'church')*.1),eat:c.pop*.12}}
+const colLevel=c=>c.pop>=80?'Colony':c.pop>=40?'Town':c.pop>=15?'Settlement':'Outpost';
+const colStoreUsed=c=>Object.values(c.stock).reduce((a,b)=>a+Math.max(0,b),0);
+function colonyDay(){for(const c of G.colonies||[]){const st=colStats(c);const room=()=>st.store-colStoreUsed(c);const add=(g,n)=>{n=Math.min(n,Math.max(0,room()));c.stock[g]=(c.stock[g]||0)+n};
+    add('food',st.food);add('timber',st.timber);add('stone',st.stone);add(c.crop,st.crop);c.treasury+=st.tax;
+    c.stock.food=(c.stock.food||0)-st.eat;if(c.stock.food<0){c.stock.food=0;c.pop=Math.max(1,c.pop-1);if(Math.random()<.3)log(`${c.name} is starving. Settlers are leaving.`,'bad')}
+    else if(c.pop<st.cap)c.pop=Math.min(st.cap,c.pop+.25+Lv(c,'tavern')*.25+Lv(c,'church')*.15);
+    if(Lv(c,'docks')&&Math.random()<.25){for(const g of[c.crop,'sugar','tobacco']){const n=Math.floor((c.stock[g]||0)*.3);if(n>0){c.stock[g]-=n;c.treasury+=n*GOODS[g].p*.8}}}
+    if(Math.random()<.012+(c.pop>30?.006:0)){const atk=ri(8,45),who=pick(['pirates','pirates','spain','england','france']);if(st.def>=atk){log(`${FACTIONS[who].adj} raiders attack ${c.name} and are driven off by the defences.`,'good')}
+      else{const lost=Math.floor(c.treasury*.5);c.treasury-=lost;for(const g in c.stock)c.stock[g]=Math.floor(c.stock[g]*.6);c.pop=Math.max(1,Math.floor(c.pop*.85));log(`${FACTIONS[who].adj} raiders sack ${c.name}! They carry off ${fmt(lost)} gold and much of the stores. Build defences.`,'bad')}}}}
+function canFoundHere(){if(!G||G.target)return null;for(const p of PORTS)if(Math.hypot(p.x-G.x,p.y-G.y)<90)return null;for(const c of G.colonies||[])if(Math.hypot(c.x-G.x,c.y-G.y)<90)return null;
+  let land=false;for(let a=0;a<16&&!land;a++)for(const r of[12,20,28])if(isLand(G.x+Math.cos(a/16*6.28)*r,G.y+Math.sin(a/16*6.28)*r)){land=true;break}if(!land)return null;
+  let best=null,bd=80;for(const i of ISLANDS){const d=Math.hypot(i.x-G.x,i.y-G.y)-i.r;if(d<bd){bd=d;best=i}}return{island:best?best.name:null}}
+function nearColony(){for(const c of G.colonies||[])if(Math.hypot(c.x-G.x,c.y-G.y)<34)return c;return null}
+ACT.foundAsk=()=>{const f=canFoundHere();if(!f)return;const req=[['gold',400,G.gold],['timber',20,Math.floor(G.cargo.timber||0)],['stone',10,Math.floor(G.cargo.stone||0)],['crew',15,G.ship.crew]];const ok=req.every(r=>r[2]>=r[1]);
+  openModal(`<div class="mh"><div><div class="lbl">Claim this coast</div><h2>Found a Colony</h2></div><button class="btn" data-a="close">Not yet</button></div><div class="mb">
+   <p class="prose">${f.island?`The shore of ${esc(f.island)} lies before you`:'An empty stretch of coast lies before you'}: fresh water, timber and no flag but the one you plant. Eight of your crew will stay as the first settlers.</p>
+   <label style="display:flex;flex-direction:column;gap:6px"><span class="lbl">Name your colony</span><input class="txt" id="colName" maxlength="26" value="${esc(f.island?'Port '+f.island.split(' ').pop():'New '+pick(['Haven','Hope','Providence','Fortune','Liberty','Eden']))}"></label>
+   <div class="card">${req.map(([k,n,h])=>`<div class="stat"><span>${h>=n?'✓':'✗'} ${k==='crew'?'Crew (8 stay behind)':k==='gold'?'Gold':GOODS[k].n}</span><b class="mono ${h>=n?'good':'bad'}">${fmt(h)}/${n}</b></div>`).join('')}<p style="font-size:13px">Timber and stone are sold in most ports.</p></div>
+   <div class="row"><button class="btn pri" data-a="foundCol" ${ok?'':'disabled'}>Plant your flag</button></div></div>`)};
+ACT.foundCol=()=>{const f=canFoundHere();if(!f)return;const nm=($('#colName')&&$('#colName').value.trim())||'New Haven';if(G.gold<400||(G.cargo.timber||0)<20||(G.cargo.stone||0)<10||G.ship.crew<15)return;
+  G.gold-=400;G.cargo.timber-=20;G.cargo.stone-=10;G.ship.crew-=8;G.ship.sick=Math.min(G.ship.sick,G.ship.crew);const[wx,wy]=findWater(G.x,G.y);
+  const c={id:'c'+(G.nextId++),name:nm,island:f.island,x:wx,y:wy,pop:8,b:{},stock:{food:20,timber:0,stone:0},treasury:0,garrison:0,crop:Math.random()<.6?'sugar':'tobacco',founded:G.day};G.colonies=G.colonies||[];G.colonies.push(c);G.stats.colonies=(G.stats.colonies||0)+1;
+  closeModal();log(`You plant your flag and found ${nm}.`,'good');addXP(80);saveGame();enterColony(c.id)};
+ACT.enterCol=d=>enterColony(d.c);
+function colStyle(){const n=G.allegiance&&G.allegiance!=='pirates'?G.allegiance:((HER_BY[G.player.heritage]||{}).langs||[])[0];return TSTYLE[n]||(G.allegiance==='pirates'?TSTYLE.pirates:TSTYLE.england)}
+// ---- management panel
+function openColony(tab,focus){const c=colOf(S.colony);if(!c)return;S.ctab=tab||S.ctab||'overview';const st=colStats(c);
+  const tabs=[['overview','Overview'],['build','Build'],['store','Storehouse'],['people','People']];let body='';
+  if(S.ctab==='overview'){const rows=[['Provisions',st.food-st.eat,'food'],['Timber',st.timber,'timber'],['Stone',st.stone,'stone'],[GOODS[c.crop].n,st.crop,c.crop],['Taxes (gold)',st.tax,null]];
+    body=`<div class="cards"><div class="card"><h3>${colLevel(c)}</h3><div class="stat"><span>Settlers</span><b class="mono">${Math.floor(c.pop)}/${st.cap}</b></div>${bar(c.pop,st.cap,'var(--good)')}<div class="stat"><span>Defence</span><b class="mono">${st.def}</b></div><div class="stat"><span>Garrison</span><b class="mono">${c.garrison}</b></div><div class="stat"><span>Storage</span><b class="mono">${Math.floor(colStoreUsed(c))}/${st.store}</b></div><div class="stat"><span>Founded</span><b class="mono">Day ${c.founded}</b></div></div>
+     <div class="card"><h3>Each day</h3>${rows.map(([n,v])=>`<div class="stat"><span>${n}</span><b class="mono ${v<0?'bad':v>0?'good':''}">${v>0?'+':''}${v.toFixed(1)}</b></div>`).join('')}<p style="font-size:13px">${st.def<20?'Raiders have noticed you. A stockade and a garrison will keep them off.':'Your defences discourage raiders.'}</p></div>
+     <div class="card"><h3>Treasury</h3><p>Taxes and trade have piled up in the strongbox.</p><b class="mono" style="font-size:22px">${fmt(c.treasury)} gold</b><button class="btn pri" data-a="colTax" ${c.treasury>=1?'':'disabled'}>Collect</button></div></div>`}
+  else if(S.ctab==='build'){body=`<p class="muted" style="margin:0">Costs come from your gold and from timber and stone in the colony storehouse first, then your ship's hold.</p><div class="cards">${Object.entries(CBUILD).map(([k,B])=>{const lv=Lv(c,k),maxed=lv>=B.max,cost=colCost(k,lv),reqOk=!B.req||Lv(c,B.req)>0,afford=Object.entries(cost).every(([r,v])=>colHave(c,r)>=v);
+      return `<div class="card ${focus===k?'sel':''}"><div class="row" style="justify-content:space-between"><b>${B.n}</b><span class="lbl">${maxed?'Complete':lv?`Level ${lv} of ${B.max}`:'Not built'}</span></div><p>${B.d}</p>${maxed?'':`<div class="row" style="gap:10px">${Object.entries(cost).map(([r,v])=>`<span class="mono ${colHave(c,r)>=v?'':'bad'}">${fmt(v)} ${r==='gold'?'gold':GOODS[r].n.toLowerCase()}</span>`).join('')}</div>`}
+       ${!reqOk?`<p class="bad" style="font-size:13px">Needs a ${CBUILD[B.req].n.toLowerCase()} first.</p>`:''}${maxed?'':`<button class="btn ${afford&&reqOk?'pri':''}" data-a="colBuild" data-k="${k}" ${afford&&reqOk?'':'disabled'}>${lv?'Upgrade':'Build'}</button>`}</div>`}).join('')}</div>`}
+  else if(S.ctab==='store'){body=`<p class="muted" style="margin:0">Move goods between the colony and your ship. Hold ${cargoUsed()}/${shipStats().cargo} · storehouse ${Math.floor(colStoreUsed(c))}/${st.store}.</p><div class="tw"><table class="t mkt"><thead><tr><th>Goods</th><th style="text-align:right">Colony</th><th style="text-align:right">Ship</th><th></th><th></th></tr></thead><tbody>${COLGOODS.map(g=>`<tr><td>${GOODS[g].n}</td><td class="n" data-l="Colony">${Math.floor(c.stock[g]||0)}</td><td class="n" data-l="Ship">${Math.floor(G.cargo[g]||0)}</td><td></td><td><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="btn sm" data-a="colMove" data-g="${g}" data-n="10" data-d="load">Load 10</button><button class="btn sm" data-a="colMove" data-g="${g}" data-n="all" data-d="load">Load all</button><button class="btn sm" data-a="colMove" data-g="${g}" data-n="10" data-d="unload">Unload 10</button><button class="btn sm" data-a="colMove" data-g="${g}" data-n="all" data-d="unload">Unload all</button></div></td></tr>`).join('')}</tbody></table></div>`}
+  else{body=`<div class="cards"><div class="card"><h3>Settlers</h3><p>${Math.floor(c.pop)} settlers, room for ${st.cap}. Leave crew behind to grow the colony faster.</p><div class="row"><button class="btn sm" data-a="colPeople" data-k="settle" ${G.ship.crew>10?'':'disabled'}>Leave 5 crew as settlers</button><button class="btn sm" data-a="colPeople" data-k="recruit" ${Lv(c,'tavern')&&c.pop>=12?'':'disabled'}>Sign on 5 settlers</button></div>${Lv(c,'tavern')?'':'<p class="muted" style="font-size:13px">Build a tavern to sign settlers on as crew.</p>'}</div>
+     <div class="card"><h3>Garrison</h3><p>${c.garrison} armed men guard the colony. Each adds 1 to defence.</p><div class="row"><button class="btn sm" data-a="colPeople" data-k="garrison" ${G.ship.crew>10?'':'disabled'}>Station 5 crew</button><button class="btn sm" data-a="colPeople" data-k="withdraw" ${c.garrison>=5?'':'disabled'}>Withdraw 5</button></div></div></div>`}
+  openModal(`<div class="mh"><div><div class="lbl">Your colony · ${colLevel(c)}</div><h2>${esc(c.name)}</h2></div><div class="row"><span class="mono">${fmt(G.gold)} gold</span><button class="btn" data-a="close">Close</button></div></div><div class="tabs">${tabs.map(t=>`<button class="tab ${S.ctab===t[0]?'on':''}" data-a="colTab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div><div class="mb">${body}</div>`,true)}
+ACT.colTab=d=>openColony(d.t);
+ACT.colBuild=d=>{const c=colOf(S.colony),k=d.k,B=CBUILD[k],lv=Lv(c,k);if(lv>=B.max)return;const cost=colCost(k,lv);if(!Object.entries(cost).every(([r,v])=>colHave(c,r)>=v))return;colPay(c,cost);c.b[k]=lv+1;addXP(15);log(`${B.n} ${lv?'upgraded':'built'} at ${c.name}.`,'good');if(S.scene&&S.scene.col===c.id){S.colRebuild=true}openColony('build')};
+ACT.colTax=()=>{const c=colOf(S.colony);const n=Math.floor(c.treasury);G.gold+=n;c.treasury-=n;log(`You collect ${fmt(n)} gold from ${c.name}.`,'good');openColony()};
+ACT.colMove=d=>{const c=colOf(S.colony),g=d.g,st=colStats(c);if(d.d==='load'){let n=d.n==='all'?Math.floor(c.stock[g]||0):Math.min(10,Math.floor(c.stock[g]||0));n=Math.min(n,Math.max(0,Math.floor(cargoFree()/(g==='shot'?.25:1))));c.stock[g]-=n;G.cargo[g]=(G.cargo[g]||0)+n}
+  else{let n=d.n==='all'?Math.floor(G.cargo[g]||0):Math.min(10,Math.floor(G.cargo[g]||0));n=Math.min(n,Math.max(0,Math.floor(st.store-colStoreUsed(c))));G.cargo[g]-=n;c.stock[g]=(c.stock[g]||0)+n}openColony('store')};
+ACT.colPeople=d=>{const c=colOf(S.colony);if(d.k==='settle'&&G.ship.crew>10){G.ship.crew-=5;c.pop+=5}if(d.k==='recruit'&&c.pop>=12){c.pop-=5;G.ship.crew=Math.min(shipStats().crew,G.ship.crew+5)}if(d.k==='garrison'&&G.ship.crew>10){G.ship.crew-=5;c.garrison+=5}if(d.k==='withdraw'&&c.garrison>=5){c.garrison-=5;G.ship.crew=Math.min(shipStats().crew,G.ship.crew+5)}G.ship.sick=Math.min(G.ship.sick,G.ship.crew);openColony('people')};
+ACT.wcol=()=>openColony();
+// ---- colony scenes
+S.colRooms={};
+function genColony(c){const ST=colStyle(),W=44,H=38,s=mkScene({kind:'colony',col:c.id,w:W,h:H,style:ST,f:'colony',title:c.name,sub:`Your colony · ${colLevel(c)}`,bg:'#1f9fca'});
+  const rnd=mulberry32(hashStr(c.id)),yW=H-8,yS=H-10,dirt=T.DIRT;
+  fillT(s,0,0,W,H,T.GRASS,0);fillT(s,0,yW,W,H-yW,T.WATER);fillT(s,0,yS,W,2,T.SAND,0);blockR(s,0,0,W,3);blockR(s,0,0,1,yS);blockR(s,W-1,0,1,yS);
+  for(let x=0;x<W;x+=1+Math.floor(rnd()*2))obj(s,rnd()<.6?'palm':'tree',x,2,1,1,{tall:true,block:false,lean:rnd()<.5?-1:1});for(let y=3;y<yS;y+=2){obj(s,'palm',0,y,1,1,{tall:true,block:false});obj(s,'tree',W-1,y,1,1,{tall:true,block:false})}
+  fillT(s,1,yS-2,W-2,2,dirt,0);fillT(s,21,3,2,yS-3,dirt,0);fillT(s,1,13,W-2,1,dirt,0);
+  const plot={manor:[16,4,8,6],fort:[30,3,10,8],church:[5,4,7,6],tavern:[8,15,6,5],warehouse:[25,15,6,5],farm:[2,21,9,5],plantation:[30,21,11,5],lumber:[1,8,5,4],quarry:[38,9,5,3]};
+  const houses=[[2,15],[15,15],[33,15],[37,15],[13,21],[25,21]];
+  const stake=(k,x,y,w,h)=>{obj(s,'stake',x+Math.floor(w/2),y+Math.floor(h/2),1,1,{act:`Build a ${CBUILD[k].n.toLowerCase()} here`,fn:()=>openColony('build',k)})};
+  const bld=(o)=>{const b=Object.assign({wall:pick(ST.walls),roof:pick(ST.roof),roofK:ST.roofK,shut:pick(ST.shut),brick:false,planks:ST===TSTYLE.pirates,chim:true},o);s.blds.push(b);blockR(s,b.x,b.y,b.w,b.h);return b};
+  const ent=(b,label,fn)=>act(s,b.x+b.w/2,b.y+b.h+.5,label,fn);
+  if(Lv(c,'manor')){const[x,y,w,h]=plot.manor;const b=bld({x,y,w,h:h-(Lv(c,'manor')>1?0:1),role:'manor',name:'Your manor',wall:'#f6f0e4',sign:'gov',flowers:true});ent(b,'Enter your manor',()=>enterColRoom(c,b,'manor'))}else stake('manor',...plot.manor);
+  if(Lv(c,'fort')||Lv(c,'stockade')){const[x,y,w,h]=plot.fort;const fb={kind:'fort',x,y,w,h,wood:!Lv(c,'fort')};s.blds.push(fb);blockR(s,x,y,w,h);act(s,x+w/2,y+h+.5,Lv(c,'fort')?'Enter the fort':'Enter the stockade',()=>enterColRoom(c,fb,'fort'));obj(s,'flagpole',x+Math.floor(w/2),y+1,1,1,{tall:true,block:false,color:G.allegiance?(G.allegiance==='pirates'?'#111':FACTIONS[G.allegiance].color):'#f2b32a'})}else stake('stockade',...plot.fort);
+  if(Lv(c,'church')){const[x,y,w,h]=plot.church;const b=bld({kind:'church',x,y,w,h,role:'church',name:`${c.name} Chapel`,wall:'#f4ecdc',roofK:ST.roofK==='gable'?'slate':ST.roofK});ent(b,'Enter the chapel',()=>enterColRoom(c,b,'church'))}else stake('church',...plot.church);
+  if(Lv(c,'tavern')){const[x,y,w,h]=plot.tavern;const b=bld({x,y,w,h,role:'tavern',name:'The Settler\'s Rest',sign:'tavern'});ent(b,'Enter the tavern',()=>enterColRoom(c,b,'tavern'))}else stake('tavern',...plot.tavern);
+  if(Lv(c,'warehouse')){const[x,y,w,h]=plot.warehouse;const b=bld({x,y,w,h,role:'shut',name:'Warehouse',sign:'yard'});ent(b,'Open the storehouse',()=>openColony('store'))}else stake('warehouse',...plot.warehouse);
+  houses.forEach(([x,y],i)=>{if(i<Lv(c,'houses')){const b=bld({x,y,w:4,h:4,role:'house',name:'A settler\'s house'});ent(b,'Enter the house',()=>enterColRoom(c,b,'house'))}else if(i===Lv(c,'houses'))stake('houses',x,y,4,4)});
+  const field=(k,crop)=>{const[x,y,w,h]=plot[k];if(!Lv(c,k))return stake(k,x,y,w,h);for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++){setT(s,xx,yy,T.DIRT,0);if(yy%2===0)obj(s,crop,xx,yy,1,1,{block:false})}
+    for(let i=0;i<Math.min(4,Lv(c,k)*2);i++)addNPC(s,{x:x+1+rnd()*(w-2),y:y+.5+rnd()*(h-1),r:3,name:name(),role:k==='farm'?'Farmer':'Field hand',look:townsfolkLook('colony'),line:()=>k==='farm'?pick(['Yams, maize and beans. Nobody starves on my watch.','The fishing boats did well this morning.']):pick([`The ${c.crop} is coming up thick this season.`,'Hot work, governor. Hot work.'])})};
+  field('farm','crop');field('plantation','cane');
+  {const[x,y,w,h]=plot.lumber;if(Lv(c,'lumber')){for(let i=0;i<3;i++)obj(s,'timber',x+i,y+h-1);for(let i=0;i<3;i++)obj(s,'tree',x+i+1,y,1,1,{tall:true});addNPC(s,{x:x+2.5,y:y+2.5,r:2,name:name(),role:'Woodcutter',look:townsfolkLook('colony'),weapon:'axe',line:()=>'Mahogany, cedar and lignum vitae. The shipwrights will pay for this.'})}else stake('lumber',x,y,w,h)}
+  {const[x,y,w,h]=plot.quarry;if(Lv(c,'quarry')){for(let i=0;i<4;i++)obj(s,'rock',x+i,y,1,1);for(let i=0;i<2;i++)obj(s,'crate',x+i,y+2);addNPC(s,{x:x+2.5,y:y+1.5,r:2,name:name(),role:'Quarryman',look:townsfolkLook('colony'),line:()=>'Good limestone. It cuts like cheese and sets like iron.'})}else stake('quarry',x,y,w,h)}
+  // waterfront and your ship
+  const pierX=20,L=({sloop:7,schooner:8,brigantine:9,fluyt:9,frigate:11,galleon:12})[G.ship.type]||8;fillT(s,pierX,yS,2,yW-yS+2,T.PLANK,0);fillT(s,pierX-1,yW+2,L+5,1,T.PLANK,0);
+  if(Lv(c,'docks')){fillT(s,pierX-8,yW,8,2,T.PLANK,0);obj(s,'crate',pierX-7,yW);obj(s,'barrel',pierX-6,yW);obj(s,'crate',pierX-4,yW+1);addNPC(s,{x:pierX-3,y:yW+.6,r:3,name:name(),role:'Wharfinger',look:townsfolkLook('colony'),line:()=>'Traders call every few days. They take what surplus we have and pay fair.',opts:()=>[{l:'Storehouse',f:()=>openColony('store')}]})}else stake('docks',pierX-6,yW-1,4,2);
+  act(s,pierX+3.5,yW+2.5,`Board the ${G.ship.name}`,()=>{closeWalk()},1.4);
+  s.moored=[{x:pierX+1,z:yW+4.3,L,W:2.4,type:G.ship.type,flag:G.allegiance?FACTIONS[G.allegiance].color:'#f2b32a'}];s.under=g=>drawMooredShip(g,(pierX+1)*TS,(yW+3)*TS+2,L*TS,2.6*TS,G.ship.type,'#f2b32a');
+  for(let i=0;i<Math.min(18,Math.floor(c.pop));i++){const t=freeTile(s,2,4,W-3,yS+1,rnd,200);if(t)addNPC(s,{x:t[0]+.5,y:t[1]+.5,r:8,name:name(),role:'Settler',look:townsfolkLook('colony'),line:()=>townLine('colony')})}
+  for(let i=0;i<Math.min(5,Math.ceil(c.garrison/5));i++){const[x,y]=plot.fort;addNPC(s,{x:x+2+i,y:y+9,r:3,name:'Sentry',role:'Garrison',look:randomLook('pirates','crew'),weapon:'cutlass',line:()=>'All quiet, governor.'})}
+  for(const a of['chicken','chicken','dog','pig']){const t=freeTile(s,2,4,W-3,yS,rnd,200);if(t)addNPC(s,{x:t[0]+.5,y:t[1]+.5,r:5,animal:a,speed:a==='chicken'?.9:1.6,name:{chicken:'A chicken',pig:'A pig',dog:'A dog'}[a],role:'',line:()=>({chicken:'Bawk.',pig:'Oink.',dog:'The colony dog wags its tail at its governor.'}[a])})}
+  s.spawn={x:pierX+3.5,y:yW+2.5};return s}
+function genManor(c,b){const w=20,h=14,s=interiorBase(w,h,T.PARQ,'#d8c8a8','Your manor',c.name,()=>enterColony(c.id,b));s.col=c.id;
+  obj(s,'bookshelf',1,0,3,2);obj(s,'portrait',5,0,2,2,{c:'#8a2a1c'});obj(s,'fireplace',8,0,4,2);obj(s,'banner',13,0,1,2,{flag:G.allegiance?FACTIONS[G.allegiance].color:'#f2b32a'});obj(s,'portrait',15,0,2,2,{c:'#1f2e4c'});obj(s,'bookshelf',17,0,2,2);
+  obj(s,'rug',6,4,8,6,{block:false,c:'#5e1a12'});obj(s,'table',7,6,6,2,{mugs:5});for(let i=0;i<3;i++){obj(s,'chair',7+i*2,5,1,1,{block:false,c:'#8a2a1c'});obj(s,'chair',7+i*2,8,1,1,{block:false,c:'#8a2a1c'})}
+  obj(s,'desk',2,4,3,1,{act:'Colony ledger',ax:3.5,ay:5.6,fn:()=>openColony('overview')});obj(s,'chest',2,8,1,1,{act:'Treasury strongbox',ax:2.5,ay:9.6,fn:()=>openColony('overview')});
+  obj(s,'bed',16,4,2,3,{c:'#8a2a1c',act:'Rest in your bed',ax:17,ay:7.6,fn:()=>{if(S.restDay===G.day)return log('You have already slept today.');S.restDay=G.day;G.player.hp=G.player.maxhp;G.officers.forEach(o=>o.hp=o.maxhp);G.morale=clamp(G.morale+5,0,100);log('You sleep in a real bed for once. Everyone is rested.','good')}});
+  obj(s,'plant',1,11);obj(s,'plant',18,11);obj(s,'plant',14,4);
+  addNPC(s,{x:5,y:10,r:3,name:pick(['Mr. Pettigrew','Señor Ortega','Madame Bouchard','Mevrouw de Vries']),short:'your steward',role:'Steward of '+c.name,look:townsfolkLook('colony'),line:()=>`${Math.floor(c.pop)} souls in ${c.name}, governor, and ${fmt(c.treasury)} gold in the strongbox.`,opts:()=>[{l:'Colony business',f:()=>openColony('overview')},{l:'What should we build?',f:()=>openColony('build')}]});
+  for(let i=0;i<2;i++)addNPC(s,{x:9+i*4,y:10,r:4,name:name(),role:'Servant',look:townsfolkLook('colony'),line:()=>pick(['Will you be dining in tonight, governor?','The silver has been polished, sir.'])});return s}
+function genFortIn(title,f,info,exitFn,owned){const ST=f==='colony'?colStyle():TSTYLE[f]||TSTYLE.pirates,w=26,h=20,s=mkScene({kind:'fortin',w,h,title,sub:owned?'Your fortress':'Fortress',bg:'#1f9fca',style:ST,f});
+  fillT(s,0,0,w,h,T.STONE,0);for(let x=0;x<w;x++){setT(s,x,0,T.RAIL);setT(s,x,h-1,T.RAIL)}for(let y=0;y<h;y++){setT(s,0,y,T.RAIL);setT(s,w-1,y,T.RAIL)}const gx=Math.floor(w/2)-1;setT(s,gx,h-1,T.STONE,0);setT(s,gx+1,h-1,T.STONE,0);
+  act(s,gx+1,h-1.3,'Leave the fort',exitFn,1.4);s.spawn={x:gx+1,y:h-2.5};
+  for(let x=3;x<w-3;x+=3)obj(s,'cannon',x,1,1,1,{dir:0});for(let y=4;y<h-3;y+=4){obj(s,'cannon',1,y,1,1,{dir:-1});obj(s,'cannon',w-2,y,1,1,{dir:1})}
+  const bar={x:3,y:4,w:7,h:5,role:'shut',name:'Barracks',wall:pick(ST.walls),roof:pick(ST.roof),roofK:ST.roofK,shut:pick(ST.shut),planks:ST===TSTYLE.pirates};s.blds.push(bar);blockR(s,3,4,7,5);
+  const mag={x:w-9,y:4,w:5,h:4,role:'shut',name:'Magazine',wall:'#8e8a80',roof:'#5a5a5a',roofK:'slate',shut:'#3a3a3a'};s.blds.push(mag);blockR(s,w-9,4,5,4);act(s,w-6.5,8.5,'Powder magazine',()=>talkFlavor('Powder magazine','Kegs of powder stacked behind a copper-sheathed door. No iron, no flame, no exceptions.'));
+  obj(s,'kegs',w-9,9,2,1);obj(s,'crate',w-6,9);obj(s,'flagpole',gx+1,8,1,1,{tall:true,block:false,color:f==='colony'?(G.allegiance?FACTIONS[G.allegiance].color:'#f2b32a'):f==='pirates'?'#111':FACTIONS[f].color});obj(s,'well',4,12);obj(s,'barrel',8,12);obj(s,'barrel',9,12);obj(s,'timber',15,13,2,1);
+  addNPC(s,{x:gx+1,y:10.5,wander:false,name:owned?'Captain of the guard':`Commandant ${pick(LAST)}`,short:'the commandant',role:owned?'Your garrison':'Commandant',look:f==='colony'||f==='pirates'?randomLook('pirates','captain'):randomLook(f,'officer'),weapon:'sabre',line:()=>info,opts:owned?()=>[{l:'Garrison orders',f:()=>openColony('people')}]:null});
+  const n=owned?Math.min(8,Math.ceil((colOf(S.colony)||{garrison:0}).garrison/3)+2):6;for(let i=0;i<n;i++)addNPC(s,{x:8+i*1.6,y:15,r:3,name:'Soldier',role:'Garrison',look:f==='colony'||f==='pirates'?randomLook('pirates','crew'):randomLook(f,'marine'),weapon:'cutlass',line:()=>pick(['Present arms! ...Sorry, captain, habit.','Drill, drill, drill. My feet are mush.','The view from the ramparts is worth the walk.'])});
+  return s}
+function enterColony(id,from){const c=colOf(id);if(!c)return;S.colony=id;S.port=null;let cache=S.colRooms[id];if(!cache||cache.day!==G.day||S.colRebuild||cache.sig!==JSON.stringify(c.b)+Math.floor(c.pop/5)+c.garrison){cache=S.colRooms[id]={day:G.day,sig:JSON.stringify(c.b)+Math.floor(c.pop/5)+c.garrison,scene:genColony(c),rooms:{}};S.colRebuild=false}
+  const s=cache.scene;let pos=s.spawn;if(from&&typeof from==='object')pos={x:from.x+from.w/2,y:from.y+from.h+.6};startWalk(s,pos)}
+function enterColRoom(c,b,kind){const cache=S.colRooms[c.id],k=kind+b.x+'_'+b.y;let s=cache.rooms[k];const ST=cache.scene.style,pid='col:'+c.id;
+  if(!s){if(kind==='manor')s=genManor(c,b);else if(kind==='fort')s=genFortIn(`${c.name} ${b.wood?'stockade':'fort'}`,'colony',`${colStats(c).def} defence. ${c.garrison} men under arms. ${b.wood?'A stone fort would make us safe from anything short of a fleet.':'Let them come.'}`,()=>enterColony(c.id,b),true);
+    else if(kind==='tavern'){s=genTavern(pid,b,ST,'colony');s.npcs[0].opts=()=>[{l:'Sign on 5 settlers',f:()=>ACT.colPeople({k:'recruit'})},{l:'A round for the settlers (20 gold)',f:()=>{if(G.gold<20)return;G.gold-=20;c.pop+=.5;G.morale=clamp(G.morale+3,0,100);log('The settlers drink to their governor.','good')}}]}
+    else if(kind==='church')s=genChurch(pid,b,ST,'colony');else s=genHouse(pid,b,ST,'colony');s.col=c.id;cache.rooms[k]=s}
+  startWalk(s,s.spawn)}
+
+{const _po=paintObj;paintObj=function(g,o,s){const X=o.x*TS,Y=o.y*TS;if(o.k==='stake'){PX(g,X+7,Y+2,2,13,'#7a4a24');PX(g,X+3,Y+3,10,7,'#e8dcc0');PX(g,X+4,Y+4,8,1,'#7a4a24');PX(g,X+4,Y+6,6,1,'#7a4a24');PX(g,X+1,Y+14,14,1,'#c8a868')}
+  else if(o.k==='rock'){EL(g,X+8,Y+9,7,6,'#a8a296');EL(g,X+6,Y+7,4,3,'#c8c2b6');PX(g,X+3,Y+12,10,2,'#7e7a70')}
+  else if(o.k==='crop'){for(let i=0;i<4;i++){PX(g,X+2+i*4,Y+6,2,6,'#4f9a3a');PX(g,X+1+i*4,Y+5,4,2,'#6ab84a')}}
+  else if(o.k==='cane'){for(let i=0;i<5;i++){PX(g,X+1+i*3,Y+1,2,14,'#7ab04a');PX(g,X+1+i*3,Y+4,2,1,'#5a8a3a')}}else _po(g,o,s)}}
+function enterFortTown(pid,fb){const c=S.towns[pid];let s=c.rooms.fort;const ps=PS(pid),f=ps.faction;if(!s)s=c.rooms.fort=genFortIn(f==='pirates'?'The old fort':`Fort of ${PORTMAP[pid].name}`,f,f==='pirates'?'The Brethren keep rum in the old powder room. The cannon still work, mostly.':`${Math.round(ps.garrison)} men and ${Math.round(ps.fort)} guns hold this town for ${FACTIONS[f].name}.`,()=>enterTown(pid,fb),false);startWalk(s,s.spawn)}
+function dispose3D(sc){if(!sc||!sc.three)return;const sm=new Set(Object.values(W3.matCache)),st=new Set(Object.values(W3.texCache));sc.three.scene.traverse(o=>{if(o.geometry)o.geometry.dispose();const ms=o.material?(Array.isArray(o.material)?o.material:[o.material]):[];for(const m of ms){if(sm.has(m))continue;if(m.map&&!st.has(m.map))m.map.dispose();m.dispose()}});if(sc.three.scene.background&&sc.three.scene.background.dispose)sc.three.scene.background.dispose();sc.three=null}
+ACT.wview=()=>{S.view3d=!S.use3d;S.use3d=S.view3d&&W3.ok;$('#cv3').hidden=!S.use3d;W3.snap=true;renderWHud()};
+ACT.sideMenu=()=>$('#side').classList.toggle('open');
+document.addEventListener('click',e=>{if(e.target.closest('#side .row .btn'))$('#side').classList.remove('open')});
+addEventListener('keydown',e=>{const k=e.key;if(e.target.closest&&e.target.closest('input,textarea'))return;
+  if(k==='Escape'){if(S.modal){const b=document.querySelector('#mp [data-a="close"],#mp [data-a="closePort"]');if(b)b.click()}else $('#side').classList.remove('open');return}
+  if(S.modal||!G||e.metaKey||e.ctrlKey)return;if(S.screen==='map'||S.screen==='walk'){const l=k.toLowerCase();if(l==='c')ACT.openCaptain();else if(l==='l'||l==='j')ACT.openQuests();else if(l==='i')ACT.openShip()}});
+
 // ================= title / creation / game over =================
 function titleScreen(){S.screen='title';$('#title').hidden=false;for(const id of['#hud','#log','#side','#ctx','#bhud','#bctl','#board'])$(id).hidden=true;const sv=loadGame();
   $('#title').innerHTML=`<div class="sub">The Caribbean · 1715</div><h1>Brethren of the Coast</h1><p class="prose" style="text-align:center;max-width:52ch">Sail every island from the Bahamas to the Spanish Main. Trade, take prizes, board enemy decks, raid towns and plant your flag, while keeping your crew fed, watered and loyal.</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="toCreate" style="font-size:15px;padding:14px 22px">New captain</button><button class="btn" data-a="gore" style="font-size:15px;padding:14px 18px">Blood &amp; gore: ${GORE?'on':'off'}</button>${sv&&!sv.over?`<button class="btn" data-a="continue" style="font-size:15px;padding:14px 22px">Continue · Day ${sv.day}</button>`:''}</div>
   <p class="muted" style="font-size:12px;max-width:60ch">Prototype. Map: tap or click to sail, drag to pan, scroll or pinch to zoom. Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B board.</p>`}
 ACT.toCreate=()=>{$('#title').hidden=true;CR.step=1;CR.name=CR.name||name();renderCreate()};
-ACT.continue=()=>{const sv=loadGame();if(!sv)return;G=sv;migrateLooks();if(G.allegiance===undefined){G.allegiance=G.marque||(G.player.nation==='pirates'&&G.rep.pirates>=15?'pirates':null);G.rank=0;G.merit={};G.payAt=G.t+30;if(G.allegiance)G.merit[G.allegiance]=10}$('#title').hidden=true;cam.x=G.x;cam.y=G.y;cam.z=1.15;S.follow=true;enterMap();log(`Welcome back, Captain ${G.player.name}.`)};
+ACT.continue=()=>{const sv=loadGame();if(!sv)return;G=sv;migrateLooks();G.colonies=G.colonies||[];G.cargo.timber=G.cargo.timber||0;G.cargo.stone=G.cargo.stone||0;if(G.allegiance===undefined){G.allegiance=G.marque||(G.player.nation==='pirates'&&G.rep.pirates>=15?'pirates':null);G.rank=0;G.merit={};G.payAt=G.t+30;if(G.allegiance)G.merit[G.allegiance]=10}$('#title').hidden=true;cam.x=G.x;cam.y=G.y;cam.z=1.15;S.follow=true;enterMap();log(`Welcome back, Captain ${G.player.name}.`)};
 const keepNames=()=>{const a=$('#crName'),b=$('#crShip');if(a)CR.name=a.value.trim()||CR.name;if(b)CR.ship=b.value.trim()||CR.ship};
 ACT.crBack=()=>{closeModal();titleScreen()};
 ACT.crStep=d=>{keepNames();CR.step=+d.s;S.pview='f';renderCreate()};
@@ -2545,7 +2873,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
     else if(S.screen==='map'){if(!S.modal&&G&&!G.over)updateSailing(dt);renderMap();hudT+=dt;if(hudT>.3){hudT=0;if(!S.modal)hud()}}
     else if(S.screen==='battle'){updateBattle(dt);renderBattle(dt)}
     else if(S.screen==='raid'){updateRaid(dt);renderRaid()}
-    else if(S.screen==='walk'){updateWalk(dt);renderWalk(t)}
+    else if(S.screen==='walk'){updateWalk(dt);if(S.use3d)render3D(t);else renderWalk(t);if(!S._mm||t-S._mm>250){S._mm=t;drawMinimap()}}
     else if(S.screen==='board'){animBoard(t);boardFXTick(t)}
     animLooks(t);
   }catch(e){console.error(e)}
