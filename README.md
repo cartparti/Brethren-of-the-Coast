@@ -15,6 +15,9 @@ Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B to board (on-sc
 
 ## What's in the game
 
+- **A nemesis.** A named rival captain hunts you across the Caribbean. Beat them and they escape, scarred, maimed and in a bigger ship, swearing revenge. Board their ship and call them out to single combat. The third time, choose their fate: hang them, maroon them, or sign them on.
+- **The articles and mutiny.** Vote the ship's articles: equal shares, the captain's double share, or the lion's share. Let morale fall too low and the crew rise against you. Pay them, broach the rum, swear new articles, or fight the ringleaders on your own deck and risk being marooned.
+- **Liar's Dice.** Gamble against the regulars in every tavern. Read their faces, call their bluffs, and sometimes win a treasure map.
 - **A living world.** Time of day and weather (clear, cloudy, rain, fog, storms with lightning) change as you sail, across the world map, ship battles, raids and the 3D towns. Clouds and gulls drift over the map, and port lights glow at night.
 - **Boarding you can feel.** Fight on a real deck with the enemy ship lashed alongside, her crew brawling at the rail, boarders swinging across on lines, and a backdrop drawn from where you are: Jamaica's mountains, the low Bahama cays, Windward volcanoes, the Spanish Main, a nearby port and fort. Fighters charge their target, hits freeze-frame, knock back and flash, and crits punch the camera in.
 - **Real coasts in sea battles.** Fight near land and the actual coastline, beaches, jungle, towns and forts appear. Run aground, or use the shallows.
