@@ -15,6 +15,7 @@ Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B to board (on-sc
 
 ## What's in the game
 
+- **Age and scars.** Pick your starting age; the years pass as you sail, weathering your face and greying then whitening your hair. Being cut down or critically hit in a fight can scar you for life, or cost you an eye, a leg or a hand, leaving you with an eyepatch, a peg leg or a hook and a lasting penalty. A surgeon or medicine can sometimes save the limb. None of it can be bought at character creation: you earn every mark.
 - **Rags to riches.** You start with almost nothing: ragged trousers, a linen shirt, boots and a bandana, a rusty knife, a leaky two-gun pinnace, a dozen hands, scant provisions and 60 gold.
 - **Your story, your loyalties.** Choose where you were born, your heritage, faith and upbringing. You start as an independent captain; take commissions from governors and the Brethren council, earn merit, swear allegiance, rise through the ranks, draw pay, or defect.
 - **A 3D world on foot.** Towns, taverns, governors' houses, churches, forts, manors and your own ship are full 3D scenes at human scale, lit by a low golden-hour sun with long shadows and warm haze: three-storey houses with balconies, awnings and lanterns, 8 m fort walls, church towers, and ships at true length with 15-24 m masts and rigging, all around pixel-art people, with a minimap and a touch joystick on phones (switch to the flat 2D view any time).

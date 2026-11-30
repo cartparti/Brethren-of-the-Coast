@@ -578,14 +578,48 @@ function welcome(f){return f==='pirates'?G.rep.pirates>-25:G.rep[f]>-25}
 function repWord(v){return v>=50?'Honoured':v>=20?'Friendly':v>-10?'Neutral':v>-25?'Wary':v>-50?'Hostile':'Hated'}
 function repAdd(f,v){G.rep[f]=clamp(G.rep[f]+v,-100,100)}
 
+
+// ================= ageing & battle wounds =================
+function applyAge(L,age){if(!L)return;L.ag=age>=50?2:age>=33?1:0;
+  if(L.hcYoung===undefined)L.hcYoung=L.hc;
+  if(age>=64)L.hc=9;else if(age>=52)L.hc=8;else L.hc=L.hcYoung}
+const SCARN={eye:'a scar through the right eye',cheek:'a cheek laid open',brow:'a split brow',lip:'a cut lip',jaw:'a slash along the jaw',fore:'a gash across the forehead',chest:'a cut across the chest'};
+function addScar(L,kinds){L.scars=L.scars||[];const free=kinds.filter(k=>!L.scars.includes(k));if(!free.length)return null;const k=pick(free);L.scars.push(k);return k}
+function surgeonSave(){const sur=G.officers.some(o=>o.cls==='surgeon'&&o.hp>0);let ch=sur?.35:0;let med=false;if(G.cargo.medicine>=1){ch+=.15;med=true}
+  if(ch>0&&Math.random()<ch){if(med)G.cargo.medicine-=1;return sur?'The surgeon':'Your medicine chest'}return null}
+// who: 'player' or officer object. kind: downed | crit | splinter
+function woundRoll(who,kind){const isP=who==='player',L=isP?G.player.look:who.look;if(!L)return null;const nm=isP?'You':who.name;
+  let major=kind==='downed'?.30:kind==='crit'?.03:.06,scar=kind==='downed'?.55:kind==='crit'?.32:.6;
+  const out=[];
+  if(Math.random()<major){const opts=[];if(!L.patch)opts.push('eye');if(!(L.inj&1))opts.push('leg');if(!(L.inj&2))opts.push('hand');
+    if(opts.length){const w=pick(opts);const saved=surgeonSave();
+      if(saved){const k=addScar(L,w==='eye'?['eye','brow']:['chest','jaw']);out.push(`${saved} saves ${isP?'your':who.name+'\'s'} ${w==='hand'?'hand':w}${k?', leaving '+SCARN[k]:''}.`)}
+      else{if(w==='eye'){L.patch=1;addScar(L,['brow'])}else if(w==='leg')L.inj=(L.inj||0)|1;else L.inj=(L.inj||0)|2;
+        const txt={eye:'loses an eye. The patch goes on for good',leg:'loses a leg below the knee. The carpenter turns a peg',hand:'loses a hand. The smith fits an iron hook'}[w];
+        if(isP){G.player.st=G.player.st||{};if(w==='eye')G.player.st.gun=Math.max(0,G.player.st.gun-2);if(w==='leg')G.player.st.sail=Math.max(0,G.player.st.sail-1);if(w==='hand')G.player.st.sword=Math.max(0,G.player.st.sword-1);
+          G.player.maxhp=Math.max(10,G.player.maxhp-3);G.player.hp=Math.min(G.player.hp,G.player.maxhp)}else{who.maxhp=Math.max(8,who.maxhp-3);who.hp=Math.min(who.hp,who.maxhp)}
+        out.push(`${nm} ${isP?txt.replace('loses','lose'):txt}.`)}}}
+  else if(Math.random()<scar){const k=addScar(L,kind==='splinter'?['cheek','fore','jaw','chest','brow']:['eye','cheek','brow','lip','jaw','fore','chest']);if(k)out.push(`${nm} ${isP?'carry':'carries'} ${SCARN[k]} from now on.`)}
+  if(kind==='downed'&&L.er!==2&&Math.random()<.1){L.er=2;out.push(`${isP?'Your':who.name+'\'s'} ear is half cut away.`)}
+  if(!out.length)return null;const msg=out.join(' ');
+  if(isP){G.player.wounds=G.player.wounds||[];G.player.wounds.push({d:G.day,m:msg});if(G.player.wounds.length>30)G.player.wounds.shift()}
+  SPR_CACHE.clear();return msg}
+function ageTick(){const p=G.player;if(p.age===undefined)p.age=28;const before=Math.floor(p.age);p.age+=1/150;const now=Math.floor(p.age);
+  if(now>before){applyAge(p.look,now);SPR_CACHE.clear();let m=`You turn ${now}.`;
+    if(now===40||now===50){p.st.lead=(p.st.lead||0)+1;m+=' Years at sea have taught you how men think. Leadership +1.'}
+    if(now>=60){p.maxhp=Math.max(10,p.maxhp-1);p.hp=Math.min(p.hp,p.maxhp);m+=' Your joints ache in the damp. Max health -1.'}
+    log(m,now>=60?'bad':'');for(const o of G.officers){o.age=(o.age||ri(20,40))+1;if(o.look)applyAge(o.look,o.age)}}}
+function ageWord(a){a=Math.floor(a);return a<30?'Young':a<45?'In their prime':a<60?'Grizzled':'Old sea dog'}
+function cleanLook(L,age){L.patch=0;L.scars=[];if([1,2,3,6].includes(L.mk))L.mk=0;if(L.er===2)L.er=0;L.inj=0;delete L.hcYoung;applyAge(L,age);return L}
 function newGame(o){
   const S0=computeStart(o),startPort=S0.port;
-  G={v:2,day:1,t:1,player:{look:o.look||randomLook('pirates','captain'),name:o.name,nation:null,birth:o.birth,heritage:o.heritage,faith:o.faith,bg:o.bg,st:S0.st,lvl:1,xp:0,pts:0,hp:30,maxhp:30,gear:{blade:'knife',gun:'nogun',coat:'rags',hat:'bandana'}},
+  G={v:2,day:1,t:1,player:{look:o.look||randomLook('pirates','captain'),name:o.name,nation:null,birth:o.birth,heritage:o.heritage,faith:o.faith,bg:o.bg,st:S0.st,lvl:1,xp:0,pts:0,age:o.age||22,wounds:[],hp:30-Math.max(0,Math.floor(((o.age||22)-35)/5))*2,maxhp:30-Math.max(0,Math.floor(((o.age||22)-35)/5))*2,gear:{blade:'knife',gun:'nogun',coat:'rags',hat:'bandana'}},
     officers:[],ship:{type:'pinnace',name:o.ship||'Sea Wolf',hull:70,sails:100,crew:12,sick:0,modules:[null,null]},
     cargo:{food:10,water:12,rum:3,shot:12,medicine:S0.med,sugar:0,tobacco:0,cocoa:0,logwood:0,cloth:0,spice:0,timber:0,stone:0},
     gold:S0.gold,morale:55,daysAtSea:0,wind:rand(0,Math.PI*2),windS:1,calmUntil:0,
     rep:S0.rep,marque:null,allegiance:null,colonies:[],rank:0,merit:{},payAt:0,quests:[],ports:{},ships:[],nextId:1,respawn:[],logs:[],stats:{prizes:0,sunk:0,raids:0},
     x:0,y:0,h:0,target:null,best:1e9,stall:0};
+  if((o.age||22)>=35)G.player.st.lead=(G.player.st.lead||0)+1;applyAge(G.player.look,G.player.age);
   for(const p of PORTS)G.ports[p.id]=newPortState(p);
   const sp=PORTMAP[startPort];G.x=sp.x;G.y=sp.y;G.home=startPort;
   for(let i=0;i<20;i++)spawnShip();
@@ -725,7 +759,7 @@ function newDay(){
   if(st.carp&&sh.hull<st.hull)sh.hull=Math.min(st.hull,sh.hull+st.carp);
   if(G.player.hp<G.player.maxhp)G.player.hp=Math.min(G.player.maxhp,G.player.hp+2);
   for(const o of G.officers)o.hp=Math.min(o.maxhp,o.hp+2);
-  G.wind+=rand(-.25,.25);colonyDay();
+  G.wind+=rand(-.25,.25);colonyDay();ageTick();
   for(const q of G.quests)if(q.deadline&&!q.done&&!q.failed&&G.day>q.deadline){q.failed=true;log(`Contract failed: ${q.title}.`,'bad');if(q.type==='deliver')repAdd(PS(q.to).faction,-5);if(q.type==='job')repAdd(q.f,-4)}
   if(sh.crew<=0){gameOver('The last of your crew is gone. The ship drifts on, a ghost among the cays.');return}
   if(G.morale<12&&Math.random()<.28){mutinyEvent();return}
@@ -926,6 +960,7 @@ ACT.openCaptain=()=>{const p=G.player;const it=s=>ITEMS[p.gear[s]].n;
   ${p.pts?`<b class="good">${p.pts} skill point${p.pts>1?'s':''} to spend</b>`:''}
   ${stat('sword','Swordplay','blade damage, dodge')}${stat('gun','Marksmanship','pistol damage, accuracy')}${stat('sail','Seamanship','ship speed and turning')}${stat('trade','Trade','better prices')}${stat('lead','Leadership','morale, raids')}</div>
   <div class="card"><div class="lbl">Gear</div><div class="stat"><span>Blade</span><b>${it('blade')}</b></div><div class="stat"><span>Firearm</span><b>${it('gun')}</b></div><div class="stat"><span>Coat</span><b>${it('coat')}</b></div><div class="stat"><span>Hat</span><b>${it('hat')}</b></div>
+  <div class="lbl" style="margin-top:6px">Age &amp; scars</div><div class="stat"><span>Age</span><b>${Math.floor(G.player.age||28)} <span class="muted">${ageWord(G.player.age||28)}</span></b></div>${(()=>{const L=G.player.look,x=[];if(L.patch)x.push('Lost an eye');if(L.inj&1)x.push('Peg leg');if(L.inj&2)x.push('Hook hand');if(L.er===2)x.push('Torn ear');if((L.scars||[]).length)x.push((L.scars.length)+' battle scar'+(L.scars.length>1?'s':''));return `<div class="stat"><span>Wounds</span><b>${x.length?esc(x.join(', ')):'Unmarked, so far'}</b></div>`+((G.player.wounds||[]).slice(-3).reverse().map(w=>`<p class="muted" style="font-size:12px;margin:2px 0">Day ${w.d}: ${esc(w.m)}</p>`).join(''))})()}
   <div class="lbl" style="margin-top:6px">Record</div><div class="stat"><span>Prizes taken</span><b class="mono">${G.stats.prizes}</b></div><div class="stat"><span>Ships sunk</span><b class="mono">${G.stats.sunk}</b></div><div class="stat"><span>Towns raided</span><b class="mono">${G.stats.raids}</b></div><div class="stat"><span>Allegiance</span><b>${esc(allegianceLine())}</b></div></div></div>
   <h3>Officers</h3><div class="cards">${G.officers.map((o,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="lbl">${CLASSES[o.cls].n}</span></div><canvas data-look="off:${o.id}" data-anim="1" width="78" height="108" style="width:78px;image-rendering:pixelated;align-self:center"></canvas>${bar(o.hp,o.maxhp)}<p>${o.hp}/${o.maxhp} hp. ${CLASSES[o.cls].perk}.</p><button class="btn sm red" data-a="dismiss" data-i="${i}">Dismiss</button></div>`).join('')||'<p class="muted">No officers. Hire them in taverns.</p>'}</div></div>`)};
 ACT.pt=d=>{G.player.st[d.k]++;G.player.pts--;ACT.openCaptain()};
@@ -1024,7 +1059,7 @@ function updateBattle(dt){
   for(const b of B.balls){if(b.delay>0){b.delay-=dt;continue}b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
     const tgt=b.from===me?en:me;if(tgt.sink===0&&hitShip(tgt,b)){b.life=0;const A=AMMO[b.ammo];const close=Math.hypot(b.x-b.from.x,b.y-b.from.y)<160?1.25:1;const crit=Math.random()<.08?2:1;
       tgt.hull-=A.hull*close*crit;tgt.sails=Math.max(0,tgt.sails-A.sails*close*rand(.6,1.2));const c0=tgt.crew;tgt.crew=Math.max(0,tgt.crew-A.crew*close*rand(.3,1.4)*crit);
-      bfxHit(tgt,b,crit>1,A,c0-tgt.crew)}
+      bfxHit(tgt,b,crit>1,A,c0-tgt.crew);if(tgt===me&&crit>1&&Math.random()<.12){const m=woundRoll('player','splinter');if(m){log(m,'bad');flash('Splinters!')}}}
     else if(b.life<=0)B.fx.push({type:'splash',x:b.x,y:b.y,t:0,life:.8,vx:0,vy:0})}
   B.balls=B.balls.filter(b=>b.life>0);
   for(const f of B.fx){if(f.delay>0){f.delay-=dt;continue}f.t+=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.96;f.vy*=.96}B.fx=B.fx.filter(f=>f.t<f.life);bfxShipTick(me,dt);bfxShipTick(en,dt);bfxUpdate(dt);
@@ -1080,7 +1115,7 @@ function showLoot(s,boarded){enterMap();
   const L=LOOT,t=SHIPS[s.type];const ss=shipStats();
   const rows=Object.entries(L.cargo).filter(([g,n])=>n>=1).map(([g,n])=>`<tr><td>${GOODS[g].n}</td><td class="n">${Math.floor(n)}</td><td style="text-align:right"><div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:nowrap"><button class="btn sm" data-a="ltake" data-g="${g}" data-n="10">Take 10</button><button class="btn sm" data-a="ltake" data-g="${g}" data-n="all">Take all</button></div></td></tr>`).join('');
   openModal(`<div class="mh"><div><div class="lbl">${flag(s.faction)} Prize taken</div><h2>${esc(s.name)}</h2></div><span class="mono">+${fmt(L.gold)} gold</span></div><div class="mb">
-   <p class="prose">${boarded?'Your boarders hold the deck.':'Her captain hands over his sword.'} The strongbox gives up ${fmt(L.gold)} pieces of eight. Your hold has ${Math.max(0,cargoFree())} free space.</p>
+   <p class="prose">${boarded?'Your boarders hold the deck.':'Her captain hands over his sword.'} The strongbox gives up ${fmt(L.gold)} pieces of eight. Your hold has ${Math.max(0,cargoFree())} free space.</p>${S.woundText?`<p class="prose bad" style="margin-top:4px">${esc(S.woundText)}</p>`:''}
    <div class="tw"><table class="t"><thead><tr><th>Her cargo</th><th style="text-align:right">Qty</th><th></th></tr></thead><tbody>${rows||'<tr><td class="muted">Nothing left aboard.</td></tr>'}</tbody></table></div>
    <div class="cards"><div class="card"><h3>Prisoners</h3><p>${L.prisoners} of her crew would sign your articles rather than be set adrift.</p><button class="btn sm" data-a="lrecruit" ${L.prisoners&&G.ship.crew<ss.crew?'':'disabled'}>Take them on</button></div>
    <div class="card"><h3>The ship</h3><p>A ${t.n}: ${t.guns} guns, ${t.cargo} cargo, ${t.slots} slots, ${Math.round(s.hullPct*100)}% hull. Your current ship would be abandoned; modules move over where they fit.</p><button class="btn sm" data-a="lswap" ${s.type===G.ship.type?'disabled':''}>Make her my flagship</button></div></div>
@@ -1091,11 +1126,11 @@ ACT.lswap=()=>{const L=LOOT,s=L.s,sh=G.ship,t=SHIPS[s.type];const mods=sh.module
   const oldType=sh.type;sh.type=s.type;sh.modules=nm;const ns=shipStats();sh.hull=ns.hull*s.hullPct;sh.sails=70;sh.name=s.name;sh.crew=Math.min(sh.crew,ns.crew);sh.sick=Math.min(sh.sick,sh.crew);
   if(cargoUsed()>ns.cargo){for(const g of Object.keys(G.cargo)){while(cargoUsed()>ns.cargo&&G.cargo[g]>=1)G.cargo[g]-=1}}
   log(`You move your flag to the ${s.name}. The old ${SHIPS[oldType].n} is cast adrift.`,'good');s.type=oldType;showLoot(s,true)};
-ACT.lend=d=>{const s=LOOT.s;if(d.m==='free'){if(s.kind!=='pirate')repAdd(s.faction,2)}else{G.stats.sunk++}LOOT=null;finishShip(s);closeModal()};
+ACT.lend=d=>{const s=LOOT.s;if(d.m==='free'){if(s.kind!=='pirate')repAdd(s.faction,2)}else{G.stats.sunk++}LOOT=null;S.woundText='';finishShip(s);closeModal()};
 
 // ================= boarding =================
 function unitFromPlayer(){const p=G.player,b=ITEMS[p.gear.blade],g=ITEMS[p.gear.gun],c=ITEMS[p.gear.coat];
-  return{id:'cap',name:p.name,cls:'Captain',hp:p.hp,maxhp:p.maxhp,mel:[b.dmg[0]+p.st.sword*.5,b.dmg[1]+p.st.sword*.6],gun:[g.dmg[0]+p.st.gun*.5,g.dmg[1]+p.st.gun*.6],aoeGun:g.aoe,prot:c.prot||0,dodge:6+p.st.sword+(c.dodge||0),acc:(b.acc||0)+p.st.gun,spd:5+Math.floor(p.st.sail/3),skills:['slash','lunge','pistol','rally','brace'].filter(k=>k!=='pistol'||p.gear.gun!=='nogun'),side:'a',look:p.look,weapon:p.gear.blade,ref:'player',cd:{}}}
+  return{id:'cap',name:p.name,cls:'Captain',hp:p.hp,maxhp:p.maxhp,mel:[b.dmg[0]+p.st.sword*.5,b.dmg[1]+p.st.sword*.6],gun:[g.dmg[0]+p.st.gun*.5,g.dmg[1]+p.st.gun*.6],aoeGun:g.aoe,prot:c.prot||0,dodge:6+p.st.sword+(c.dodge||0)-((p.look.inj&1)?6:0),acc:(b.acc||0)+p.st.gun,spd:5+Math.floor(p.st.sail/3),skills:['slash','lunge','pistol','rally','brace'].filter(k=>k!=='pistol'||p.gear.gun!=='nogun'),side:'a',look:p.look,weapon:p.gear.blade,ref:'player',cd:{}}}
 function unitFromOfficer(o){const c=CLASSES[o.cls];const sc=1+(o.lvl-1)*.1;return{id:o.id,name:o.name.split(' ')[0],cls:c.n,hp:o.hp,maxhp:o.maxhp,mel:c.mel.map(v=>v*sc),gun:c.gun.map(v=>v*sc),prot:c.prot,dodge:c.dodge,acc:0,spd:c.spd,skills:c.skills,side:'a',look:o.look,weapon:officerBlade(o),ref:o,cd:{}}}
 function genFoes(s){const t=SHIPS[s.type];const tier=t.tier;const sc=.8+tier*.22+G.player.lvl*.05;const f=s.faction;
   const pool=s.kind==='navy'?['marine','marine','musketeer']:s.kind==='pirate'?['cutthroat','cutthroat','musketeer']:['sailor','sailor','cutthroat'];
@@ -1144,7 +1179,7 @@ function perform(u,k,t){
   else{const opp=u.side==='a'?BD.foes:BD.allies;let targets=sk.aoe?opp.filter((o,i)=>sk.to.includes(i+1)):[t];
     if(k==='pistol'&&u.aoeGun){const i=opp.indexOf(t);if(opp[i+1])targets=[t,opp[i+1]]}
     const parts=[];for(const tt of targets){const hitC=clamp(88+(u.acc||0)+(sk.acc||0)-(tt.dodge||0),15,97);if(Math.random()*100>hitC){fl(tt,'Miss','miss');setAnim(tt,'dodge',200,500,'smug',900);{const T=tt;setTimeout(()=>boardFX(T.id,{miss:true}),200)}parts.push(`${tt.name} dodges`);continue}
-      const[d,crit]=dmgRoll(u,sk,tt);tt.hp-=d;const hd=sk.type==='gun'?420:260;setAnim(tt,'hit',hd,650,'hurt',1200);{const T=tt,dir=u.side==='a'?1:-1,cr=crit;setTimeout(()=>boardFX(T.id,{dir,mel:sk.type==='mel',crit:cr,kill:T.hp<=0,boom:!!sk.aoe}),hd)}if(crit)u.emo={e:'shout',until:performance.now()+1200};fl(tt,(crit?'Crit ':'')+d,'');tt.hit=true;parts.push(`${tt.name} takes ${d}${crit?' (critical)':''}`);
+      const[d,crit]=dmgRoll(u,sk,tt);tt.hp-=d;if(crit)tt._crit=true;const hd=sk.type==='gun'?420:260;setAnim(tt,'hit',hd,650,'hurt',1200);{const T=tt,dir=u.side==='a'?1:-1,cr=crit;setTimeout(()=>boardFX(T.id,{dir,mel:sk.type==='mel',crit:cr,kill:T.hp<=0,boom:!!sk.aoe}),hd)}if(crit)u.emo={e:'shout',until:performance.now()+1200};fl(tt,(crit?'Crit ':'')+d,'');tt.hit=true;parts.push(`${tt.name} takes ${d}${crit?' (critical)':''}`);
       if(sk.stun&&Math.random()<sk.stun&&tt.hp>0){tt.stun=true;parts.push('stunned')}
       if(tt.hp<=0){tt.hp=0;parts.push(`${tt.name} falls`);const arr=tt.side==='a'?BD.allies:BD.foes;arr.splice(arr.indexOf(tt),1);BD.downed.push(tt)}}
     msg=`${u.name}: ${sk.n}. ${parts.join(', ')}.`}
@@ -1177,7 +1212,7 @@ function renderBoard(){
   <div class="skillbar">${skills}</div>`;
   animBoard(performance.now());
 }
-function boardWriteBack(){const pu=[...BD.allies,...BD.downed].find(u=>u.ref==='player');if(pu)G.player.hp=Math.max(1,Math.round(pu.hp));
+function boardWriteBack(){S.woundText='';{const W=[];for(const u of[...BD.allies,...BD.downed]){if(!u.ref)continue;const down=BD.downed.includes(u)||u.hp<=0;const kind=down?'downed':u._crit?'crit':null;if(!kind)continue;const m=woundRoll(u.ref,kind);if(m){W.push(m);log(m,'bad')}}S.woundText=W.join(' ')}const pu=[...BD.allies,...BD.downed].find(u=>u.ref==='player');if(pu)G.player.hp=Math.max(1,Math.round(pu.hp));
   const deadOff=[];for(const u of[...BD.allies,...BD.downed]){if(u.ref&&u.ref!=='player'){const o=u.ref;o.hp=Math.max(0,Math.round(u.hp));if(o.hp<=0){if(Math.random()<.3){deadOff.push(o)}else o.hp=1}}}
   G.officers=G.officers.filter(o=>!deadOff.includes(o));deadOff.forEach(o=>log(`${o.name} died of wounds.`,'bad'));
   const lost=BD.crewA0-BD.crewA;G.ship.crew=Math.max(1,G.ship.crew-lost);G.ship.sick=Math.min(G.ship.sick,G.ship.crew);if(lost>0)log(`${lost} crew fell in the boarding.`,'bad')}
@@ -1185,7 +1220,7 @@ function boardEnd(win,done){if(!done){BD.over=true;BD.victor=win?'a':'f';BD.cur=
   boardWriteBack();$('#board').hidden=true;const s=BD.s;
   if(win){s.crew=Math.max(0,BD.crewF);addXP(25);showLoot(s,true)}
   else{const g=Math.floor(G.gold*.5);G.gold-=g;for(const k of TRADE_GOODS)G.cargo[k]=0;G.cargo.rum=Math.floor(G.cargo.rum/2);G.ship.crew=Math.max(4,Math.floor(G.ship.crew*.5));G.ship.sick=Math.min(G.ship.sick,G.ship.crew);G.player.hp=1;G.morale=clamp(G.morale-25,0,100);s.cool=G.t+5;
-    enterMap();openModal(`<div class="mh"><h2>Overwhelmed</h2></div><div class="mb"><p class="prose">You come to on your own deck with a split scalp. The ${esc(s.name)}'s crew have stripped your hold, emptied half your strongbox (${fmt(g)} gold) and gone, laughing. Your surviving crew stare at you, wondering if you are still fit to be captain.</p><div class="row"><button class="btn pri" data-a="close">Lick your wounds</button></div></div>`)}}
+    enterMap();openModal(`<div class="mh"><h2>Overwhelmed</h2></div><div class="mb"><p class="prose">You come to on your own deck with a split scalp. The ${esc(s.name)}'s crew have stripped your hold, emptied half your strongbox (${fmt(g)} gold) and gone, laughing. Your surviving crew stare at you, wondering if you are still fit to be captain.</p>${S.woundText?`<p class="prose bad" style="margin-top:4px">${esc(S.woundText)}</p>`:''}${(S.woundText='')}<div class="row"><button class="btn pri" data-a="close">Lick your wounds</button></div></div>`)}}
 
 // ================= raid (mass battle) =================
 ACT.raid=d=>{$('#whud').hidden=true;$('#cv3').hidden=true;dispose3D(S.scene);S.scene=null;const id=d.p,p=PORTMAP[id],st=PS(id),ss=shipStats();closeModal();
@@ -1240,8 +1275,8 @@ function raidEnd(win){R.over=true;const st=PS(R.id),p=PORTMAP[R.id];
   const alive=R.units.filter(u=>u.side==='A').length+R.escaped;const survivors=Math.round(alive*R.ratioA);const lost=Math.max(0,R.eff-survivors);G.ship.crew=Math.max(1,G.ship.crew-lost);G.ship.sick=Math.min(G.ship.sick,G.ship.crew);
   st.garrison=Math.round(R.units.filter(u=>u.side==='D').length*R.ratioD/(R.mode==='night'?.75:1));st.fort=R.fort;
   setTimeout(()=>{enterMap();
-    if(!win){log(`The assault on ${p.name} fails. ${lost} crew are lost.`,'bad');G.morale=clamp(G.morale-15,0,100);openModal(`<div class="mh"><h2>Repulsed</h2></div><div class="mb"><p class="prose">${R.escaped?'Your men scramble back into the boats under musket fire.':'Not one of the landing party returns to the boats.'} ${lost} crew are lost on the beach at ${esc(p.name)}.</p><div class="row"><button class="btn pri" data-a="close">Retreat</button></div></div>`);return}
-    G.stats.raids++;addXP(60*p.size);questRaid(R.id);
+    if(!win){log(`The assault on ${p.name} fails. ${lost} crew are lost.`,'bad');if(Math.random()<.45){const m=woundRoll('player','downed');if(m)log(m,'bad')}G.morale=clamp(G.morale-15,0,100);openModal(`<div class="mh"><h2>Repulsed</h2></div><div class="mb"><p class="prose">${R.escaped?'Your men scramble back into the boats under musket fire.':'Not one of the landing party returns to the boats.'} ${lost} crew are lost on the beach at ${esc(p.name)}.</p><div class="row"><button class="btn pri" data-a="close">Retreat</button></div></div>`);return}
+    G.stats.raids++;addXP(60*p.size);questRaid(R.id);if(lost>R.eff*.3&&Math.random()<.35){const m=woundRoll('player','crit');if(m)log(m,'bad')}
     const canClaim=G.rep.pirates>=15||G.allegiance==='pirates'||(G.marque&&atWar(G.marque,st.faction));
     openModal(`<div class="mh"><div><div class="lbl">Victory · ${lost} crew lost</div><h2>${esc(p.name)} Falls</h2></div></div><div class="mb"><p class="prose">The garrison throws down its arms. The town is yours to do with as you please.</p>
      <div class="cards"><div class="card"><h3>Sack the town</h3><p>Strip it of gold and goods. The crew will love you for it. The town will take months to recover.</p><button class="btn red sm" data-a="sack">Sack it</button></div>
@@ -1500,7 +1535,7 @@ function drawPirate(L,o={}){
     if(shirt==='Striped')for(let y=15.2;y<22.5;y+=1.5)O(5-W,y,14+W*2,.6,shade(shC,.45));
     if(shirt==='Open neck'){PG(og,[[10.2,14.3],[13.8,14.3],[12,18.8]],sk);PH(og,11.75,16.8,skD);EL(og,12,14.6,2.9,.7,shade(shC,1.1))}
     if(shirt==='Bare chest'){if(fem)O(6.6-W,16,10.8+W*2,2.6,'#cfc2a6');else{PH(og,10,17,skD);PH(og,13.5,17,skD);O(11.75,17.4,.5,4.2,skS);for(let k=0;k<3;k++)O(9.6,19.4+k*1.1,4.8,.4,skS)}
-      const tc=LK.tatChest[I(L,'tCh')];if(tc!=='None')drawChestTat(og,tc,fem?12:12,fem?19.6:17.8,ink)}
+      const tc=LK.tatChest[I(L,'tCh')];if(tc!=='None')drawChestTat(og,tc,fem?12:12,fem?19.6:17.8,ink);if((L.scars||[]).includes('chest'))LB(og,8.6,16.2,15,20.8,.24,.24,'#c47a6a')}
     if(fem&&shirt!=='Bare chest'){EL(og,10.3,17.3,1.7,1.2,shade(shC,1.1));EL(og,13.7,17.3,1.7,1.2,shade(shC,1.04));EL(og,10.3,18.5,1.4,.35,shade(shC,.8));EL(og,13.7,18.5,1.4,.35,shade(shC,.8))}
   }else O(9.5,15.8,5,2.5,shade(shC,.88));
   if(vest!=='None'){const vc=C(L.vsC),vS=shade(vc,.7);
@@ -1604,7 +1639,7 @@ function drawHead(g,L,P,emo){const{f,sk,skS,skD,hc,hcH,hcD,fem,W,hair,hasHat,hat
   else{EL(g,6.7,8.8,erx,ery,skS);EL(g,17.3,8.8,erx,ery,skS)}
   if(f)drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy);
   drawHair(g,L,hair,hc,hcH,hcD,sk,hasHat,f);
-  if(f&&L.mk===6){LB(g,6.6,9.4,8.8,8.2,.2,.2,'#141210');LB(g,11,7.6,17.4,5.4,.2,.2,'#141210')}
+  if(f&&(L.mk===6||L.patch)){LB(g,6.6,9.4,8.8,8.2,.2,.2,'#141210');LB(g,11,7.6,17.4,5.4,.2,.2,'#141210')}
   if(hasHat)drawHat(g,hat,C(L.hatC),trimC,f);
   if(emo==='dizzy'){for(let k=0;k<3;k++){const a=performance.now()/300+k*2.1;PH(g,12+Math.cos(a)*5,0+Math.sin(a)*1.2,'#ffe060')}}}
 function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
@@ -1630,7 +1665,7 @@ function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
   const browMode=E&&E[1]?E[1]:['normal','thick','thin','stern','arched'][I(L,'br')];
   const mouthMode=E&&E[2]?E[2]:['neutral','smirk','grin','frown','grim'][I(L,'mo')];
   const eyeC=LK.eyes[L.ey]||LK.eyes[0],ey=8.1;
-  for(const ex of[8.9,13.6]){const left=ex<12;if(L.mk===6&&left){EL(g,9.7,8.4,1.5,1.25,'#141210');PH(g,9.2,8,'#3a3430');continue}
+  for(const ex of[8.9,13.6]){const left=ex<12;if((L.mk===6||L.patch)&&left){EL(g,9.7,8.4,1.5,1.25,'#141210');PH(g,9.2,8,'#3a3430');continue}
     let m=eyeMode;if(m==='squint'&&left)m='closed';else if(m==='squint')m='narrow';
     if(m==='closed'){PX(g,ex,ey+.25,1.5,.5,skD);continue}
     if(m==='happy'){PH(g,ex,ey+.5,'#1a0e08');PX(g,ex+.5,ey,.5,.5,'#1a0e08');PH(g,ex+1,ey+.5,'#1a0e08');continue}
@@ -1659,6 +1694,13 @@ function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
   if(ag>=1){PH(g,10.2,10.8,skS);PH(g,13.6,10.8,skS)}
   if(L.mk===1)LB(g,8.4,6,10.8,10.4,.22,.22,'#c47a6a');
   if(L.mk===2)LB(g,13.6,9.4,15.8,10.9,.22,.22,'#c47a6a');
+  {const sc=L.scars||[],SC='#c47a6a',SD='#9c5a4c';
+    if(sc.includes('eye')){LB(g,13.4,6,14.6,10.6,.22,.22,SC);PH(g,13.9,8.2,SD)}
+    if(sc.includes('cheek'))LB(g,8.2,9.4,10.2,11,.22,.22,SC);
+    if(sc.includes('brow')){PH(g,14.4,6.4,SC);PH(g,14.4,7.1,SC)}
+    if(sc.includes('lip'))LB(g,12.6,10.6,12.9,12.2,.2,.2,SC);
+    if(sc.includes('jaw'))LB(g,13.6,12.4,16,10.6,.22,.22,SC);
+    if(sc.includes('fore'))LB(g,9.4,4.6,13.6,5.6,.22,.22,SC)}
   const fh=LK.facial[I(L,'fh')];
   if(fh==='Stubble'){g.globalAlpha=.42;for(let y=9.6;y<12.8;y+=.5)for(let x=8;x<16;x+=.5){const v=hh(x*2,y*2,5);if(v%3===0&&Math.hypot((x-12)/4.4,(y-10.4)/3)<1.05&&y>9.8)PH(g,x,y,hc)}g.globalAlpha=1}
   if(fh==='Short beard')PG(g,[[7.6,9.4],[16.4,9.4],[15.7,12.6],[12,13.9],[8.3,12.6]],hc);
@@ -1759,8 +1801,8 @@ function randomLook(f='pirates',role='crew'){
 
 // ================= appearance editor =================
 const EDIT={
-  body:[['g','Body','body'],['ht','Height','height'],['bd','Build','build'],['s','Skin','skin',1],['inj','Old wounds','inj']],
-  face:[['fs','Face shape','faceShape'],['ag','Age','age'],['es','Eyes','eyeShape'],['ey','Eye colour','eyes',1],['br','Brows','brows'],['no','Nose','nose'],['mo','Resting mouth','mouth'],['er','Ears','ears'],['ck','Cheeks','cheeks'],['mk','Scars & marks','marks'],['jw','Jewellery','jewel']],
+  body:[['g','Body','body'],['ht','Height','height'],['bd','Build','build'],['s','Skin','skin',1]],
+  face:[['fs','Face shape','faceShape'],['es','Eyes','eyeShape'],['ey','Eye colour','eyes',1],['br','Brows','brows'],['no','Nose','nose'],['mo','Resting mouth','mouth'],['er','Ears','ears'],['ck','Cheeks','cheeks'],['mk','Marks','marks'],['jw','Jewellery','jewel']],
   hair:[['h','Hair','hair'],['hc','Hair colour','hairCol',1],['fh','Facial hair','facial']],
   tattoos:[['tFc','Face','tatFace'],['tNk','Neck','tatNeck'],['tCh','Chest','tatChest'],['tRA','Sword arm','tatArm'],['tLA','Other arm','tatArm'],['tLg','Shins','tatLeg'],['ink','Ink','ink',1]],
   coat:[['hat','Hat','hat'],['hatC','Hat colour','cloth',1],['sh','Shirt','shirt'],['shC','Shirt colour','cloth',1],['sl','Sleeves','sleeves'],['vs','Waistcoat','vest'],['vsC','Waistcoat colour','cloth',1],['ct','Coat','coat'],['ctC','Coat colour','cloth',1],['tr','Trim','trim'],['nk','Neckwear','neck'],['nkC','Neckerchief colour','cloth',1]],
@@ -1780,7 +1822,7 @@ const PRESETS={
 function hiddenOpt(L,k){return(k==='fh'&&L.g===1)||(k==='pr'&&L.ex!==1)||(k==='blC'&&!(L.bl===1||L.bl===3))||(k==='vsC'&&!L.vs)||(k==='hatC'&&(!L.hat||L.hat===8))||((k==='ctC'||k==='tr')&&!L.ct)||(k==='shC'&&L.sh===3)||(k==='nkC'&&L.nk!==1)||(k==='sl'&&L.ct)}
 function tatHint(L){const n=[];if(L.tCh&&L.sh!==3)n.push('chest ink shows with a bare chest');if((L.tRA||L.tLA)&&(L.ct||(!L.sl&&L.sh<2)))n.push('arm ink shows with rolled sleeves or sleeveless and no coat');if(L.tLg&&!([1,3,4].includes(L.pa)&&L.so<2))n.push('shin ink shows with ragged, rolled or wide trousers and no tall boots');return n.length?`<p class="muted" style="margin:0;font-size:13px">Hidden by clothes: ${n.join('; ')}.</p>`:''}
 const START_OUTFIT={hat:4,hatC:12,sh:0,shC:1,sl:1,vs:0,ct:0,tr:0,nk:0,bl:0,sd:0,gl:0,pa:3,paC:8,so:2,ex:0,inj:0};
-function lookEditor(L){const create=S.editCtx==='create',TABS=create?EDIT_TABS.filter(t=>!['coat','lower','extras'].includes(t[0])):EDIT_TABS;if(!TABS.some(t=>t[0]===S.etab))S.etab='body';const tab=S.etab||'body';if(create){Object.assign(L,START_OUTFIT);EDIT.body=EDIT.body.filter(o=>o[0]!=='inj')}else if(!EDIT.body.some(o=>o[0]==='inj'))EDIT.body.push(['inj','Old wounds','inj']);
+function lookEditor(L){const create=S.editCtx==='create',TABS=create?EDIT_TABS.filter(t=>!['coat','lower','extras'].includes(t[0])):EDIT_TABS;if(!TABS.some(t=>t[0]===S.etab))S.etab='body';const tab=S.etab||'body';if(create){Object.assign(L,START_OUTFIT);cleanLook(L,CR.age||22)}
   const rows=EDIT[tab].filter(o=>!hiddenOpt(L,o[0])).map(([k,lab,list,col])=>{
     const nm=i=>list==='cloth'?LK.clothN[i]:list==='ink'?LK.inkN[i]:String(i+1);
     const ctl=col?`<div class="sws">${LK[list].map((c,i)=>`<button class="sw" style="--c:${c}" data-a="lkc" data-k="${k}" data-i="${i}" aria-pressed="${(L[k]||0)===i}" aria-label="${esc(lab)}: ${nm(i)}" title="${list==='cloth'||list==='ink'?nm(i):''}"></button>`).join('')}</div>`
@@ -1794,10 +1836,10 @@ function lookEditor(L){const create=S.editCtx==='create',TABS=create?EDIT_TABS.f
    <span class="lbl">Mood</span><div class="chipset">${EMOS.map(e=>`<button class="btn sm ${pe===e[0]?'on':''}" data-a="pemo" data-e="${e[0]}">${e[1]}</button>`).join('')}</div></div></div>
    <div class="cedr"><div class="etabs">${TABS.map(t=>`<button class="btn sm ${tab===t[0]?'on':''}" data-a="etab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div><div class="opts">${create?'<p class="muted" style="margin:0;font-size:13px">You start with nothing: ragged trousers, a linen shirt, boots and a bandana. Buy better clothes at any Tailor &amp; Barber once you have coin.</p>':''}${pre}${rows}${tab==='tattoos'?tatHint(L):''}</div></div></div>`}
 function reEdit(){if(S.editCtx==='create')renderCreate(true);else if(S.editCtx==='tailor')renderPort(true)}
-ACT.lk=d=>{const o=Object.values(EDIT).flat().find(x=>x[0]===d.k);const n=LK[o[2]].length;S.draft[d.k]=((S.draft[d.k]||0)+ +d.d+n)%n;reEdit()};
+ACT.lk=d=>{const o=Object.values(EDIT).flat().find(x=>x[0]===d.k);const n=LK[o[2]].length;let v=S.draft[d.k]||0;const bad=d.k==='mk'?[1,2,3,6]:d.k==='er'?[2]:[];for(let i=0;i<n;i++){v=(v+ +d.d+n)%n;if(!bad.includes(v))break}if(d.k==='hc')S.draft.hcYoung=v;S.draft[d.k]=v;reEdit()};
 ACT.lkc=d=>{S.draft[d.k]=+d.i;reEdit()};
 ACT.lkv=()=>{S.pview=S.pview==='b'?'f':'b';reEdit()};
-ACT.lkr=()=>{const keep=S.editCtx==='tailor'?{g:S.draft.g,s:S.draft.s,bd:S.draft.bd,ht:S.draft.ht,inj:S.draft.inj,fs:S.draft.fs}:{};Object.assign(S.draft,randomLook('pirates',Math.random()<.4?'captain':'crew'),keep);reEdit()};
+ACT.lkr=()=>{const D=S.draft,keep=S.editCtx==='tailor'?{g:D.g,s:D.s,bd:D.bd,ht:D.ht,inj:D.inj,fs:D.fs,ag:D.ag,patch:D.patch,scars:D.scars,hc:D.hc,hcYoung:D.hcYoung,er:D.er===2?2:undefined}:{};Object.assign(D,randomLook('pirates',Math.random()<.4?'captain':'crew'));for(const k in keep)if(keep[k]!==undefined)D[k]=keep[k];if(S.editCtx==='tailor'){if([1,2,3,6].includes(D.mk))D.mk=0}else{Object.assign(D,START_OUTFIT);cleanLook(D,CR.age||22)}reEdit()};
 ACT.etab=d=>{S.etab=d.t;reEdit()};
 ACT.lkp=d=>{Object.assign(S.draft,PRESETS[d.p]);reEdit()};
 ACT.ppose=d=>{S.ppose=d.p;S.pt0=performance.now();if(d.p==='down'||d.p==='hit')S.pemo=d.p==='down'?'neutral':'hurt';if(d.p==='cheer')S.pemo='happy';if(d.p==='attack')S.pemo='shout';reEdit()};
@@ -1929,7 +1971,7 @@ function computeStart(o){const B=BIRTH_BY[o.birth]||BIRTHPLACES[0],H=HER_BY[o.he
 function originLine(){const p=G.player;if(!p.birth)return `${p.nation?FACTIONS[p.nation].adj:''} ${p.bg}`;return `${HER_BY[p.heritage].n} ${BG_BY[p.bg].n.toLowerCase()} · born in ${BIRTH_BY[p.birth].n} · ${FAITH_BY[p.faith].n}`}
 
 // character creation, step one: your story
-let CR={name:'',bg:'sailor',ship:'Sea Wolf',birth:'portroyal',heritage:'english',faith:'anglican'};
+let CR={name:'',age:22,bg:'sailor',ship:'Sea Wolf',birth:'portroyal',heritage:'english',faith:'anglican'};
 function renderCreate(keep){if(!CR.look)CR.look=randomLook('pirates','captain');
   if(CR.step===2){S.draft=CR.look;S.editCtx='create';openModal(`<div class="mh"><div><div class="lbl">Step two of two</div><h2>Your Likeness</h2></div><span class="lbl">Captain ${esc(CR.name)}</span></div><div class="mb">${lookEditor(CR.look)}<div class="row"><button class="btn pri" data-a="crGo" style="font-size:20px;padding:10px 22px">Set sail</button><button class="btn" data-a="crStep" data-s="1">Back to your story</button></div></div>`,keep);return}
   const S0=computeStart(CR),B=BIRTH_BY[CR.birth];
@@ -1941,11 +1983,13 @@ function renderCreate(keep){if(!CR.look)CR.look=randomLook('pirates','captain');
   <div><div class="lbl" style="margin-bottom:6px">Where you were born</div>${groups.map(gp=>`<div style="margin-bottom:6px"><span class="muted" style="font-size:12px">${gp}</span>${chips('birth',BIRTHPLACES.filter(b=>b.g===gp))}</div>`).join('')}<p class="prose" style="margin:4px 0 0"><i>${esc(B.d)}</i> Your story begins in ${esc(PORTMAP[B.port].name)}.</p></div>
   <div><div class="lbl" style="margin-bottom:6px">Heritage</div>${chips('heritage',HERITAGES)}<p class="muted" style="margin:6px 0 0;font-size:13px">Your people and mother tongue. Speaking a nation's language makes its officials warmer to you.</p></div>
   <div><div class="lbl" style="margin-bottom:6px">Faith</div>${chips('faith',FAITHS)}</div>
+  <div><div class="lbl" style="margin-bottom:6px">Age</div><div class="row" style="align-items:center"><button class="btn sm" data-a="crAge" data-d="-1">&minus;</button><b class="mono" style="font-size:20px;min-width:34px;text-align:center">${CR.age||22}</b><button class="btn sm" data-a="crAge" data-d="1">+</button><span class="muted" style="font-size:13px">${(CR.age||22)>=35?'Older hands lead better (+1 Leadership) but have less wind in them.':'Young and quick to heal. You will grey, weather and scar as the years and battles pass.'}</span></div></div>
   <div><div class="lbl" style="margin-bottom:6px">Before the sea took you</div><div class="cards">${BACKGROUNDS.map(b=>`<button class="card ${CR.bg===b.id?'sel':''}" data-a="crSet" data-k="bg" data-v="${b.id}" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><b>${b.n}</b><p>${b.d}</p></button>`).join('')}</div></div>
   <div class="cards"><div class="card"><h3>How the powers see you</h3>${POWERS.map(f=>`<div class="stat"><span>${flag(f)} ${FACTIONS[f].name}</span><span><b class="${S0.rep[f]>0?'good':S0.rep[f]<0?'bad':''}">${repWord(S0.rep[f])}</b> <span class="mono muted">${S0.rep[f]>0?'+':''}${S0.rep[f]}</span></span></div>`).join('')}<p style="font-size:13px">You start independent. Governors and the Brethren council offer commissions to anyone; earn a power's trust and you can swear yourself to it, rise through its ranks, or change sides later.</p></div>
    <div class="card"><h3>Your skills</h3>${Object.entries(statN).map(([k,n])=>`<div class="stat"><span>${n}</span><b class="mono">${S0.st[k]}</b></div>`).join('')}<div class="stat"><span>Starting gold</span><b class="mono">${fmt(S0.gold)}</b></div></div></div>
   <div class="row"><button class="btn pri" data-a="crStep" data-s="2" style="font-size:19px;padding:10px 20px">Next: your likeness</button><button class="btn" data-a="crBack">Back</button></div></div>`,keep)}
 ACT.crSet=d=>{keepNames();CR[d.k]=d.v;renderCreate(true)};
+ACT.crAge=d=>{keepNames();CR.age=clamp((CR.age||22)+ +d.d,16,50);renderCreate(true)};
 ACT.crRandName=()=>{keepNames();CR.name=heritageName(CR.heritage,CR.look&&CR.look.g===1);renderCreate(true)};
 
 // ================= allegiance: join a power, rise through its ranks =================
@@ -2534,7 +2578,7 @@ function updateWalk(dt){const s=S.scene,me=S.me;if(!s)return;S.fade=Math.max(0,(
   let vx=0,vy=0;if(keys['w']||keys['arrowup'])vy-=1;if(keys['s']||keys['arrowdown'])vy+=1;if(keys['a']||keys['arrowleft'])vx-=1;if(keys['d']||keys['arrowright'])vx+=1;if(S.joy&&Math.hypot(S.joy.x,S.joy.y)>.2){vx+=S.joy.x;vy+=S.joy.y}
   if(vx||vy){me.path=null;me.pending=null;const l=Math.hypot(vx,vy);vx/=l;vy/=l}
   else if(me.path&&me.path.length){const p=me.path[0],dx=p.x-me.x,dy=p.y-me.y,d=Math.hypot(dx,dy);if(d<.12){me.path.shift();if(!me.path.length&&me.pending){const a=me.pending;me.pending=null;a.fn()}}else{vx=dx/d;vy=dy/d}}
-  const sp=3.1*dt;if(vx||vy){if(me.path&&me.path.length){me.x+=vx*Math.min(sp,Math.hypot(me.path[0].x-me.x,me.path[0].y-me.y));me.y+=vy*Math.min(sp,Math.hypot(me.path[0].x-me.x,me.path[0].y-me.y))}else moveBody(s,me,vx*sp,vy*sp);me.dist+=sp;me.view=vy<0&&Math.abs(vy)>Math.abs(vx)?'b':'f';if(Math.abs(vx)>.2)me.flip=vx<0;me.moving=true}else me.moving=false;
+  const sp=3.1*dt*((G.player.look.inj&1)?.8:1);if(vx||vy){if(me.path&&me.path.length){me.x+=vx*Math.min(sp,Math.hypot(me.path[0].x-me.x,me.path[0].y-me.y));me.y+=vy*Math.min(sp,Math.hypot(me.path[0].x-me.x,me.path[0].y-me.y))}else moveBody(s,me,vx*sp,vy*sp);me.dist+=sp;me.view=vy<0&&Math.abs(vy)>Math.abs(vx)?'b':'f';if(Math.abs(vx)>.2)me.flip=vx<0;me.moving=true}else me.moving=false;
   for(const n of s.npcs)updateNPC(s,n,dt);S.near=nearestAct();renderPrompt()}
 function updateNPC(s,n,dt){if(!n.wander||(n.face&&n.face>performance.now())){n.moving=false;return}
   if(n.path&&n.path.length){const p=n.path[0],dx=p.x-n.x,dy=p.y-n.y,d=Math.hypot(dx,dy);if(d<.08){n.path.shift();return}const st=Math.min(d,n.speed*dt);n.x+=dx/d*st;n.y+=dy/d*st;n.dist+=st;n.view=dy<0&&Math.abs(dy)>Math.abs(dx)?'b':'f';if(Math.abs(dx)>.05)n.flip=dx<0;n.moving=true;return}
@@ -2903,11 +2947,11 @@ function titleScreen(){S.screen='title';$('#title').hidden=false;for(const id of
   $('#title').innerHTML=`<div class="sub">The Caribbean · 1715</div><h1>Brethren of the Coast</h1><p class="prose" style="text-align:center;max-width:52ch">Sail every island from the Bahamas to the Spanish Main. Trade, take prizes, board enemy decks, raid towns and plant your flag, while keeping your crew fed, watered and loyal.</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="toCreate" style="font-size:15px;padding:14px 22px">New captain</button><button class="btn" data-a="gore" style="font-size:15px;padding:14px 18px">Blood &amp; gore: ${GORE?'on':'off'}</button>${sv&&!sv.over?`<button class="btn" data-a="continue" style="font-size:15px;padding:14px 22px">Continue · Day ${sv.day}</button>`:''}</div>
   <p class="muted" style="font-size:12px;max-width:60ch">Prototype. Map: tap or click to sail, drag to pan, scroll or pinch to zoom. Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B board.</p>`}
 ACT.toCreate=()=>{$('#title').hidden=true;CR.step=1;CR.name=CR.name||name();renderCreate()};
-ACT.continue=()=>{const sv=loadGame();if(!sv)return;G=sv;migrateLooks();G.colonies=G.colonies||[];G.cargo.timber=G.cargo.timber||0;G.cargo.stone=G.cargo.stone||0;if(G.allegiance===undefined){G.allegiance=G.marque||(G.player.nation==='pirates'&&G.rep.pirates>=15?'pirates':null);G.rank=0;G.merit={};G.payAt=G.t+30;if(G.allegiance)G.merit[G.allegiance]=10}$('#title').hidden=true;cam.x=G.x;cam.y=G.y;cam.z=1.15;S.follow=true;enterMap();log(`Welcome back, Captain ${G.player.name}.`)};
+ACT.continue=()=>{const sv=loadGame();if(!sv)return;G=sv;migrateLooks();if(G.player.age===undefined){G.player.age=28;G.player.wounds=[]}G.colonies=G.colonies||[];G.cargo.timber=G.cargo.timber||0;G.cargo.stone=G.cargo.stone||0;if(G.allegiance===undefined){G.allegiance=G.marque||(G.player.nation==='pirates'&&G.rep.pirates>=15?'pirates':null);G.rank=0;G.merit={};G.payAt=G.t+30;if(G.allegiance)G.merit[G.allegiance]=10}$('#title').hidden=true;cam.x=G.x;cam.y=G.y;cam.z=1.15;S.follow=true;enterMap();log(`Welcome back, Captain ${G.player.name}.`)};
 const keepNames=()=>{const a=$('#crName'),b=$('#crShip');if(a)CR.name=a.value.trim()||CR.name;if(b)CR.ship=b.value.trim()||CR.ship};
 ACT.crBack=()=>{closeModal();titleScreen()};
 ACT.crStep=d=>{keepNames();CR.step=+d.s;S.pview='f';renderCreate()};
-ACT.crGo=()=>{keepNames();closeModal();const look=Object.assign(CR.look||randomLook('pirates','crew'),START_OUTFIT);CR.look=null;CR.step=1;S.editCtx=null;newGame({name:CR.name||heritageName(CR.heritage,look&&look.g===1),birth:CR.birth,heritage:CR.heritage,faith:CR.faith,bg:CR.bg,ship:CR.ship||'Sea Wolf',look})};
+ACT.crGo=()=>{keepNames();closeModal();const look=cleanLook(Object.assign(CR.look||randomLook('pirates','crew'),START_OUTFIT),CR.age||22);CR.look=null;CR.step=1;S.editCtx=null;newGame({name:CR.name||heritageName(CR.heritage,look&&look.g===1),birth:CR.birth,heritage:CR.heritage,faith:CR.faith,bg:CR.bg,age:CR.age||22,ship:CR.ship||'Sea Wolf',look})};
 function gameOver(text){G.over=true;try{localStorage.removeItem(SAVEKEY)}catch(e){}enterMap();
   openModal(`<div class="mh"><h2>The End of Captain ${esc(G.player.name)}</h2><span class="lbl">Day ${G.day}</span></div><div class="mb"><p class="prose">${esc(text)}</p><div class="cards"><div class="card"><div class="stat"><span>Gold</span><b class="mono">${fmt(G.gold)}</b></div><div class="stat"><span>Prizes</span><b class="mono">${G.stats.prizes}</b></div><div class="stat"><span>Ships sunk</span><b class="mono">${G.stats.sunk}</b></div><div class="stat"><span>Towns raided</span><b class="mono">${G.stats.raids}</b></div><div class="stat"><span>Level</span><b class="mono">${G.player.lvl}</b></div></div></div><div class="row"><button class="btn pri" data-a="restart">A new captain</button></div></div>`)}
 ACT.restart=()=>{closeModal();G=null;titleScreen()};
