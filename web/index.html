@@ -619,7 +619,7 @@ function ageTick(){const p=G.player;if(p.age===undefined)p.age=28;const before=M
 function ageWord(a){a=Math.floor(a);return a<30?'Young':a<45?'In their prime':a<60?'Grizzled':'Old sea dog'}
 function cleanLook(L,age){L.patch=0;L.scars=[];if([1,2,3,6].includes(L.mk))L.mk=0;if(L.er===2)L.er=0;L.inj=0;delete L.hcYoung;applyAge(L,age);return L}
 function newGame(o){
-  const S0=computeStart(o),startPort=S0.port;
+  const S0=computeStart(o),startPort=pathPort(o)||S0.port;
   G={v:2,day:1,t:1,player:{look:o.look||randomLook('pirates','captain'),name:o.name,nation:null,birth:o.birth,heritage:o.heritage,faith:o.faith,bg:o.bg,st:S0.st,lvl:1,xp:0,pts:0,age:o.age||22,wounds:[],hp:30-Math.max(0,Math.floor(((o.age||22)-35)/5))*2,maxhp:30-Math.max(0,Math.floor(((o.age||22)-35)/5))*2,gear:{blade:'knife',gun:'nogun',coat:'rags',hat:'bandana'}},
     officers:[],ship:{type:'pinnace',name:o.ship||'Sea Wolf',hull:70,sails:100,crew:12,sick:0,modules:[null,null]},
     cargo:{food:10,water:12,rum:3,shot:12,medicine:S0.med,sugar:0,tobacco:0,cocoa:0,logwood:0,cloth:0,spice:0,timber:0,stone:0},
@@ -635,7 +635,7 @@ function newGame(o){
   log('Sell what you can, buy provisions, and find work in the taverns and governors\' houses.');
   log('Tap the sea to set a course. Tap a port to sail there and dock.');
   log('You serve no flag. Governors and the Brethren council offer commissions; earn their trust and you can join them.');
-  enterMap();openPort(startPort);
+  applyPath(o);enterMap();openPort(startPort);
 }
 function mkOfficer(cls){const c=CLASSES[cls];return{id:Math.random().toString(36).slice(2,8),name:name(),cls,hp:c.hp,maxhp:c.hp,lvl:1,look:randomLook('pirates','crew')}}
 function randLook(f){return randomLook(f)}
@@ -766,7 +766,7 @@ function newDay(){
   if(st.carp&&sh.hull<st.hull)sh.hull=Math.min(st.hull,sh.hull+st.carp);
   if(G.player.hp<G.player.maxhp)G.player.hp=Math.min(G.player.maxhp,G.player.hp+2);
   for(const o of G.officers)o.hp=Math.min(o.maxhp,o.hp+2);
-  G.wind+=rand(-.25,.25);colonyDay();ageTick();{const pw=G.weather;G.weather=rollWeather(G.weather,regionAt(G.x,G.y));if(G.weather!==pw){const m={storm:'Black clouds pile up. A storm is coming on.',rain:'Rain sweeps in over the water.',fog:'A thick sea fog rolls in.',cloudy:'The sky clouds over.',clear:'The skies clear.'}[G.weather];if(m)log(m,G.weather==='storm'?'bad':'')}}rivalTick();bountyTick();
+  G.wind+=rand(-.25,.25);colonyDay();ageTick();{const pw=G.weather;G.weather=rollWeather(G.weather,regionAt(G.x,G.y));if(G.weather!==pw){const m={storm:'Black clouds pile up. A storm is coming on.',rain:'Rain sweeps in over the water.',fog:'A thick sea fog rolls in.',cloudy:'The sky clouds over.',clear:'The skies clear.'}[G.weather];if(m)log(m,G.weather==='storm'?'bad':'')}}rivalTick();bountyTick();careerTick();
   for(const q of G.quests)if(q.deadline&&!q.done&&!q.failed&&G.day>q.deadline){q.failed=true;log(`Contract failed: ${q.title}.`,'bad');if(q.type==='deliver')repAdd(PS(q.to).faction,-5);if(q.type==='job')repAdd(q.f,-4)}
   if(sh.crew<=0){gameOver('The last of your crew is gone. The ship drifts on, a ghost among the cays.');return}
   if(G.morale<12&&Math.random()<.28){mutinyEvent();return}
@@ -845,8 +845,8 @@ function enterMap(){S.screen='map';for(const id of['#hud','#log','#side'])$(id).
 function refreshPort(id){const st=PS(id),p=PORTMAP[id];for(const g in GOODS)if(st.stock[g]==null){const eq=p.size*(p.prod.includes(g)?120:p.dem.includes(g)?22:50);st.eq[g]=eq;st.stock[g]=eq;st.vr[g]=1}const days=G.t-st.last;if(days>0){const k=1-Math.pow(.96,days);for(const g in GOODS)st.stock[g]=lerp(st.stock[g],st.eq[g],k);st.recruits=Math.min(p.size*14,st.recruits+days*.6*p.size);const maxG=p.size*45*(st.sackedUntil>G.t?.4:1);st.garrison=Math.min(maxG,st.garrison+days*p.size*.5);st.fort=Math.min(p.size*8,st.fort+days*.15);st.last=G.t}}
 function priceOf(id,g){const p=PORTMAP[id],st=PS(id);let m=1;if(p.prod.includes(g))m=.55;if(p.dem.includes(g))m=1.6;if(st.faction==='pirates'&&['food','water','shot','medicine'].includes(g)&&!p.prod.includes(g))m*=1.2;if(st.sackedUntil>G.t)m*=1.3;
   return Math.max(1,GOODS[g].p*m*st.vr[g]*Math.sqrt(clamp(st.eq[g]/Math.max(1,st.stock[g]),.4,2.6)))}
-const buyP=(id,g)=>Math.max(1,Math.ceil(priceOf(id,g)*(1.06-G.player.st.trade*.012)));
-const sellP=(id,g)=>Math.max(1,Math.floor(priceOf(id,g)*(.78+G.player.st.trade*.014)));
+const buyP=(id,g)=>Math.max(1,Math.ceil(priceOf(id,g)*(1.06-G.player.st.trade*.012-merchB())));
+const sellP=(id,g)=>Math.max(1,Math.floor(priceOf(id,g)*(.78+G.player.st.trade*.014+merchB())));
 function openPort(id){
   const p=PORTMAP[id],st=PS(id);G.target=null;S.inPort=true;
   refreshPort(id);
@@ -855,7 +855,7 @@ function openPort(id){
   G.daysAtSea=0;S.port=id;S.tab=S.tab||'market';
   if(!S.visit||S.visit.id!==id||S.visit.day!==G.day)S.visit=genVisit(id);
   // quest checks
-  for(const q of G.quests){if(q.type==='deliver'&&!q.done&&!q.failed&&q.to===id){q.done=true;G.gold+=q.reward;repAdd(st.faction,4);log(`Delivered ${q.qty} ${GOODS[q.good].n}. Paid ${q.reward} gold.`,'good')}}
+  for(const q of G.quests){if(q.type==='deliver'&&!q.done&&!q.failed&&q.to===id){q.done=true;G.gold+=q.reward;repAdd(st.faction,4);log(`Delivered ${q.qty} ${GOODS[q.good].n}. Paid ${q.reward} gold.`,'good');if(q.company&&careerOf()==='merchant')addCMerit(q.merit||15)}}
   questPort(id);
   if(st.owner==='player'&&G.t>=st.tributeAt){const tr=p.size*160;G.gold+=tr;st.tributeAt=G.t+30;log(`${p.name} pays you ${tr} gold in tribute.`,'good')}
   saveGame();
@@ -884,7 +884,7 @@ function marketTab(id){const p=PORTMAP[id];
   <div class="tw"><table class="t mkt"><thead><tr><th>Goods</th><th style="text-align:right">Buy</th><th style="text-align:right">Sell</th><th style="text-align:right">Hold</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`}
 function doBuy(g,n){const id=S.port;let bought=0,spent=0;for(let i=0;i<n;i++){const pr=buyP(id,g);if(G.gold<pr||cargoFree()<1)break;G.gold-=pr;G.cargo[g]+=1;PS(id).stock[g]=Math.max(1,PS(id).stock[g]-1);bought++;spent+=pr}return[bought,spent]}
 ACT.buy=d=>{const n=d.n==='max'?9999:+d.n;const[b]=doBuy(d.g,n);if(!b)log(G.gold<buyP(S.port,d.g)?'Not enough gold.':'The hold is full.','bad');renderPort()};
-ACT.sell=d=>{const id=S.port,g=d.g;let n=d.n==='all'?Math.floor(G.cargo[g]):Math.min(+d.n,Math.floor(G.cargo[g]));let got=0;for(let i=0;i<n;i++){const pr=sellP(id,g);G.gold+=pr;got+=pr;G.cargo[g]-=1;PS(id).stock[g]+=1}if(n)log(`Sold ${n} ${GOODS[g].n} for ${got} gold.`);renderPort()};
+ACT.sell=d=>{const id=S.port,g=d.g;let n=d.n==='all'?Math.floor(G.cargo[g]):Math.min(+d.n,Math.floor(G.cargo[g]));let got=0;for(let i=0;i<n;i++){const pr=sellP(id,g);G.gold+=pr;got+=pr;G.cargo[g]-=1;PS(id).stock[g]+=1}if(n)log(`Sold ${n} ${GOODS[g].n} for ${got} gold.`);if(n&&careerOf()==='merchant')addCMerit(Math.max(1,Math.floor(got/150)));renderPort()};
 ACT.provision=()=>{const st=shipStats();const need=G.ship.crew/10*(st.galley?.75:1)*20;const f=Math.max(0,Math.ceil(need-G.cargo.food)),w=Math.max(0,Math.ceil(need*1.15-G.cargo.water)),r=Math.max(0,Math.ceil(G.ship.crew/25*20-G.cargo.rum));doBuy('water',w);doBuy('food',f);doBuy('rum',r);log('Provisions loaded.');renderPort()};
 
 function tavernTab(id){const p=PORTMAP[id],st=PS(id),v=S.visit;const pir=st.faction==='pirates';const cost=pir?5:9;const maxC=shipStats().crew;
@@ -962,7 +962,7 @@ ACT.raidAsk=d=>{S.port=d.p;openModal(portHeader(d.p).replace('Set sail','Stand o
 // ================= captain / ship / quests panels =================
 ACT.openCaptain=()=>{const p=G.player;const it=s=>ITEMS[p.gear[s]].n;
   const stat=(k,l,d)=>`<div class="stat"><span>${l} <span class="muted">· ${d}</span></span><span class="row" style="gap:6px"><b class="mono">${p.st[k]}</b>${p.pts?`<button class="btn sm" data-a="pt" data-k="${k}">+</button>`:''}</span></div>`;
-  openModal(`<div class="mh"><div><div class="lbl">${flag(G.allegiance||'independent')} ${esc(originLine())} · level ${p.lvl}</div><h2>Captain ${esc(p.name)}</h2></div><button class="btn" data-a="close">Close</button></div><div class="mb">
+  openModal(`<div class="mh"><div><div class="lbl">${flag(G.allegiance||'independent')} ${esc(originLine())} · level ${p.lvl}</div><h2>Captain ${esc(p.name)}</h2><div class="lbl">${esc(allegianceLine())}</div></div><div class="row"><button class="btn" data-a="careers">Careers</button><button class="btn" data-a="close">Close</button></div></div><div class="mb">
   <div class="cards"><div class="card" style="align-items:center;justify-content:flex-end;background:radial-gradient(ellipse at 50% 85%,#fff1c4,#9fdcec 75%)"><canvas data-look="player" data-anim="1" width="156" height="216" style="width:156px;image-rendering:pixelated"></canvas><span class="muted" style="font-size:13px;text-align:center">Restyle at any port's Tailor &amp; Barber.</span></div><div class="card"><div class="lbl">Health</div>${bar(p.hp,p.maxhp)}<div class="stat"><span>${p.hp} / ${p.maxhp} hp</span><span class="muted">XP ${p.xp}/${p.lvl*100}</span></div>
   ${p.pts?`<b class="good">${p.pts} skill point${p.pts>1?'s':''} to spend</b>`:''}
   ${stat('sword','Swordplay','blade damage, dodge')}${stat('gun','Marksmanship','pistol damage, accuracy')}${stat('sail','Seamanship','ship speed and turning')}${stat('trade','Trade','better prices')}${stat('lead','Leadership','morale, raids')}</div>
@@ -2008,14 +2008,15 @@ function renderCreate(keep){if(!CR.look)CR.look=randomLook('pirates','captain');
   const chips=(k,list)=>`<div class="row" style="gap:5px">${list.map(x=>`<button class="btn sm ${CR[k]===x.id?'on':''}" data-a="crSet" data-k="${k}" data-v="${x.id}">${esc(x.n)}</button>`).join('')}</div>`;
   const groups=[...new Set(BIRTHPLACES.map(b=>b.g))];
   const statN={sword:'Swordplay',gun:'Marksmanship',sail:'Seamanship',trade:'Trade',lead:'Leadership'};
-  openModal(`<div class="mh"><div><div class="lbl">Step one of two</div><h2>Your Story</h2></div><span class="lbl">You serve no flag, yet</span></div><div class="mb">
+  openModal(`<div class="mh"><div><div class="lbl">Step one of two</div><h2>Your Story</h2></div><span class="lbl">${esc(CAREERS[CR.path||'free'].n)}</span></div><div class="mb">
   <div class="row" style="align-items:flex-end"><label style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px"><span class="lbl">Your name</span><input class="txt" id="crName" value="${esc(CR.name)}" maxlength="28"></label><button class="btn sm" data-a="crRandName">Name from your heritage</button><label style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:200px"><span class="lbl">Ship's name</span><input class="txt" id="crShip" value="${esc(CR.ship)}" maxlength="28"></label></div>
   <div><div class="lbl" style="margin-bottom:6px">Where you were born</div>${groups.map(gp=>`<div style="margin-bottom:6px"><span class="muted" style="font-size:12px">${gp}</span>${chips('birth',BIRTHPLACES.filter(b=>b.g===gp))}</div>`).join('')}<p class="prose" style="margin:4px 0 0"><i>${esc(B.d)}</i> Your story begins in ${esc(PORTMAP[B.port].name)}.</p></div>
   <div><div class="lbl" style="margin-bottom:6px">Heritage</div>${chips('heritage',HERITAGES)}<p class="muted" style="margin:6px 0 0;font-size:13px">Your people and mother tongue. Speaking a nation's language makes its officials warmer to you.</p></div>
   <div><div class="lbl" style="margin-bottom:6px">Faith</div>${chips('faith',FAITHS)}</div>
   <div><div class="lbl" style="margin-bottom:6px">Age</div><div class="row" style="align-items:center"><button class="btn sm" data-a="crAge" data-d="-1">&minus;</button><b class="mono" style="font-size:20px;min-width:34px;text-align:center">${CR.age||22}</b><button class="btn sm" data-a="crAge" data-d="1">+</button><span class="muted" style="font-size:13px">${(CR.age||22)>=35?'Older hands lead better (+1 Leadership) but have less wind in them.':'Young and quick to heal. You will grey, weather and scar as the years and battles pass.'}</span></div></div>
   <div><div class="lbl" style="margin-bottom:6px">Before the sea took you</div><div class="cards">${BACKGROUNDS.map(b=>`<button class="card ${CR.bg===b.id?'sel':''}" data-a="crSet" data-k="bg" data-v="${b.id}" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><b>${b.n}</b><p>${b.d}</p></button>`).join('')}</div></div>
-  <div class="cards"><div class="card"><h3>How the powers see you</h3>${POWERS.map(f=>`<div class="stat"><span>${flag(f)} ${FACTIONS[f].name}</span><span><b class="${S0.rep[f]>0?'good':S0.rep[f]<0?'bad':''}">${repWord(S0.rep[f])}</b> <span class="mono muted">${S0.rep[f]>0?'+':''}${S0.rep[f]}</span></span></div>`).join('')}<p style="font-size:13px">You start independent. Governors and the Brethren council offer commissions to anyone; earn a power's trust and you can swear yourself to it, rise through its ranks, or change sides later.</p></div>
+  <div><div class="lbl" style="margin-bottom:6px">Your calling</div><div class="cards">${Object.entries(CAREERS).map(([k,v])=>`<button class="card ${(CR.path||'free')===k?'sel':''}" data-a="crSet" data-k="path" data-v="${k}" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><b>${v.n}</b><p style="font-size:13px">${v.d}</p></button>`).join('')}</div>${['navy','privateer','merchant','hunter'].includes(CR.path)?`<div class="row" style="margin-top:6px;align-items:center"><span class="muted" style="font-size:13px">In the service of</span>${['england','spain','france','dutch'].map(f=>`<button class="btn sm ${(CR.pathF||'england')===f?'pri':''}" data-a="crSet" data-k="pathF" data-v="${f}">${flag(f)} ${FACTIONS[f].name}</button>`).join('')}</div>`:''}</div>
+  <div class="cards"><div class="card"><h3>How the powers see you</h3>${POWERS.map(f=>`<div class="stat"><span>${flag(f)} ${FACTIONS[f].name}</span><span><b class="${S0.rep[f]>0?'good':S0.rep[f]<0?'bad':''}">${repWord(S0.rep[f])}</b> <span class="mono muted">${S0.rep[f]>0?'+':''}${S0.rep[f]}</span></span></div>`).join('')}<p style="font-size:13px">${(CR.path||'free')==='free'?'You start independent. Governors and the Brethren council offer commissions to anyone; earn a power\'s trust and you can swear yourself to it, rise through its ranks, or change sides later.':`You begin as a ${CAREERS[CR.path].n.toLowerCase()}${['navy','privateer','merchant','hunter'].includes(CR.path)?` in the service of ${FACTIONS[CR.pathF||'england'].name}`:''}. Your standings shift to match, and you can change course later.`}</p></div>
    <div class="card"><h3>Your skills</h3>${Object.entries(statN).map(([k,n])=>`<div class="stat"><span>${n}</span><b class="mono">${S0.st[k]}</b></div>`).join('')}<div class="stat"><span>Starting gold</span><b class="mono">${fmt(S0.gold)}</b></div></div></div>
   <div class="row"><button class="btn pri" data-a="crStep" data-s="2" style="font-size:19px;padding:10px 20px">Next: your likeness</button><button class="btn" data-a="crBack">Back</button></div></div>`,keep)}
 ACT.crSet=d=>{keepNames();CR[d.k]=d.v;renderCreate(true)};
@@ -2029,8 +2030,8 @@ const MERIT=[0,40,100,200,350];
 const meritOf=f=>(G.merit&&G.merit[f])||0;
 function rankFor(f){let r=0;MERIT.forEach((m,i)=>{if(meritOf(f)>=m)r=i});return r}
 function syncMarque(){G.marque=G.allegiance&&G.allegiance!=='pirates'?G.allegiance:null}
-function allegianceLine(){return G.allegiance?`${RANKS[G.allegiance][G.rank]}, ${FACTIONS[G.allegiance].name}`:'Independent captain'}
-function addMerit(f,n){G.merit=G.merit||{};G.merit[f]=(G.merit[f]||0)+n;if(G.allegiance===f){const r=rankFor(f);if(r>G.rank){G.rank=r;log(`Promoted! ${FACTIONS[f].name} names you ${RANKS[f][r]}.`,'good')}}}
+function allegianceLine(){return G.allegiance?`${RK(G.allegiance,G.rank)}, ${FACTIONS[G.allegiance].name}`:'Independent captain'}
+function addMerit(f,n){G.merit=G.merit||{};G.merit[f]=(G.merit[f]||0)+n;if(G.allegiance===f){const r=rankFor(f);if(r>G.rank){G.rank=r;log(`Promoted! ${FACTIONS[f].name} names you ${RK(f,r)}.`,'good')}}}
 function expel(why){const f=G.allegiance;if(!f)return;G.allegiance=null;G.rank=0;syncMarque();log(`${why}. ${FACTIONS[f].name} strikes your name from its rolls.`,'bad')}
 function yardDisc(id){let d=PS(id).faction==='pirates'?1.25:1;if(G.allegiance&&PS(id).faction===G.allegiance)d*=1-.1-.05*G.rank;return d}
 function hostileShip(s){if(s.rival||s.hunter)return true;if(G.allegiance&&s.faction===G.allegiance)return false;if(s.kind==='pirate')return G.rep.pirates<25;if(s.kind==='navy')return G.rep[s.faction]<-20||!!(G.allegiance&&atWar(G.allegiance,s.faction));return false}
@@ -2041,9 +2042,9 @@ function attackRep(f,kind){const A=G.allegiance;
   repAdd(f,lawful?-8:-18);for(const n of NATIONS)if(n!==f&&atWar(n,f))repAdd(n,A===n?6:2);repAdd('pirates',kind==='navy'?6:3);
   if(A&&A!=='pirates'&&!atWar(A,f)){repAdd(A,-10);log(`Your ${FACTIONS[A].adj} superiors frown on attacking a nation at peace.`,'bad')}}
 function canJoin(f){return G.rep[f]>=15&&meritOf(f)>=10}
-function allegianceCard(f){const pir=f==='pirates',F=FACTIONS[f];
+function allegianceCard(f){if(careerOf()==='navy'&&G.allegiance===f)return '';const pir=f==='pirates',F=FACTIONS[f];
   if(G.allegiance===f){const r=G.rank,next=MERIT[r+1];const pay=(r+1)*150,ready=G.t>=G.payAt;
-    return `<div class="card sel"><h3>${pir?'Brethren articles':'Your commission'}</h3><p>You serve ${pir?'the Brethren of the Coast':F.name} as <b>${RANKS[f][r]}</b>. Merit ${meritOf(f)}${next?` · ${next-meritOf(f)} more for ${RANKS[f][r+1]}`:' · highest rank'}.</p>${next?bar(meritOf(f)-MERIT[r],next-MERIT[r],'var(--gold)'):''}
+    return `<div class="card sel"><h3>${pir?'Brethren articles':'Your commission'}</h3><p>You serve ${pir?'the Brethren of the Coast':F.name} as <b>${RK(f,r)}</b>. Merit ${meritOf(f)}${next?` · ${next-meritOf(f)} more for ${RK(f,r+1)}`:' · highest rank'}.</p>${next?bar(meritOf(f)-MERIT[r],next-MERIT[r],'var(--gold)'):''}
       <p style="font-size:13px">${pir?'Every pirate ship is your friend. Every navy wants you hanged.':`${NATIONS.filter(n=>atWar(n,f)).map(n=>FACTIONS[n].adj).join(' and ')||'Their enemies\''} ships are lawful prizes and earn merit. Their enemies' navies will attack you on sight.`} ${Math.round((.1+.05*r)*100)}% off at shipwrights in ${pir?'Brethren':F.adj} ports.</p>
       <div class="row"><button class="btn sm pri" data-a="stipend" ${ready?'':'disabled'}>${ready?`Collect ${pay} gold pay`:`Next pay on day ${Math.ceil(G.payAt)}`}</button><button class="btn sm red" data-a="resign">Resign</button></div></div>`}
   const ok=canJoin(f),other=G.allegiance;
@@ -2052,9 +2053,9 @@ function allegianceCard(f){const pir=f==='pirates',F=FACTIONS[f];
    ${other?`<p class="bad" style="font-size:13px">You serve ${FACTIONS[other].name}. Joining here means deserting them, and they will not forget it.</p>`:''}
    <button class="btn sm ${other?'red':'pri'}" data-a="join" data-f="${f}" ${ok?'':'disabled'}>${other?'Defect and join':'Swear allegiance'}</button></div>`}
 ACT.join=d=>{const f=d.f;if(!canJoin(f))return;const old=G.allegiance;if(old&&old!==f){repAdd(old,-25);log(`You tear up your ${FACTIONS[old].adj} papers. They will not forget it.`,'bad')}
-  G.allegiance=f;G.rank=rankFor(f);G.payAt=G.t+30;syncMarque();repAdd(f,5);log(`You swear yourself to ${f==='pirates'?'the Brethren of the Coast':FACTIONS[f].name} as ${RANKS[f][G.rank]}.`,'good');renderPort()};
+  G.allegiance=f;G.rank=rankFor(f);G.payAt=G.t+30;syncMarque();repAdd(f,5);log(`You swear yourself to ${f==='pirates'?'the Brethren of the Coast':FACTIONS[f].name} as ${RK(f,G.rank)}.`,'good');renderPort()};
 ACT.resign=()=>{const f=G.allegiance;repAdd(f,-10);G.allegiance=null;G.rank=0;syncMarque();log(`You resign from the service of ${FACTIONS[f].name}.`);renderPort()};
-ACT.stipend=()=>{if(G.t<G.payAt)return;const n=(G.rank+1)*150;G.gold+=n;G.payAt=G.t+30;log(`You draw ${n} gold in pay.`,'good');renderPort()};
+ACT.stipend=()=>{if(G.t<G.payAt||careerOf()==='navy')return;const n=(G.rank+1)*150;G.gold+=n;G.payAt=G.t+30;log(`You draw ${n} gold in pay.`,'good');renderPort()};
 
 // commissions: work any captain can take from a governor or the Brethren council
 function genJobs(id){const p=PORTMAP[id],f=PS(id).faction,jobs=[];const enemies=f==='pirates'?['any']:NATIONS.filter(n=>atWar(n,f));
@@ -2086,11 +2087,11 @@ function genVisit(id){const v=genVisit0(id);v.jobs=genJobs(id);return v}
 
 function govTab(id){const p=PORTMAP[id],st=PS(id),f=st.faction,v=S.visit,pir=f==='pirates';
   if(st.owner==='player')return `<p class="prose">Your flag flies over ${esc(p.name)}. The town pays ${p.size*160} gold in tribute every 30 days. Next payment on day ${Math.ceil(st.tributeAt)}. The garrison stands at ${Math.round(st.garrison)} men.</p><div class="row"><button class="btn" data-a="garrison" ${G.ship.crew>15?'':'disabled'}>Leave 10 crew as garrison</button></div>`;
-  let h=`<p class="prose">${pir?'The council of captains meets in the back room of the tavern. Here a name is worth what the last prize was worth.':`The governor's secretary receives you in a whitewashed hall. You are ${G.allegiance===f?`known here as ${RANKS[f][G.rank]} ${esc(G.player.name)}`:G.allegiance?`known to serve ${FACTIONS[G.allegiance].name}`:'an independent captain'}.`}</p>
+  let h=`<p class="prose">${pir?'The council of captains meets in the back room of the tavern. Here a name is worth what the last prize was worth.':`The governor's secretary receives you in a whitewashed hall. You are ${G.allegiance===f?`known here as ${RK(f,G.rank)} ${esc(G.player.name)}`:G.allegiance?`known to serve ${FACTIONS[G.allegiance].name}`:(careerOf()==='merchant'||careerOf()==='hunter'?`known as ${esc(allegianceLine())}`:'an independent captain')}.`}</p>
   <div class="tw"><table class="t"><thead><tr><th>Power</th><th>Standing</th><th style="text-align:right">Score</th><th style="text-align:right">Merit</th><th>Towards ${FACTIONS[f].name}</th></tr></thead><tbody>${POWERS.map(k=>`<tr><td>${flag(k)} ${FACTIONS[k].name}${G.allegiance===k?' <b class="good">(yours)</b>':''}</td><td>${repWord(G.rep[k])}</td><td class="n">${Math.round(G.rep[k])}</td><td class="n">${meritOf(k)}</td><td>${k===f?'—':atWar(k,f)?'<span class="bad">At war</span>':'<span class="muted">Peace</span>'}</td></tr>`).join('')}</tbody></table></div>`;
   const ready=G.quests.filter(q=>q.type==='bounty'&&q.done&&!q.paid&&q.faction===f);
   if(ready.length)h+=`<div class="card"><h3>Bounties to collect</h3>${ready.map(q=>`<div class="row" style="justify-content:space-between"><span>${esc(q.title)}</span><button class="btn sm pri" data-a="collect" data-q="${q.id}">Collect ${q.reward}</button></div>`).join('')}</div>`;
-  h+=`<div class="cards">${allegianceCard(f)}${!pir&&G.rep[f]<0?`<div class="card"><h3>Pardon</h3><p>The governor will forgive past offences against ${FACTIONS[f].name} for a price.</p><button class="btn sm" data-a="pardon" ${G.gold<Math.abs(G.rep[f])*40?'disabled':''}>Buy pardon (${Math.ceil(Math.abs(G.rep[f])*40)} gold)</button></div>`:''}</div>`;
+  h+=`${careerCards(id)}<div class="cards">${allegianceCard(f)}${!pir&&G.rep[f]<0?`<div class="card"><h3>Pardon</h3><p>The governor will forgive past offences against ${FACTIONS[f].name} for a price.</p><button class="btn sm" data-a="pardon" ${G.gold<Math.abs(G.rep[f])*40?'disabled':''}>Buy pardon (${Math.ceil(Math.abs(G.rep[f])*40)} gold)</button></div>`:''}</div>`;
   h+=`<h3>${pir?'Council business':'Commissions'}</h3>${G.rep[f]<-10?`<p class="muted">They will not give work to someone they distrust this much.</p>`:''}<div class="cards">${(v.jobs||[]).map((j,i)=>jobCard(j,i,f)).join('')}${!pir&&v.bounty&&G.rep[f]>=0?(()=>{const b=v.bounty;return `<div class="card"><p>The pirate ${esc(b.pirate)} has been taking ${FACTIONS[f].adj} ships near ${esc(PORTMAP[b.near].name)}. ${b.reward} gold for proof he is taken or sunk.</p><button class="btn sm" data-a="takeBounty" ${b.taken?'disabled':''}>${b.taken?'Accepted':'Accept'}</button></div>`})():''}</div>`;
   return h}
 
@@ -2407,7 +2408,7 @@ const TOWNLINES={spain:['¡Buenos días, capitán!','The treasure fleet sails at
   france:['Bonjour, capitaine!','The wine from Bordeaux is late again. A tragedy.','Half this town are cousins to the flibustiers of Tortuga.','Vive le Roi! Though the King has never seen this place.','Mind the cane rats near the warehouses.','The governor\'s ball is next week. Everyone who matters will be drunk by nine.'],
   dutch:['Goedendag, kapitein.','Everything is for sale here, if the price is right.','We trade with all sides. Neutrality is very profitable.','The West India Company owns the warehouse, the wharf, and probably me.','Herring from home! Well, it was herring once.','Pay your harbour dues on time and nobody asks questions.'],
   pirates:['Arr, fresh blood! Buy me a drink and I\'ll tell ye a secret.','No law here but the articles, and no articles but the ones ye can enforce.','I sailed with Hornigold once. Or he sailed past me. Same thing.','Keep your purse close and your cutlass closer.','The navy won\'t come here. Not since the last time.','Lost my leg to a Spanish ball and my hand to a card game. Ask me which hurt more.']};
-function townLine(f){if(G.allegiance===f)return pick([`Welcome home, ${RANKS[f][G.rank]}!`,`They say you're the best ${f==='pirates'?'rover':'captain'} we've got.`]);if(G.rep[f]<-15)return pick(['I know your face from the wanted posters. Stay away from me.','Guards! No... no, never mind. Just go.','We don\'t want your kind here.']);return pick(TOWNLINES[f]||TOWNLINES.pirates)}
+function townLine(f){if(G.allegiance===f)return pick([`Welcome home, ${RK(f,G.rank)}!`,`They say you're the best ${f==='pirates'?'rover':'captain'} we've got.`]);if(G.rep[f]<-15)return pick(['I know your face from the wanted posters. Stay away from me.','Guards! No... no, never mind. Just go.','We don\'t want your kind here.']);return pick(TOWNLINES[f]||TOWNLINES.pirates)}
 function crewLine(){const st=shipStats(),need=G.ship.crew/10*(st.galley?.75:1)||1,urgent=[];
   if(G.cargo.food/need<5)urgent.push('We\'ll be eating boot leather soon, cap\'n. The provisions are nearly gone.');if(G.cargo.water/(need*1.15)<5)urgent.push('The water casks are near dry. The lads are licking dew off the rigging.');
   if(G.ship.sick>0)urgent.push(`${G.ship.sick} of the lads are down with fever. The sick bay stinks of it.`);if(G.cargo.rum<G.ship.crew/25*3)urgent.push('No rum, no work. That\'s what the lads are saying.');
@@ -2435,7 +2436,7 @@ function genTavern(pid,b,ST,f){const pir=f==='pirates',w=18,h=13,s=interiorBase(
 function genGov(pid,b,ST,f){const w=16,h=12,s=interiorBase(w,h,ST.inFloor===T.TILE?T.TILE:T.MARBLE,ST.inWall,b.name,'Residence',()=>enterTown(pid,b));
   obj(s,'bookshelf',1,0,3,2);obj(s,'portrait',5,0,2,2,{c:FACTIONS[f].color});obj(s,'banner',8,0,1,2,{flag:FACTIONS[f].color});obj(s,'portrait',10,0,2,2,{c:'#2a3a5a'});obj(s,'bookshelf',12,0,3,2);
   obj(s,'rug',4,4,8,5,{block:false,c:f==='spain'?'#8a1a12':f==='france'?'#1f2e4c':f==='dutch'?'#b8682a':'#5e1a12'});obj(s,'desk',6,3,4,1);obj(s,'chair',7,4,1,1,{block:false,c:'#5e1a12'});obj(s,'plant',1,3);obj(s,'plant',14,3);obj(s,'plant',1,9);obj(s,'plant',14,9);
-  addNPC(s,{x:8,y:2.6,wander:false,name:`Governor ${pick(LAST)}`,short:'the governor',role:`Governor for ${FACTIONS[f].name}`,look:npcLookFor('gov',f),line:()=>G.allegiance===f?`Ah, ${RANKS[f][G.rank]}. ${FACTIONS[f].name} has work for you.`:G.rep[f]<0?'You have a nerve, coming here. Speak quickly.':'Captain. What business brings you to my residence?',opts:()=>[{l:'Discuss business',f:()=>openService('gov')}]});
+  addNPC(s,{x:8,y:2.6,wander:false,name:`Governor ${pick(LAST)}`,short:'the governor',role:`Governor for ${FACTIONS[f].name}`,look:npcLookFor('gov',f),line:()=>G.allegiance===f?`Ah, ${RK(f,G.rank)}. ${FACTIONS[f].name} has work for you.`:G.rep[f]<0?'You have a nerve, coming here. Speak quickly.':'Captain. What business brings you to my residence?',opts:()=>[{l:'Discuss business',f:()=>openService('gov')}]});
   addNPC(s,{x:3,y:6,r:2,name:pick(FIRST)+' '+pick(LAST),short:'the secretary',role:'Secretary',look:townsfolkLook(f),line:()=>'The governor sees captains with commissions first. Then everyone else. Then the bishop.',opts:()=>[{l:'Commissions and standing',f:()=>openService('gov')}]});
   for(const gx of[6.5,9.5])addNPC(s,{x:gx,y:9.6,wander:false,name:'Guard',role:`${FACTIONS[f].adj} marine`,look:npcLookFor('guard',f),weapon:'sabre',line:()=>'Move along, captain.'});return s}
 function genShop(pid,b,ST,f,kind){const w=12,h=10,s=interiorBase(w,h,T.PLANK,ST.inWall,b.name,{outfit:'Outfitter',tailor:'Tailor & barber',yard:'Shipwright\'s office'}[kind],()=>enterTown(pid,b));
@@ -2990,7 +2991,7 @@ ACT.continue=()=>{const sv=loadGame();if(!sv)return;G=sv;migrateLooks();if(G.pla
 const keepNames=()=>{const a=$('#crName'),b=$('#crShip');if(a)CR.name=a.value.trim()||CR.name;if(b)CR.ship=b.value.trim()||CR.ship};
 ACT.crBack=()=>{closeModal();titleScreen()};
 ACT.crStep=d=>{keepNames();CR.step=+d.s;S.pview='f';renderCreate()};
-ACT.crGo=()=>{keepNames();closeModal();const look=cleanLook(Object.assign(CR.look||randomLook('pirates','crew'),START_OUTFIT),CR.age||22);CR.look=null;CR.step=1;S.editCtx=null;newGame({name:CR.name||heritageName(CR.heritage,look&&look.g===1),birth:CR.birth,heritage:CR.heritage,faith:CR.faith,bg:CR.bg,age:CR.age||22,ship:CR.ship||'Sea Wolf',look})};
+ACT.crGo=()=>{keepNames();closeModal();const look=cleanLook(Object.assign(CR.look||randomLook('pirates','crew'),START_OUTFIT),CR.age||22);CR.look=null;CR.step=1;S.editCtx=null;newGame({name:CR.name||heritageName(CR.heritage,look&&look.g===1),birth:CR.birth,heritage:CR.heritage,faith:CR.faith,bg:CR.bg,age:CR.age||22,path:CR.path||'free',pathF:CR.pathF||'england',ship:CR.ship||'Sea Wolf',look})};
 function gameOver(text){G.over=true;try{localStorage.removeItem(SAVEKEY)}catch(e){}enterMap();
   openModal(`<div class="mh"><h2>The End of Captain ${esc(G.player.name)}</h2><span class="lbl">Day ${G.day}</span></div><div class="mb"><p class="prose">${esc(text)}</p><div class="cards"><div class="card"><div class="stat"><span>Gold</span><b class="mono">${fmt(G.gold)}</b></div><div class="stat"><span>Prizes</span><b class="mono">${G.stats.prizes}</b></div><div class="stat"><span>Ships sunk</span><b class="mono">${G.stats.sunk}</b></div><div class="stat"><span>Towns raided</span><b class="mono">${G.stats.raids}</b></div><div class="stat"><span>Level</span><b class="mono">${G.player.lvl}</b></div></div></div><div class="row"><button class="btn pri" data-a="restart">A new captain</button></div></div>`)}
 ACT.restart=()=>{closeModal();G=null;titleScreen()};
@@ -3315,10 +3316,10 @@ ACT.bduel=()=>{if(!BD||BD.over||BD.duel)return;const r=BD.foes.find(f=>f.rival),
 const ARTS={equal:{n:'Equal shares',d:'Every hand an equal share, the captain too. You keep 60% of plunder. The crew love you for it.',keep:.6,pm:14,dm:.5},
   double:{n:'Captain\'s double share',d:'The old custom. You keep 80% of plunder.',keep:.8,pm:9,dm:0},
   lion:{n:'The lion\'s share',d:'You keep everything. The crew will remember it every day.',keep:1,pm:2,dm:-.6}};
-const artOf=()=>ARTS[G.articles||'double'];
+const artOf=()=>{const c=careerOf();if(c==='navy')return{keep:.5,pm:6,dm:.35};if(c==='merchant')return{keep:1,pm:4,dm:.25};return ARTS[G.articles||'double']};
 ACT.setArt=d=>{const was=G.articles||'double';if(was===d.k)return;if(G.t<(G.artT||0)){log('The crew voted on the articles too recently to vote again.','bad');return}
   G.articles=d.k;G.artT=G.t+10;const m=d.k==='equal'?12:d.k==='lion'?-18:was==='equal'?-8:4;G.morale=clamp(G.morale+m,0,100);log(`The crew vote: the articles now give ${ARTS[d.k].n.toLowerCase()}. ${m>0?'They cheer.':'They grumble.'}`,m>0?'good':'bad');ACT.openShip()};
-function articlesCard(){const a=G.articles||'double';return `<div class="card"><div class="lbl">Ship's articles</div>${Object.entries(ARTS).map(([k,v])=>`<button class="btn sm ${a===k?'pri':''}" data-a="setArt" data-k="${k}" style="text-align:left;justify-content:flex-start"><b>${v.n}</b></button><p class="muted" style="margin:0 0 4px;font-size:12px">${v.d}</p>`).join('')}<p class="muted" style="font-size:12px">Morale ${Math.round(G.morale)}. Below 12 the crew may mutiny.</p></div>`}
+function articlesCard(){const cc=careerOf();if(cc==='navy')return '<div class="card"><div class="lbl">The King\'s regulations</div><p>Prize money is shared by regulation: the Crown and your admiral take half of every prize. Your crew are paid wages, which keeps them steadier.</p></div>';if(cc==='merchant')return '<div class="card"><div class="lbl">Company wages</div><p>Your crew sign on for wages, not shares. You keep every coin, and they grumble less.</p></div>';const a=G.articles||'double';return `<div class="card"><div class="lbl">Ship's articles</div>${Object.entries(ARTS).map(([k,v])=>`<button class="btn sm ${a===k?'pri':''}" data-a="setArt" data-k="${k}" style="text-align:left;justify-content:flex-start"><b>${v.n}</b></button><p class="muted" style="margin:0 0 4px;font-size:12px">${v.d}</p>`).join('')}<p class="muted" style="font-size:12px">Morale ${Math.round(G.morale)}. Below 12 the crew may mutiny.</p></div>`}
 function mutinyEvent(){if(!G||G.over)return;if(S.modal||S.screen!=='map'){G.mutinyT=G.t+1;return}
   const qm=G.officers.find(o=>o.cls==='quartermaster');const leader=qm?{name:qm.name,look:qm.look,off:qm}:{name:name(),look:randomLook('pirates','crew'),off:null};S.mut=leader;
   const cost=G.ship.crew*6,rum=Math.ceil(G.ship.crew/6);
@@ -3493,6 +3494,90 @@ function petAttack(){if(!G.pet||G.pet.kind==='cat'||!BD||BD.duel||!BD.foes.lengt
   setTimeout(()=>{boardFX(t.id,{dir:1,mel:true,kill:t.hp<=0});sfx(G.pet.kind==='dog'?'hit':'whoosh',.7)},150);
   let extra='';if(t.hp<=0){t.hp=0;BD.foes.splice(BD.foes.indexOf(t),1);BD.downed.push(t);extra=` ${t.name} goes down!`}BD.log=`${G.pet.name} ${verb} ${t.name}! (${dmg})${extra} `+BD.log}
 
+// ================= careers: free captain, pirate, privateer, navy officer, merchant, pirate hunter =================
+const NAVY_RANKS={england:['Lieutenant','Commander','Post-Captain','Commodore','Rear-Admiral of the Blue'],spain:['Teniente de fragata','Teniente de navío','Capitán de fragata','Capitán de navío','Jefe de escuadra'],
+  france:['Enseigne de vaisseau','Lieutenant de vaisseau','Capitaine de frégate','Capitaine de vaisseau','Chef d\'escadre'],dutch:['Luitenant','Kapitein-luitenant','Kapitein','Commandeur','Schout-bij-nacht']};
+const MERCH_RANKS=['Pedlar','Trader','Factor','Merchant Captain','Merchant Prince'],HUNT_RANKS=['Thief-taker','Pirate hunter','Captain of the Hunt','Scourge of the Brethren','Lord High Hangman'],CMERIT=[0,40,120,260,450];
+const NAVY_SHIPS=['sloop','brigantine','frigate','frigate','galleon'];
+const COMPANY={england:'the Royal Caribbee Company',spain:'the Casa de Contratación',france:'the Compagnie des Indes occidentales',dutch:'the West-Indische Compagnie'};
+const CAPITAL={england:'portroyal',spain:'havana',france:'petitgoave',dutch:'willemstad',pirates:'tortuga'};
+const CAREERS={free:{n:'Free captain',d:'Answer to no one. Trade, take odd commissions, and choose your side later, or never.'},
+  pirate:{n:'Pirate',d:'Sign the Brethren\'s articles. Every merchantman is prey, every navy wants you hanged, and plunder is shared by vote.'},
+  privateer:{n:'Privateer',d:'Carry a letter of marque. Prey on your nation\'s enemies lawfully, draw a stipend and rise through its ranks.'},
+  navy:{n:'Navy officer',d:'Take a King\'s commission. Wear the uniform, follow Admiralty orders, hunt pirates and enemy fleets, draw regular pay, and be given bigger warships as you rise to admiral.'},
+  merchant:{n:'Merchant',d:'Trade under a great company\'s charter. Better prices, company contracts and dividends as you rise to Merchant Prince. Turn to piracy and you are struck off.'},
+  hunter:{n:'Pirate hunter',d:'Hold a licence to hunt pirates. Every pirate captain taken or sunk pays a bounty, and the bigger the name, the bigger the purse.'}};
+const careerOf=()=>G.career||(G.allegiance==='pirates'?'pirate':G.allegiance?'privateer':'free');
+function RK(f,r){return careerOf()==='navy'&&NAVY_RANKS[f]?NAVY_RANKS[f][r]:RANKS[f][r]}
+const shipPrefix=f=>({england:'HMS ',spain:'',france:'',dutch:'Zr.Ms. '}[f]||'');
+function navyName(f){return shipPrefix(f)+pick({england:['Swift','Falcon','Diligence','Kingfisher','Dolphin','Sparrowhawk','Resolution','Lyme'],spain:['San Telmo','Santa Rosa','Nuestra Señora del Pilar','San Felipe','La Galga','Santo Cristo'],france:['La Gloire','Le Hardi','La Belle','Le Faucon','La Sirène','Le Fier'],dutch:['Leeuw','Gouden Arend','Zeeland','Wapen van Hoorn','Eendracht','Dolfijn']}[f]||['Swift'])}
+function nearCloth(hex){let b=0,bd=1e9;const v=parseInt(hex.slice(1),16);LK.cloth.forEach((c,i)=>{const w=parseInt(c.slice(1),16);const d=Math.abs((v>>16)-(w>>16))+Math.abs(((v>>8)&255)-((w>>8)&255))+Math.abs((v&255)-(w&255));if(d<bd){bd=d;b=i}});return b}
+function navyUniform(f){const L=G.player.look;L.ct=LK.coat.indexOf('Naval coat');L.ctC=nearCloth(f==='spain'?'#8a2a1c':'#1f2e4c');L.tr=1;L.hat=LK.hat.indexOf(G.rank>=2?'Bicorne':'Tricorn');L.hatC=nearCloth('#2a2826');L.sh=0;L.shC=0;L.vs=1;L.vsC=nearCloth(f==='spain'?'#c9a24a':'#e8dfc8');L.pa=0;L.paC=0;L.so=2;L.soC=3;
+  const gr=G.player.gear;gr.coat='naval';gr.hat='tricorn';if(gr.blade==='knife')gr.blade='sabre';if(gr.gun==='nogun')gr.gun='pistol';SPR_CACHE.clear()}
+function assignShip(promo){const f=G.allegiance,t=NAVY_SHIPS[Math.min(4,G.rank)],T=SHIPS[t],cur=SHIPS[G.ship.type];if(T.hull<=cur.hull)return false;
+  const old=G.ship,sale=Math.round(cur.price*.4);G.gold+=sale;G.ship={type:t,name:navyName(f),hull:T.hull,sails:100,crew:Math.max(old.crew,Math.round(T.crew*.8)),sick:0,modules:Array(T.slots).fill(null)};
+  log(`${promo?'With your promotion, the':'The'} ${f==='england'?'Admiralty':FACTIONS[f].adj+' admiralty'} gives you command of the ${G.ship.name}, a ${T.guns}-gun ${T.n.toLowerCase()} with ${G.ship.crew} men.${old.type!=='pinnace'||sale>0?` Your old ${cur.n.toLowerCase()} is bought into the service for ${fmt(sale)} gold.`:''}`,'good');return true}
+function endCareer(msg){const c=careerOf();if(c==='merchant'||c==='hunter'){G.career=null;G.careerF=null;G.cRank=0;G.cMerit=0;if(msg)log(msg,'bad')}}
+function joinNavy(f,quiet){const old=G.allegiance;if(old&&old!==f){repAdd(old,-25);if(!quiet)log(`You tear up your ${old==='pirates'?'pirate articles':FACTIONS[old].adj+' papers'}.`,'bad')}endCareer();
+  G.allegiance=f;G.career='navy';G.careerF=f;G.rank=rankFor(f);G.payAt=G.t+30;syncMarque();G.rep.pirates=Math.min(G.rep.pirates,-20);repAdd(f,5);navyUniform(f);assignShip(false);G.orderT=0;navyOrders();
+  log(`You accept a commission in the ${FACTIONS[f].adj} navy as ${RK(f,G.rank)} ${G.player.name}.`,'good')}
+function addCMerit(n){G.cMerit=(G.cMerit||0)+n;let r=0;CMERIT.forEach((m,i)=>{if(G.cMerit>=m)r=i});if(r>(G.cRank||0)){G.cRank=r;const c=careerOf();log(c==='merchant'?`${COMPANY[G.careerF]} names you ${MERCH_RANKS[r]}.`:`Your name spreads through every pirate den: ${HUNT_RANKS[r]}.`,'good')}}
+// the Admiralty sends orders
+function navyOrders(){if(careerOf()!=='navy'||G.t<(G.orderT||0)||G.quests.some(q=>q.order&&!q.done&&!q.failed))return;const f=G.allegiance,enemies=NATIONS.filter(n=>atWar(n,f)),own=PORTS.filter(p=>PS(p.id).faction===f);
+  const opts=[()=>{const n=ri(1,2);return{jt:'hunt',target:'pirates',count:n,reward:n*120,merit:16*n,days:35}}];
+  if(enemies.length)opts.push(()=>{const n=ri(1,2);return{jt:'hunt',target:pick(enemies),count:n,reward:n*150,merit:18*n,days:35}});
+  if(own.length>1)opts.push(()=>{const to=pick(own);return{jt:'despatch',to:to.id,reward:90,merit:12,days:Math.ceil(Math.hypot(to.x-G.x,to.y-G.y)/50)+8}});
+  if(G.rank>=2&&enemies.length){const tg=PORTS.filter(p=>enemies.includes(PS(p.id).faction));if(tg.length)opts.push(()=>{const t=pick(tg);return{jt:'raid',target:t.id,reward:PORTMAP[t.id].size*400,merit:50,days:50}})}
+  const j=pick(opts)();const q=Object.assign({id:G.nextId++,type:'job',order:true,f,rep:4,progress:0},j);q.title=`Orders: ${jobText(q,f)}`;q.deadline=G.day+j.days;q.desc=`From the ${FACTIONS[f].adj} admiralty. Pay ${fmt(j.reward)} gold and ${j.merit} merit.`;G.quests.push(q);G.orderT=G.t+6;
+  log(`New orders from the admiralty: ${jobText(q,f)} (within ${j.days} days)`,'good')}
+function careerTick(){const c=careerOf();
+  if(c==='navy'){if(G.t>=G.payAt){const n=(G.rank+1)*220;G.gold+=n;G.payAt=G.t+30;log(`The admiralty's agent pays you ${fmt(n)} gold, a ${RK(G.allegiance,G.rank)}'s wages.`,'good')}navyOrders()}
+  if(c==='merchant'&&(G.cRank||0)>=2&&G.t>=(G.cPayAt||0)){const n=G.cRank*220;G.gold+=n;G.cPayAt=G.t+30;log(`${COMPANY[G.careerF]} pays your dividend: ${fmt(n)} gold.`,'good')}}
+// discipline: what each career forbids
+{const _ar=attackRep;attackRep=function(f,kind){const c=careerOf(),A=G.allegiance;_ar(f,kind);
+  if(c==='navy'&&f!=='pirates'&&f!==A&&!atWar(A,f)){addBounty(A,800,'desertion');expel(`Court-martialled for attacking a ${FACTIONS[f].adj} ship in time of peace. You are cashiered`)}
+  if(c==='merchant'&&f!=='pirates')endCareer(`${COMPANY[G.careerF]} strikes your name from its charter for piracy.`);
+  if(c==='hunter'&&f!=='pirates')endCareer(`${FACTIONS[G.careerF].name} revokes your licence. Hunters hunt pirates, not honest ships.`)}}
+{const _ex=expel;expel=function(w){_ex(w);G.career=null}}
+{const _rs=ACT.resign;ACT.resign=()=>{G.career=null;_rs()}}
+{const _jn=ACT.join;ACT.join=d=>{endCareer(careerOf()==='merchant'||careerOf()==='hunter'?'You give up your old trade for a new flag.':null);G.career=null;_jn(d)}}
+{const _qs=questShip;questShip=function(s){_qs(s);const c=careerOf();if(s.faction==='pirates'||s.kind==='pirate'){const tier=SHIPS[s.type].tier;
+    if(c==='navy')addMerit(G.allegiance,6*tier+(s.rival?40:0));
+    if(c==='hunter'){const b=Math.round((s.rival?1800:220)*tier*(1+(G.cRank||0)*.15));G.huntOwed=(G.huntOwed||0)+b;addCMerit(10*tier+(s.rival?50:0));repAdd(G.careerF,2);log(`${FACTIONS[G.careerF].name} owes you ${fmt(b)} gold for Captain ${s.captain}. Collect it from any ${FACTIONS[G.careerF].adj} governor.`,'good')}}}}
+{const _am=addMerit;addMerit=function(f,n){const r0=G.rank;_am(f,n);if(careerOf()==='navy'&&G.allegiance===f&&G.rank>r0){navyUniform(f);assignShip(true)}}}
+{const _al=allegianceLine;allegianceLine=function(){const c=careerOf(),f=G.careerF;if(c==='merchant')return `${MERCH_RANKS[G.cRank||0]} of ${COMPANY[f]}`;if(c==='hunter')return `${HUNT_RANKS[G.cRank||0]}, licensed by ${FACTIONS[f].name}`;if(c==='navy')return `${RK(G.allegiance,G.rank)}, ${FACTIONS[G.allegiance].adj} navy`;return _al()}}
+// the governor's office: every road starts here
+function careerCards(id){const f=PS(id).faction;if(f==='pirates'||PS(id).owner==='player'||!NAVY_RANKS[f])return '';const c=careerOf(),F=FACTIONS[f];let h='<h3 style="margin-top:12px">Careers</h3><div class="cards">';
+  if(c==='navy'&&G.allegiance===f){const r=G.rank,next=MERIT[r+1],ord=G.quests.find(q=>q.order&&!q.done&&!q.failed);
+    h+=`<div class="card sel"><h3>${F.adj} navy</h3><p>You hold the rank of <b>${RK(f,r)}</b>. Merit ${meritOf(f)}${next?` · ${next-meritOf(f)} more for ${RK(f,r+1)}`:' · highest rank'}.</p>${next?bar(meritOf(f)-MERIT[r],next-MERIT[r],'var(--gold)'):''}<p style="font-size:13px">${ord?`Current orders: ${esc(jobText(ord,f))} (by day ${ord.deadline}).`:'No orders at present. The admiralty will send them.'} Wages of ${fmt((r+1)*220)} gold are paid every 30 days. Each promotion brings a bigger ship.</p><button class="btn sm red" data-a="resign">Resign your commission</button></div>`}
+  else{const ok=G.rep[f]>=10&&bountyOf(f)<=0&&careerOf()!=='pirate';h+=`<div class="card"><h3>Join the ${F.adj} navy</h3><p>${CAREERS.navy.d}</p><div class="stat"><span>${G.rep[f]>=10?'✓':'✗'} Standing 10 or better</span><b class="mono">${Math.round(G.rep[f])}/10</b></div><div class="stat"><span>${bountyOf(f)<=0?'✓':'✗'} No price on your head here</span><b class="mono">${fmt(bountyOf(f))}</b></div>${careerOf()==='pirate'?'<p class="bad" style="font-size:13px">The navy does not take sworn pirates. Leave the Brethren first.</p>':''}<button class="btn sm pri" data-a="joinNavy" data-f="${f}" ${ok?'':'disabled'}>Accept a commission</button></div>`}
+  if(c==='merchant'&&G.careerF===f){const r=G.cRank||0,next=CMERIT[r+1];h+=`<div class="card sel"><h3>${esc(COMPANY[f].replace(/^the/,"The"))}</h3><p>You trade as <b>${MERCH_RANKS[r]}</b>. ${next?`${next-G.cMerit} more trade merit for ${MERCH_RANKS[r+1]}.`:'The highest rank.'}</p>${next?bar(G.cMerit-CMERIT[r],next-CMERIT[r],'var(--gold)'):''}<p style="font-size:13px">${Math.round((.02+r*.02)*100)}% better prices everywhere.${r>=2?` A dividend of ${fmt(r*220)} gold every 30 days.`:' Dividends from Factor upward.'}</p>${companyContract(id)}<button class="btn sm red" data-a="quitCareer">Leave the company</button></div>`}
+  else if(c!=='navy'||G.allegiance!==f){const ok=G.rep[f]>=0&&bountyOf(f)<=0;h+=`<div class="card"><h3>Trade for ${esc(COMPANY[f])}</h3><p>${CAREERS.merchant.d}</p><button class="btn sm" data-a="joinCo" data-f="${f}" ${ok?'':'disabled'}>${ok?'Sign the charter':'They will not trade with you'}</button></div>`}
+  if(c==='hunter'&&G.careerF===f){const owed=G.huntOwed||0,r=G.cRank||0;h+=`<div class="card sel"><h3>Pirate hunter's licence</h3><p>You are known as <b>${HUNT_RANKS[r]}</b>. Bounties are worth ${Math.round(r*15)}% more for a hunter of your name.</p><p>${owed?`The governor owes you ${fmt(owed)} gold in bounties.`:'No bounties owed. Go and find some pirates.'}</p><div class="row"><button class="btn sm pri" data-a="collectHunt" ${owed?'':'disabled'}>Collect ${fmt(owed)} gold</button><button class="btn sm red" data-a="quitCareer">Hand back the licence</button></div></div>`}
+  else if(c!=='navy'||G.allegiance!==f){const ok=G.rep[f]>=5&&careerOf()!=='pirate';h+=`<div class="card"><h3>A pirate hunter's licence</h3><p>${CAREERS.hunter.d}</p><button class="btn sm" data-a="joinHunt" data-f="${f}" ${ok?'':'disabled'}>${careerOf()==='pirate'?'Not for a sworn pirate':G.rep[f]<5?'Needs standing 5':'Take the licence'}</button></div>`}
+  return h+'</div>'}
+function companyContract(id){const v=S.visit;if(!v)return '';if(!v.coJob){const dests=PORTS.filter(p=>p.id!==id&&!atWar(PS(p.id).faction,G.careerF)&&PS(p.id).faction!=='pirates');if(!dests.length)return '';const to=pick(dests),g=pick(['sugar','tobacco','cloth','cocoa','spice','logwood']),qty=ri(20,40)+(G.cRank||0)*10,dist=Math.hypot(to.x-PORTMAP[id].x,to.y-PORTMAP[id].y);v.coJob={to:to.id,good:g,qty,reward:Math.round(dist*.9+qty*GOODS[g].p*.6),days:Math.ceil(dist/45)+10}}
+  const j=v.coJob;return `<div class="card" style="background:rgba(255,255,255,.35)"><b>Company contract</b><p style="font-size:13px">Carry ${j.qty} ${GOODS[j.good].n.toLowerCase()} to ${PORTMAP[j.to].name} within ${j.days} days for ${fmt(j.reward)} gold. The company loads the cargo.</p><button class="btn sm" data-a="coTake" ${j.taken||cargoFree()<j.qty?'disabled':''}>${j.taken?'Accepted':cargoFree()<j.qty?'Not enough room':'Accept'}</button></div>`}
+ACT.coTake=()=>{const j=S.visit.coJob;if(!j||j.taken||cargoFree()<j.qty)return;j.taken=true;G.quests.push({id:G.nextId++,type:'deliver',company:true,merit:12+j.qty/4|0,title:`Company: ${j.qty} ${GOODS[j.good].n} to ${PORTMAP[j.to].name}`,to:j.to,good:j.good,qty:j.qty,reward:j.reward,deadline:G.day+j.days});log('The company\'s cargo is swung aboard.','good');renderPort()};
+ACT.joinNavy=d=>{joinNavy(d.f);renderPort()};
+ACT.joinCo=d=>{const f=d.f,old=G.allegiance;if(old){log(`You set aside your ${old==='pirates'?'pirate articles':FACTIONS[old].adj+' commission'} to trade.`);G.allegiance=null;G.rank=0;syncMarque()}G.career='merchant';G.careerF=f;G.cRank=0;G.cMerit=0;G.cPayAt=G.t+30;log(`You sign the charter of ${COMPANY[f]}. Honest trade, honest profit.`,'good');renderPort()};
+ACT.joinHunt=d=>{const f=d.f,old=G.allegiance;if(old){G.allegiance=null;G.rank=0;syncMarque()}G.career='hunter';G.careerF=f;G.cRank=0;G.cMerit=0;G.huntOwed=G.huntOwed||0;G.rep.pirates=Math.min(G.rep.pirates,-15);log(`${FACTIONS[f].name} licenses you to hunt pirates. The Brethren will hear of it by nightfall.`,'good');renderPort()};
+ACT.collectHunt=()=>{const n=G.huntOwed||0;if(!n)return;G.gold+=n;G.huntOwed=0;log(`The governor counts out ${fmt(n)} gold in bounties.`,'good');renderPort()};
+ACT.quitCareer=()=>{const c=careerOf();if(c==='hunter'&&G.huntOwed&&PS(S.port).faction===G.careerF){G.gold+=G.huntOwed;G.huntOwed=0}endCareer();log(c==='merchant'?'You leave the company\'s service.':'You hand back your licence.');renderPort()};
+
+ACT.careers=()=>{const c=careerOf();openModal(`<div class="mh"><div><div class="lbl">Any road you like</div><h2>Careers</h2></div><button class="btn" data-a="close">Close</button></div><div class="mb"><p class="prose">You are a <b>${esc(CAREERS[c].n.toLowerCase())}</b>${c!=='free'?`: ${esc(allegianceLine())}`:''}. You can change course whenever you like, though old masters remember.</p>
+  <div class="cards">${Object.entries(CAREERS).map(([k,v])=>`<div class="card ${k===c?'sel':''}"><h3>${v.n}</h3><p>${v.d}</p><p class="muted" style="font-size:12px">${{free:'Resign any commission or charter.',pirate:'Sign the articles with the Brethren council in Tortuga, Nassau or any pirate haven.',privateer:'Earn a nation\'s trust with a commission, then swear allegiance at its governor\'s office.',navy:'Visit any governor where your standing is 10 or better and no price is on your head.',merchant:'Sign a company charter at any governor\'s office where they will trade with you.',hunter:'Take a licence at any governor\'s office where your standing is 5 or better.'}[k]}</p></div>`).join('')}</div></div>`)};
+// a different start for every calling
+function pathPort(o){const f=o.pathF;if(o.path==='pirate')return PORTDEF.some(p=>p[0]==='tortuga')?'tortuga':null;if(['navy','privateer','merchant','hunter'].includes(o.path)){const b=(BIRTH_BY[o.birth]||{}).port;const bp=PORTDEF.find(p=>p[0]===b);if(bp&&bp[2]===f)return b;return CAPITAL[f]}return null}
+function applyPath(o){const p=o.path,f=o.pathF;if(!p||p==='free')return;
+  if(p==='pirate'){G.allegiance='pirates';G.merit.pirates=10;G.rank=0;G.rep.pirates=Math.max(G.rep.pirates,25);for(const n of NATIONS)G.rep[n]-=8;syncMarque();log('You have signed the Brethren\'s articles. Every merchantman is prey now.','good')}
+  if(p==='privateer'){G.allegiance=f;G.merit[f]=10;G.rank=0;G.rep[f]=Math.max(G.rep[f],15);G.payAt=G.t+30;syncMarque();log(`You carry a ${FACTIONS[f].adj} letter of marque. Their enemies' ships are lawful prizes.`,'good')}
+  if(p==='navy'){G.rep[f]=Math.max(G.rep[f],20);G.merit[f]=0;joinNavy(f,true);G.gold=Math.min(G.gold,60)}
+  if(p==='merchant'){G.career='merchant';G.careerF=f;G.cRank=0;G.cMerit=0;G.cPayAt=G.t+30;G.rep[f]=Math.max(G.rep[f],5);G.ship.type='sloop';G.ship.hull=SHIPS.sloop.hull;G.ship.modules=Array(SHIPS.sloop.slots).fill(null);G.gold+=150;G.cargo.cloth+=10;const L=G.player.look;L.ct=LK.coat.indexOf('Frock coat');L.ctC=nearCloth('#3e4c2c');L.hat=LK.hat.indexOf('Tricorn');L.hatC=nearCloth('#2a2826');log(`You trade under the charter of ${COMPANY[f]}, with a sloop and a little capital.`,'good')}
+  if(p==='hunter'){G.career='hunter';G.careerF=f;G.cRank=0;G.cMerit=0;G.huntOwed=0;G.rep[f]=Math.max(G.rep[f],10);G.rep.pirates=Math.min(G.rep.pirates,-15);G.player.gear.gun='pistol';log(`${FACTIONS[f].name} has licensed you to hunt pirates. Every captain's head has a price.`,'good')}
+  SPR_CACHE.clear()}
+
+const merchB=()=>G&&careerOf()==='merchant'?.02+(G.cRank||0)*.02:0;
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{
     if(S.screen==='title')renderTitle();
