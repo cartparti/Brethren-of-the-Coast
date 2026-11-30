@@ -15,6 +15,10 @@ Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B to board (on-sc
 
 ## What's in the game
 
+- **A living world.** Time of day and weather (clear, cloudy, rain, fog, storms with lightning) change as you sail, across the world map, ship battles, raids and the 3D towns. Clouds and gulls drift over the map, and port lights glow at night.
+- **Boarding you can feel.** Fight on a real deck with the enemy ship lashed alongside, her crew brawling at the rail, boarders swinging across on lines, and a backdrop drawn from where you are: Jamaica's mountains, the low Bahama cays, Windward volcanoes, the Spanish Main, a nearby port and fort. Fighters charge their target, hits freeze-frame, knock back and flash, and crits punch the camera in.
+- **Real coasts in sea battles.** Fight near land and the actual coastline, beaches, jungle, towns and forts appear. Run aground, or use the shallows.
+- **Sound.** Synthesised steel, pistol shots, cannon, splinters, surf, rain, thunder and the roar of a melee. Toggle it from the map or the boarding screen.
 - **Age and scars.** Pick your starting age; the years pass as you sail, weathering your face and greying then whitening your hair. Being cut down or critically hit in a fight can scar you for life, or cost you an eye, a leg or a hand, leaving you with an eyepatch, a peg leg or a hook and a lasting penalty. A surgeon or medicine can sometimes save the limb. None of it can be bought at character creation: you earn every mark.
 - **Rags to riches.** You start with almost nothing: ragged trousers, a linen shirt, boots and a bandana, a rusty knife, a leaky two-gun pinnace, a dozen hands, scant provisions and 60 gold.
 - **Your story, your loyalties.** Choose where you were born, your heritage, faith and upbringing. You start as an independent captain; take commissions from governors and the Brethren council, earn merit, swear allegiance, rise through the ranks, draw pay, or defect.
