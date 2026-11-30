@@ -1402,14 +1402,15 @@ function renderRaid(){const z=Math.min(W/(R.AW+20),(H-150)/(R.AH+20));const ox=(
 }
 
 // ================= character art: 24x32 game pixels, half-pixel detail, posed and expressive =================
-const Q=2,snap=v=>Math.round(v*2)/2;
-const PX=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};
+const Q=4;let CRISP=false;const stp=()=>CRISP?.25:.5,snap=v=>CRISP?Math.round(v*4)/4:Math.round(v*2)/2;
+const PX=(g,x,y,w,h,c)=>{g.fillStyle=c;if(CRISP){const x0=snap(x),y0=snap(y);let x1=snap(x+w),y1=snap(y+h);if(x1<=x0)x1=x0+.25;if(y1<=y0)y1=y0+.25;g.fillRect(x0,y0,x1-x0,y1-y0)}else g.fillRect(x,y,w,h)};
+const PQ=(g,x,y,c)=>PX(g,x,y,.25,.25,c);
 const PH=(g,x,y,c)=>PX(g,x,y,.5,.5,c);
-function EL(g,cx,cy,rx,ry,c){g.fillStyle=c;for(let y=-ry;y<=ry+.01;y+=.5){const w=rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.0001)));const x0=snap(cx-w),x1=snap(cx+w);if(x1>x0)g.fillRect(x0,snap(cy+y),x1-x0,.5)}}
-function LB(g,x0,y0,x1,y1,r0,r1,c){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L*2));for(let i=0;i<=n;i++){const t=i/n;EL(g,x0+(x1-x0)*t,y0+(y1-y0)*t,r0+(r1-r0)*t,r0+(r1-r0)*t,c)}}
+function EL(g,cx,cy,rx,ry,c){g.fillStyle=c;const st=stp();for(let y=-ry;y<=ry+.01;y+=st){const w=rx*Math.sqrt(Math.max(0,1-(y*y)/(ry*ry+.0001)));const x0=snap(cx-w),x1=snap(cx+w);if(x1>x0)g.fillRect(x0,snap(cy+y),x1-x0,st)}}
+function LB(g,x0,y0,x1,y1,r0,r1,c){const L=Math.hypot(x1-x0,y1-y0),n=Math.max(1,Math.ceil(L*(CRISP?3:2)));for(let i=0;i<=n;i++){const t=i/n;EL(g,x0+(x1-x0)*t,y0+(y1-y0)*t,r0+(r1-r0)*t,r0+(r1-r0)*t,c)}}
 function PG(g,pts,c){g.fillStyle=c;let y0=1e9,y1=-1e9;for(const p of pts){y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}
-  for(let y=snap(y0);y<y1;y+=.5){const yc=y+.25,xs=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=yc&&b[1]>yc)||(b[1]<=yc&&a[1]>yc))xs.push(a[0]+(yc-a[1])*(b[0]-a[0])/(b[1]-a[1]))}
-    xs.sort((p,q)=>p-q);for(let i=0;i+1<xs.length;i+=2){const a=snap(xs[i]),b=snap(xs[i+1]);if(b>a)g.fillRect(a,y,b-a,.5)}}}
+  const st=stp();for(let y=snap(y0);y<y1;y+=st){const yc=y+st/2,xs=[];for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];if((a[1]<=yc&&b[1]>yc)||(b[1]<=yc&&a[1]>yc))xs.push(a[0]+(yc-a[1])*(b[0]-a[0])/(b[1]-a[1]))}
+    xs.sort((p,q)=>p-q);for(let i=0;i+1<xs.length;i+=2){const a=snap(xs[i]),b=snap(xs[i+1]);if(b>a)g.fillRect(a,y,b-a,st)}}}
 function shade(hex,f){const n=parseInt(hex.slice(1),16);return '#'+[16,8,0].map(s=>Math.min(255,Math.round(((n>>s)&255)*f)).toString(16).padStart(2,'0')).join('')}
 function mkCv(w,h){const c=document.createElement('canvas');c.width=w*Q;c.height=h*Q;c.getContext('2d').setTransform(Q,0,0,Q,0,0);return c}
 const hh=(x,y,k=0)=>{let n=(x*73856093)^(y*19349663)^(k*83492791);n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;return n>>>0};
@@ -1450,7 +1451,7 @@ const I=(L,k)=>L[k]|0;
 
 function drawPirate(L,o={}){
   const view=o.view||'f',pose=o.pose||'idle',fr=o.f|0;let emo=o.emo||'neutral';
-  if(pose==='down'){const base=drawPirate(L,{view:'f',weapon:null,pose:'idle',f:0,emo:emo==='neutral'?'ko':emo,wd:o.wd});const c=mkCv(SPR_W,SPR_H),g=c.getContext('2d');
+  if(pose==='down'){const base=drawPirate(L,{view:'f',weapon:null,pose:'idle',f:0,emo:emo==='neutral'?'ko':emo,wd:o.wd});const c=mkCv(SPR_W,SPR_H),g=c.getContext('2d');g.imageSmoothingEnabled=false;
     g.translate(SPR_W/2+1,SPR_H-1.5);g.rotate(-Math.PI/2);g.scale(.84,.84);g.drawImage(base,-4,-19,SPR_W,SPR_H);return c}
   const c=mkCv(SPR_W,SPR_H),g=c.getContext('2d');g.translate(1,3);
   const ov=mkCv(SPR_W,SPR_H),og=ov.getContext('2d');og.translate(1,3);
@@ -1518,7 +1519,7 @@ function drawPirate(L,o={}){
     O(lx+.2,hip+.1,.5,tall?1.4:2.4,pcH);
   });
   // ---- upper body (leans and breathes with the pose)
-  g.save();og.save();g.translate(ux,uy+b);og.translate(ux,uy+b);
+  g.save();og.save();g.translate(snap(ux),snap(uy+b));og.translate(snap(ux),snap(uy+b));
   const skirt={'Frock coat':27.4,'Long coat':29.8,'Buff coat':26.6,'Naval coat':27.6}[coat];
   if(skirt){const sk2=skirt-dh-b;if(f){PG(g,[[7.1-W,22],[11.4,22],[10.4,sk2],[5.8-W*1.2,sk2]],cc);PG(g,[[12.6,22],[16.9+W,22],[18.2+W*1.2,sk2],[13.6,sk2]],shade(cc,.86));
       PX(g,5.8-W*1.2,sk2-.5,4.6,.5,trimC||ccS);PX(g,13.6,sk2-.5,4.6+W*1.2,.5,trimC||ccS);
@@ -1644,6 +1645,7 @@ function drawHead(g,L,P,emo){const{f,sk,skS,skD,hc,hcH,hcD,fem,W,hair,hasHat,hat
   if(emo==='dizzy'){for(let k=0;k<3;k++){const a=performance.now()/300+k*2.1;PH(g,12+Math.cos(a)*5,0+Math.sin(a)*1.2,'#ffe060')}}}
 function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
   const ag=I(L,'ag'),ck=I(L,'ck');
+  g.globalAlpha=.5;EL(g,9.2,9.6,1.6,1,shade(sk,1.08));EL(g,11.4,5.4,2.4,.9,shade(sk,1.07));g.globalAlpha=.4;PG(g,[[16.2,8.4],[16.8,9.4],[16.2,11.4],[14.6,12.9],[15.6,11]],skS);PX(g,10.25,12.75,3.5,.25,skS);g.globalAlpha=1;
   if(L.mk===5)PX(g,7,7.6,10,1.7,'#24120c');
   if(fsh===4){PX(g,8.4,9.8,.5,1.4,skS);PX(g,15.1,9.8,.5,1.4,skS)}
   if(ck===1||emo==='drunk'){g.globalAlpha=emo==='drunk'?.7:.5;EL(g,9.2,10.3,1.1,.55,'#e0705a');EL(g,14.8,10.3,1.1,.55,'#e0705a');g.globalAlpha=1}
@@ -1665,16 +1667,19 @@ function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
   const browMode=E&&E[1]?E[1]:['normal','thick','thin','stern','arched'][I(L,'br')];
   const mouthMode=E&&E[2]?E[2]:['neutral','smirk','grin','frown','grim'][I(L,'mo')];
   const eyeC=LK.eyes[L.ey]||LK.eyes[0],ey=8.1;
-  for(const ex of[8.9,13.6]){const left=ex<12;if((L.mk===6||L.patch)&&left){EL(g,9.7,8.4,1.5,1.25,'#141210');PH(g,9.2,8,'#3a3430');continue}
+  for(let ex of[8.9,13.6]){const left=ex<12;if((L.mk===6||L.patch)&&left){EL(g,9.7,8.4,1.5,1.25,'#141210');PH(g,9.2,8,'#3a3430');continue}
     let m=eyeMode;if(m==='squint'&&left)m='closed';else if(m==='squint')m='narrow';
     if(m==='closed'){PX(g,ex,ey+.25,1.5,.5,skD);continue}
     if(m==='happy'){PH(g,ex,ey+.5,'#1a0e08');PX(g,ex+.5,ey,.5,.5,'#1a0e08');PH(g,ex+1,ey+.5,'#1a0e08');continue}
     if(m==='x'){PH(g,ex,ey-.25,'#1a0e08');PH(g,ex+1,ey-.25,'#1a0e08');PH(g,ex+.5,ey+.25,'#1a0e08');PH(g,ex,ey+.75,'#1a0e08');PH(g,ex+1,ey+.75,'#1a0e08');continue}
     if(m==='spiral'){PX(g,ex,ey,1.5,1,'#efe8da');PH(g,ex+.5,ey+.25,'#1a0e08');PH(g,ex+.25,ey-.25,eyeC);continue}
-    const h=m==='narrow'||m==='half'?.5:m==='wide'?1.5:1,yy=m==='wide'?ey-.5:m==='half'?ey+.5:ey;
-    PX(g,ex,yy,1.5,h,'#efe8da');PX(g,ex+.5,yy,1,h,eyeC);PH(g,ex+.5,yy+(m==='wide'?.5:0),'#0a0806');
-    if(m==='heavy'||m==='half')PX(g,ex-.25,yy-.5,2,.5,skD);else PX(g,ex,yy-.5,1.5,.5,skS);
-    if(fem)PH(g,left?ex-.5:ex+1.5,yy-.25,'#1a0e08');
+    ex=snap(ex);const h=m==='narrow'||m==='half'?.5:m==='wide'?1.5:1,yy=m==='wide'?ey-.5:m==='half'?ey+.5:ey;const lash='#20100a',ix=left?ex+.5:ex+.25;
+    PX(g,ex-.25,yy-.5,2,.5,shade(sk,.88));
+    PX(g,ex,yy,1.75,h,'#f4efe4');PQ(g,left?ex+1.5:ex,yy+h-.25,'#d8cfc0');
+    PX(g,ix,yy,1,h,eyeC);PX(g,ix,yy+h-.25,1,.25,shade(eyeC,.62));PX(g,ix+.25,yy+(h>1?.25:0),.5,Math.min(h,.75),'#0a0806');PQ(g,ix,yy,'#ffffff');if(h>1)PQ(g,ix+.75,yy+.75,shade(eyeC,1.35));
+    PX(g,ex-.25,yy-.25,2.25,.25,lash);PQ(g,left?ex-.5:ex+2,yy,lash);PX(g,ex+.25,yy+h,1.25,.25,skS);
+    if(m==='heavy'||m==='half')PX(g,ex-.25,yy-.5,2.25,.5,skD);
+    if(fem){PQ(g,left?ex-.75:ex+2.25,yy-.25,lash);PQ(g,left?ex-.5:ex+2,yy-.5,lash)}
     if(ag>=1)PH(g,left?ex-.6:ex+1.6,ey+.6,skS);if(ag===2){PX(g,ex,ey+1.1,1.5,.4,skS)}}
   const bc=shade(hc,.85),by=6.8;
   for(const bx of[8.6,13.4]){const left=bx<12,inner=left?bx+1.8:bx;
@@ -1685,12 +1690,14 @@ function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
     else if(browMode==='raised')PX(g,bx,by-.7,2.2,.5,bc);
     else if(browMode==='oneup')PX(g,bx,left?by:by-.8,2.2,.5,bc);
     else if(browMode==='arched'){PX(g,bx,by,2.2,.5,bc);PH(g,bx+.85,by-.5,bc)}
-    else PX(g,bx,by,2.2,.5,bc)}
+    else PX(g,bx,by,2.2,.5,bc);
+    PX(g,bx+.25,by+.25,1.75,.25,shade(bc,.7))}
   if(L.mk===3){PH(g,9.6,6.4,'#c47a6a');PH(g,9.6,7.2,'#c47a6a')}
   if(ag===2){PX(g,10,5.4,4,.4,skS);PX(g,10.6,4.8,2.8,.4,skS)}
   const no=I(L,'no');
   if(no===1){EL(g,12,10,1.35,.7,skS);PH(g,11.25,10.1,skD);PH(g,12.5,10.1,skD)}else if(no===2){PH(g,11.75,9.8,skD);PH(g,12.25,9.8,skS)}
   else if(no===3){PX(g,11.75,8.4,.5,1.4,skS);PX(g,12.25,9.2,.5,1.3,skS);PH(g,12.5,10.3,skD)}else{PX(g,11.75,8.6,.5,1.6,skS);PH(g,12.25,10.1,skD)}
+  PX(g,12.25,8.4,.25,1.4,shade(sk,1.12));PX(g,11.25,10.5,1.75,.25,skS);PQ(g,11.5,10.25,skD);PQ(g,12.75,10.25,skD);
   if(ag>=1){PH(g,10.2,10.8,skS);PH(g,13.6,10.8,skS)}
   if(L.mk===1)LB(g,8.4,6,10.8,10.4,.22,.22,'#c47a6a');
   if(L.mk===2)LB(g,13.6,9.4,15.8,10.9,.22,.22,'#c47a6a');
@@ -1702,9 +1709,9 @@ function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
     if(sc.includes('jaw'))LB(g,13.6,12.4,16,10.6,.22,.22,SC);
     if(sc.includes('fore'))LB(g,9.4,4.6,13.6,5.6,.22,.22,SC)}
   const fh=LK.facial[I(L,'fh')];
-  if(fh==='Stubble'){g.globalAlpha=.42;for(let y=9.6;y<12.8;y+=.5)for(let x=8;x<16;x+=.5){const v=hh(x*2,y*2,5);if(v%3===0&&Math.hypot((x-12)/4.4,(y-10.4)/3)<1.05&&y>9.8)PH(g,x,y,hc)}g.globalAlpha=1}
-  if(fh==='Short beard')PG(g,[[7.6,9.4],[16.4,9.4],[15.7,12.6],[12,13.9],[8.3,12.6]],hc);
-  if(fh==='Full beard'||fh==='Braided beard'){PG(g,[[7.2,9],[16.8,9],[16.4,12.4],[14,15.6],[12,16.3],[10,15.6],[7.6,12.4]],hc);for(let k=0;k<12;k++){const v=hh(k,9,2);PH(g,8.4+(v%14)/2,11+((v>>>4)%9)/2,(v>>>2)%2?hcD:hcH)}}
+  if(fh==='Stubble'){g.globalAlpha=.26;PG(g,[[7.8,9.6],[9.6,10.6],[14.4,10.6],[16.2,9.6],[15.6,12],[12,13.6],[8.4,12]],hc);PX(g,10.25,10.25,3.5,.5,hc);g.globalAlpha=.5;for(let y=10;y<13.2;y+=.5)for(let x=8.2;x<16;x+=.5){const v=hh(x*4,y*4,5);if(v%4===0&&Math.hypot((x-12)/4.2,(y-10.6)/2.8)<1)PQ(g,x+((v>>3)%2)*.25,y,shade(hc,.8))}g.globalAlpha=1}
+  if(fh==='Short beard'){PG(g,[[7.6,9.4],[16.4,9.4],[15.7,12.6],[12,13.9],[8.3,12.6]],hc);for(let k=0;k<10;k++){const v=hh(k,5,3);PX(g,8.6+(v%26)/4,10.8+((v>>>5)%8)/4,.25,.75,(v>>>2)%2?hcD:hcH)}}
+  if(fh==='Full beard'||fh==='Braided beard'){PG(g,[[7.2,9],[16.8,9],[16.4,12.4],[14,15.6],[12,16.3],[10,15.6],[7.6,12.4]],hc);for(let k=0;k<16;k++){const v=hh(k,9,2),x=8.2+(v%30)/4,y=10.6+((v>>>5)%12)/4;PX(g,x,y,.25,1+((v>>>3)%3)*.5,(v>>>2)%2?hcD:hcH)}PX(g,9.5,15,5,.25,hcD)}
   if(fh==='Braided beard')for(const bx of[10.6,13.4]){for(let k=0;k<4;k++)EL(g,bx,16+k*.9,.75,.5,k%2?hc:hcD);PX(g,bx-.5,19.4,1,.5,'#b8322a')}
   if(fh==='Goatee')EL(g,12,12.7,1.5,1.4,hc);
   const bearded=['Short beard','Full beard','Braided beard','Goatee'].includes(fh);
@@ -1722,6 +1729,7 @@ function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
     case 'crooked':PX(g,10.8,11.4,2.4,.5,lip);PH(g,13.2,10.9,lip);PH(g,12.4,11.9,'#d0605a');break;
     case 'slack':EL(g,12,11.7,1,.6,dark);break;
     default:PX(g,10.8,11.3,2.4,.5,lip)}
+  if(!bearded&&['neutral','smirk','frown','grim','smile','crooked'].includes(mouthMode)){PX(g,11.25,11.85,1.5,.25,shade(sk,.86));PQ(g,12,12.1,shade(sk,1.1))}
   if(L.jw===4&&mouthMode!=='grin'&&mouthMode!=='o'&&mouthMode!=='shout')PH(g,12.75,11.3,'#f0c860');
   if(fh==='Moustache'||bearded||fh==='Mutton chops')PG(g,[[10.1,10.5],[13.9,10.5],[14.7,11.7],[12,11],[9.3,11.7]],hc);
   if(fh==='Mutton chops'){EL(g,7.7,10,1.25,2.3,hc);EL(g,16.3,10,1.25,2.3,hc)}
@@ -1743,14 +1751,14 @@ function drawHair(g,L,hair,hc,hcH,hcD,sk,hasHat,f){
     for(let k=0;k<6;k++)PH(g,9+k*1.2,3.4+(k%2)*.5,hcH);return}
   EL(g,12,3.9,5.7,2.8,hc);PX(g,6.3,4.8,1.3,4,hc);PX(g,16.4,4.8,1.3,4,hc);
   if(hair==='Cropped'||hair==='Ponytail'||hair==='Queue')PX(g,7.2,4.4,9.6,.8,hc);
-  if(hair==='Long'||hair==='Dreadlocks'){PG(g,[[6.1,5],[8.3,5],[7.5,12.4],[5.8,12.4]],hc);PG(g,[[15.7,5],[17.9,5],[18.2,12.4],[16.5,12.4]],hc);PH(g,11.75,2.2,hcD);PX(g,8,4.5,3.6,.6,hc);PX(g,12.4,4.5,3.6,.6,hc)}
+  if(hair==='Long'||hair==='Dreadlocks'){PG(g,[[6,5],[8.5,5],[8.1,8.2],[7.9,12.2],[7,13.4],[5.9,12.6],[5.6,9]],hc);PG(g,[[15.5,5],[18,5],[18.4,9],[18.1,12.6],[17,13.4],[16.1,12.2],[15.9,8.2]],hc);for(const x of[6.5,7.25,16.5,17.25])PX(g,x,6.5,.25,5.5,hcD);PX(g,7.75,6,.25,4,hcH);PX(g,16,6,.25,4,hcH);PH(g,11.75,2.2,hcD);PX(g,8,4.5,3.6,.6,hc);PX(g,12.4,4.5,3.6,.6,hc)}
   if(hair==='Dreadlocks')for(const x of[7,7.9,16.1,17])LB(g,x,6,x-.2,12.6,.45,.4,hcD);
   if(hair==='Curly'||hair==='Wild'){const n=hair==='Wild'?12:14;for(let k=0;k<n;k++){const a=Math.PI*(1.05+k/(n-1)*.9),r=hair==='Wild'?6.4:5.8;const x=12+Math.cos(a)*r,y=4.8+Math.sin(a)*4;if(hair==='Wild')LB(g,12+Math.cos(a)*3.8,4.8+Math.sin(a)*2.4,x+Math.cos(a)*1.4,y+Math.sin(a)*1.2,.7,.25,k%2?hc:hcD);else EL(g,x,y,1,.9,k%2?hc:hcD)}EL(g,12,4.2,5.4,2.4,hc)}
   if(hair==='Topknot'&&!hasHat){EL(g,12,.6,1.8,1.6,hc);PX(g,11.2,1.8,1.6,.5,'#5e1a12')}
   if(hair==='Bun'&&!hasHat)EL(g,12,1.4,2.2,1.6,hcD);
   if(hair==='Afro'&&!hasHat)EL(g,12,3.4,6.4,3.4,hc);
   if(hair==='Sidecut'){PX(g,6.3,5,1.6,3.8,shade(hc,.5));EL(g,13,3.8,4.8,2.6,hc);PG(g,[[9,4],[16.6,4],[17.4,7.2],[13.4,5.2]],hc)}
-  for(let k=0;k<5;k++)PH(g,9.4+k*1.3,2.6+(k%2)*.5,hcH);
+  {for(let k=0;k<6;k++){const x=8.6+k*1.15;PX(g,x,2.4+Math.abs(k-1.5)*.35,.25,1.25-Math.abs(k-2)*.15,k%2?hcH:shade(hc,1.25))}PX(g,9,2.2,2.5,.25,hcH);for(let k=0;k<4;k++)PX(g,10.4+k*1.6,4.6,.25,.75,hcD)}
 }
 function drawHat(g,hat,col,trimC,f){const D=shade(col,.62),H=shade(col,1.35),edge=trimC||shade(col,.45);
   if(hat==='Tricorn'){EL(g,12,2.6,4.6,2.4,col);PG(g,[[3.2,2.8],[20.8,2.8],[18.6,5.2],[12,6.8],[5.4,5.2]],col);LB(g,3.4,3,5.4,5.1,.25,.25,edge);LB(g,5.6,5.2,12,6.6,.25,.25,edge);LB(g,12,6.6,18.4,5.2,.25,.25,edge);LB(g,18.6,5.1,20.6,3,.25,.25,edge);PX(g,9,1.2,3,.5,H);PG(g,[[7,4.4],[17,4.4],[12,5.6]],D)}
@@ -1767,17 +1775,25 @@ function drawParrot(g,v,f){const pal=[['#3a9a3a','#5ac04a','#2a6a8a','#c03a2a'],
   const x=f?18.4:5.6,bob=Math.sin(performance.now()/400)>0?0:0;EL(g,x,12+bob,1.35,1.9,pal[0]);EL(g,x+.2,9.9+bob,1.15,1.05,pal[1]);PH(g,x-.5,9.6+bob,'#f2ece0');PH(g,x-.25,9.6+bob,'#0a0806');PX(g,x-1.2,10+bob,.7,.6,'#e8c040');PH(g,x-1.2,10.5+bob,'#3a3a3a');PX(g,x+.5,10.8+bob,.8,2.6,pal[2]);LB(g,x+.4,13.2+bob,x+1.4,16.4+bob,.55,.3,pal[3])}
 
 // dark outline for crisp, defined figures
-function outlined(c){const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const g=o.getContext('2d');
-  const t=document.createElement('canvas');t.width=c.width;t.height=c.height;const tg=t.getContext('2d');tg.drawImage(c,0,0);tg.globalCompositeOperation='source-in';tg.fillStyle='#24140a';tg.fillRect(0,0,t.width,t.height);
-  for(const[dx,dy]of[[-1,0],[1,0],[0,-1],[0,1]])g.drawImage(t,dx,dy);g.drawImage(c,0,0);return o}
+function edgeMask(c,dx,dy,col){const m=document.createElement('canvas');m.width=c.width;m.height=c.height;const g=m.getContext('2d');g.drawImage(c,0,0);g.globalCompositeOperation='source-in';g.fillStyle=col;g.fillRect(0,0,m.width,m.height);g.globalCompositeOperation='destination-out';g.drawImage(c,dx,dy);return m}
+function outlined(c){const w=c.width,h=c.height,k=Q/4;
+  // light from the upper left: warm rim on lit edges, cool shade on the far edges, soft top-to-toe falloff
+  const lit=document.createElement('canvas');lit.width=w;lit.height=h;const lg=lit.getContext('2d');lg.drawImage(c,0,0);lg.globalCompositeOperation='source-atop';
+  lg.globalAlpha=.34;lg.drawImage(edgeMask(c,2*k,2*k,'#fff4d6'),0,0);lg.globalAlpha=.3;lg.drawImage(edgeMask(c,-2*k,-2*k,'#1c0c06'),0,0);lg.globalAlpha=.16;lg.drawImage(edgeMask(c,-4*k,-1*k,'#1c0c06'),0,0);
+  lg.globalAlpha=1;const gr=lg.createLinearGradient(0,0,w*.35,h);gr.addColorStop(0,'rgba(255,236,200,.10)');gr.addColorStop(.55,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(30,12,4,.16)');lg.fillStyle=gr;lg.fillRect(0,0,w,h);
+  const o=document.createElement('canvas');o.width=w;o.height=h;const g=o.getContext('2d');
+  const t=document.createElement('canvas');t.width=w;t.height=h;const tg=t.getContext('2d');tg.drawImage(c,0,0);tg.globalCompositeOperation='source-in';tg.fillStyle='#1e1008';tg.fillRect(0,0,w,h);
+  for(const[dx,dy]of[[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[1,-1],[-1,1],[1,1],[-2,-1],[2,-1],[-2,1],[2,1],[-1,-2],[1,-2],[-1,2],[1,2]])g.drawImage(t,dx*k,dy*k);
+  g.drawImage(lit,0,0);return o}
 const SPR_CACHE=new Map();
 function spriteFor(L,view='f',weapon=null,pose='idle',f=0,emo='neutral',wd=0){const k=JSON.stringify(L)+'|'+view+weapon+pose+f+emo+wd;let c=SPR_CACHE.get(k);
-  if(!c){c=outlined(drawPirate(L,{view,weapon,pose,f,emo,wd}));if(SPR_CACHE.size>900)SPR_CACHE.clear();SPR_CACHE.set(k,c)}return c}
-function putSprite(cv,L,view,weapon,flip,pose,f,emo,wd){if(!L)return;const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;
+  if(!c){CRISP=true;try{c=outlined(drawPirate(L,{view,weapon,pose,f,emo,wd}))}finally{CRISP=false}if(SPR_CACHE.size>600)SPR_CACHE.clear();SPR_CACHE.set(k,c)}return c}
+function hdCv(cv,sw,sh){if(cv._hd)return;cv._hd=1;const css=parseFloat(cv.style.width)||cv.getBoundingClientRect().width||cv.width;const dpr=Math.min(3,window.devicePixelRatio||1);const k=Math.max(1,Math.round(css*Math.max(2,dpr)/sw));const r=cv.height/cv.width;cv.width=sw*k;cv.height=Math.round(sw*k*r)}
+function putSprite(cv,L,view,weapon,flip,pose,f,emo,wd){if(!L)return;hdCv(cv,SPR_W*Q,SPR_H*Q);const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;
   const s=spriteFor(L,view||'f',weapon,pose||'idle',f|0,emo||'neutral',wd|0);const sc=Math.min(cv.width/s.width,cv.height/s.height);const w=s.width*sc,h=s.height*sc;
   if(flip){g.translate(cv.width,0);g.scale(-1,1)}g.drawImage(s,(cv.width-w)/2,cv.height-h,w,h)}
-function putPortrait(cv,L,emo){if(!L)return;const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;
-  const s=spriteFor(L,'f',null,'idle',0,emo||'neutral');const dy=[1,0,-1][L.ht==null?1:L.ht]*2;g.drawImage(s,11,3+dy,30,30,0,0,cv.width,cv.height)}
+function putPortrait(cv,L,emo){if(!L)return;hdCv(cv,15*Q,15*Q);const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;
+  const s=spriteFor(L,'f',null,'idle',0,emo||'neutral');const dy=[1,0,-1][L.ht==null?1:L.ht]*2;const k=Q/2;g.drawImage(s,11*k,(3+dy)*k,30*k,30*k,0,0,cv.width,cv.height)}
 function seqFrame(pose,ms){const sq=SEQ[pose]||SEQ.idle;const tot=sq.reduce((a,s)=>a+s[1],0);let t=ms%tot;for(const s of sq){if(t<s[1])return s[0]==='i'?['idle',0]:[pose,s[0]];t-=s[1]}return[pose,0]}
 
 function randomLook(f='pirates',role='crew'){
@@ -2682,7 +2698,7 @@ function shipMesh(Lt,Wt,type,flagC,furl,deckOnly){const sp=SHIPSPEC[type]||SHIPS
   return grp}
 function billboard(drawFn,w,h,cx,cy,sprite,scale=1){const c=cvs2(w,h,drawFn);const t=texFrom(c);t.minFilter=THREE.LinearFilter;if(sprite){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:t,transparent:true,alphaTest:.35}));sp.scale.set(w/16,h/16,1);sp.center.set(cx/w,1-cy/h);return sp}
   const gw=w/16*scale,gh=h/16*scale*1.1,geo=new THREE.PlaneGeometry(gw,gh);geo.translate(gw/2-cx/16*scale,gh/2-(h-cy)/16*scale*1.1,0);return new THREE.Mesh(geo,new THREE.MeshLambertMaterial({map:t,transparent:true,alphaTest:.35,side:THREE.DoubleSide}))}
-function charSprite(){const cv=document.createElement('canvas');cv.width=52;cv.height=72;const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;
+function charSprite(){const cv=document.createElement('canvas');cv.width=SPR_W*Q;cv.height=SPR_H*Q;cv._hd=1;const t=new THREE.CanvasTexture(cv);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearFilter;
   const k=.58,gw=SPR_W/16*k,gh=SPR_H/16*k*1.08,geo=new THREE.PlaneGeometry(gw,gh);geo.translate(0,gh/2-gh*(2.4/36),0);const sp=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({map:t,transparent:true,alphaTest:.3,side:THREE.DoubleSide,color:0xfff0de}));sp.renderOrder=1;
   const sh=new THREE.Mesh(new THREE.CircleGeometry(.24,12),new THREE.MeshBasicMaterial({color:0x2a1408,transparent:true,opacity:.32,depthWrite:false}));sh.rotation.x=-Math.PI/2;return{sp,cv,t,sh,key:''}}
 
@@ -2784,7 +2800,7 @@ function render3D(now){const s=S.scene,me=S.me;if(!s)return;if(!s.three)s.three=
   for(const b of X.fade){const inFront=b.z1>me.y-.3&&b.z0<me.y+5.5&&me.x>b.x0-1.2&&me.x<b.x1+1.2&&b.z0>me.y-b.h;const o=inFront?.28:1;for(const m of b.mats)m.opacity=lerp(m.opacity,o,.2)}
   const seen=new Set(),now2=now;const put=(key,c,L,isMe)=>{seen.add(key);const ch=charFor(X,key);let pose='idle',f=0;if(c.pose==='down')pose='down';else if(c.moving){pose='walk';f=Math.floor(c.dist*2.6)%4}else{c.ph=c.ph??Math.random()*3000;f=Math.floor((now2+c.ph)/620)%2}
     let emo=c.emo||'neutral';if(isMe)emo=G.player.hp<G.player.maxhp*.35?'hurt':'neutral';if(pose==='idle'&&emo==='neutral'&&((now2+(c.ph||0))%3600)<130)emo='blink';
-    const view=pose==='down'?'f':(c.view||'f'),flip=!!c.flip&&view!=='b';const k=JSON.stringify(L).length+view+pose+f+emo+flip+(c.animal||'');if(ch.key!==k||ch.L!==L){ch.key=k;ch.L=L;if(c.animal){const g=ch.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,52,72);g.setTransform(2,0,0,2,26,66);const sv={x:0,y:0,flip:c.flip,moving:c.moving,dist:c.dist,animal:c.animal};drawAnimal(sv,now2,g)}else putSprite(ch.cv,L,view,null,flip,pose,f,emo);ch.t.needsUpdate=true}
+    const view=pose==='down'?'f':(c.view||'f'),flip=!!c.flip&&view!=='b';const k=JSON.stringify(L).length+view+pose+f+emo+flip+(c.animal||'');if(ch.key!==k||ch.L!==L){ch.key=k;ch.L=L;if(c.animal){const g=ch.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ch.cv.width,ch.cv.height);g.setTransform(Q,0,0,Q,13*Q,33*Q);const sv={x:0,y:0,flip:c.flip,moving:c.moving,dist:c.dist,animal:c.animal};drawAnimal(sv,now2,g)}else putSprite(ch.cv,L,view,null,flip,pose,f,emo);ch.t.needsUpdate=true}
     ch.sp.position.set(c.x,pose==='down'?.05:0,c.y);ch.sh.position.set(c.x,.02,c.y);ch.sh.visible=pose!=='down'};
   put('me',me,G.player.look,true);for(const n of s.npcs)put(n.id,n,n.look,false);
   for(const[k,c]of X.chars)if(!seen.has(k)){c.sp.visible=false;c.sh.visible=false}else{c.sp.visible=true}

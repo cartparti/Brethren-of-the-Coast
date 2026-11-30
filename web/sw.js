@@ -1,5 +1,5 @@
 // Offline cache: the whole game is a handful of files, so cache them all on install.
-const CACHE='brethren-v12';
+const CACHE='brethren-v13';
 const FILES=['./','index.html','manifest.webmanifest','fonts/fonts.css',
   'fonts/IMFellEnglishSC-400.woff2','fonts/PirataOne-400.woff2','fonts/Rajdhani-500.woff2','fonts/Rajdhani-600.woff2','fonts/Rajdhani-700.woff2','fonts/ShareTechMono-400.woff2','fonts/UnifrakturMaguntia-400.woff2',
   'vendor/three.min.js','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png'];
