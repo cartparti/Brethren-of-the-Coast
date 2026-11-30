@@ -1259,28 +1259,28 @@ function rhud(){const a=R.units.filter(u=>u.side==='A').length,dd=R.units.filter
   <div class="sbox" style="width:auto"><div class="lbl">Orders</div><div class="mono">${{advance:'Charge',hold:'Hold & fire',withdraw:'Fall back'}[R.cmd]}</div>${R.rep?`<div class="lbl" style="max-width:220px;white-space:normal">${esc(R.rep)}</div>`:''}</div>
   <div class="sbox"><div class="lbl">${flag(PS(R.id).faction)} Garrison</div><div class="nm">${esc(p.name)}</div><div class="stat"><span>Men</span><span class="mono">${Math.round(dd*R.ratioD)}</span></div>${bar(dd,R.nD,'var(--blood)')}<div class="stat"><span>Fort guns</span><span class="mono">${R.fort}</span></div></div>`;
   document.querySelectorAll('[data-a="rcmd"]').forEach(b=>b.classList.toggle('on',b.dataset.c===R.cmd))}
-function updateRaid(dt){if(R.over)return;R.t+=dt;const U=R.units;const A=U.filter(u=>u.side==='A'),D=U.filter(u=>u.side==='D');
-  for(const u of U){if(u.hp<=0)continue;u.cd-=dt;u.rt-=dt;const foes=u.side==='A'?D:A;
+function updateRaid(dt){if(R.over)return;R.t+=dt;if(R.field)fieldPlayer(dt);const U=R.units;const A=U.filter(u=>u.side==='A'),D=U.filter(u=>u.side==='D');
+  for(const u of U){if(u.hp<=0||u.me)continue;u.mv=false;u.cd-=dt;u.rt-=dt;const foes=u.side==='A'?D:A;
     if(u.rt<=0||!u.tg||u.tg.hp<=0){let best=null,bd=1e9;for(const f of foes){if(f.hp<=0)continue;const d=(f.x-u.x)**2+(f.y-u.y)**2;if(d<bd){bd=d;best=f}}u.tg=best;u.rt=.4}
     const t=u.tg;if(!t)continue;const dx=t.x-u.x,dy=t.y-u.y,d=Math.hypot(dx,dy)||1;
     const behindWall=x=>x>R.wallX-6;
-    const melee=()=>{if(u.cd<=0){u.cd=rand(.8,1.3);if(Math.random()<.5){let dmg=rand(3,6);if(u.side==='A')dmg*=1+shipStats().armory;if(t.side==='D'&&behindWall(t.x))dmg*=.65;t.hp-=dmg;raidBlood(t.x,t.y,4)}}};
-    const shoot=(range,ch)=>{if(u.cd<=0&&d<range){u.cd=rand(2.4,3.4);R.shots.push({x:u.x,y:u.y,tx:t.x,ty:t.y,t:0});if(Math.random()<.22)sfx('shot',.28,(u.x/R.AW)*2-1,true);raidPuff(u.x,u.y);if(Math.random()<ch){let dmg=6;if(t.side==='D'&&behindWall(t.x))dmg*=.6;t.hp-=dmg;raidBlood(t.x,t.y,3)}}};
+    const melee=()=>{if(u.cd<=0){u.cd=rand(.8,1.3);u.mt=R.t;u.fl=dx<0;if(Math.random()<.5){let dmg=rand(3,6);if(u.side==='A'&&!R.field)dmg*=1+shipStats().armory;if(t.side==='D'&&behindWall(t.x))dmg*=.65;t.hp-=dmg;raidBlood(t.x,t.y,4)}}};
+    const shoot=(range,ch)=>{if(u.cd<=0&&d<range){u.cd=rand(2.4,3.4);u.stt=R.t;u.fl=dx<0;R.shots.push({x:u.x,y:u.y,tx:t.x,ty:t.y,t:0});if(Math.random()<.22)sfx('shot',.28,(u.x/R.AW)*2-1,true);raidPuff(u.x,u.y);if(Math.random()<ch){let dmg=6;if(t.side==='D'&&behindWall(t.x))dmg*=.6;t.hp-=dmg;raidBlood(t.x,t.y,3)}}};
     if(u.side==='A'){
       if(R.cmd==='withdraw'){u.x-=34*dt;u.y+=rand(-8,8)*dt;if(u.x<15){u.hp=0;u.escaped=true;R.escaped++}continue}
-      if(d<8)melee();else if(R.cmd==='advance'){u.x+=dx/d*30*dt;u.y+=dy/d*30*dt;if(d<60)shoot(60,.25)}else shoot(110,.2)}
-    else{if(d<8)melee();else if(d<70){u.x+=dx/d*22*dt;u.y+=dy/d*22*dt}else shoot(140,.18)}
+      if(d<8)melee();else if(R.cmd==='advance'){u.x+=dx/d*30*dt;u.y+=dy/d*30*dt;u.mv=true;u.fl=dx<0;if(d<60)shoot(60,.25)}else shoot(110,.2)}
+    else{if(d<8)melee();else if(d<70){u.x+=dx/d*22*dt;u.y+=dy/d*22*dt;u.mv=true;u.fl=dx<0}else shoot(140,.18)}
   }
   // separation
   for(let i=0;i<U.length;i++){const a=U[i];if(a.hp<=0)continue;for(let j=i+1;j<U.length;j++){const b=U[j];if(b.hp<=0||a.side!==b.side)continue;const dx=b.x-a.x,dy=b.y-a.y,d2=dx*dx+dy*dy;if(d2<25&&d2>0){const d=Math.sqrt(d2),p=(5-d)/2;a.x-=dx/d*p;a.y-=dy/d*p;b.x+=dx/d*p;b.y+=dy/d*p}}}
   // fort guns
   if(R.fort>0&&R.cmd!=='withdraw'){R.fortCd-=dt;if(R.fortCd<=0){R.fortCd=rand(3.2,5)/Math.max(.5,R.fort/8);const live=A.filter(u=>u.hp>0);if(live.length){const t=pick(live);sfx('boom',.6,.6,true);R.fx.push({type:'boom',x:t.x,y:t.y,t:0,life:.7});raidBoom(t.x,t.y);R.shots.push({x:R.AW-60,y:60,tx:t.x,ty:t.y,t:0,big:true});for(const u of live)if(Math.hypot(u.x-t.x,u.y-t.y)<16&&Math.random()<.55)u.hp=0}}}
-  raidFireTick(dt);for(const s of R.shots)s.t+=dt;R.shots=R.shots.filter(s=>s.t<.25);for(const f of R.fx)f.t+=dt;R.fx=R.fx.filter(f=>f.t<f.life);
-  for(const u of U)if(u.hp<=0&&!u.escaped&&!u.dead){u.dead=true;raidBlood(u.x,u.y,10,true);R.fx.push({type:'body',x:u.x,y:u.y,t:0,life:9999,side:u.side})}
+  if(R.field)fieldAfter(dt);raidFireTick(dt);for(const s of R.shots)s.t+=dt;R.shots=R.shots.filter(s=>s.t<.25);for(const f of R.fx)f.t+=dt;R.fx=R.fx.filter(f=>f.t<f.life);
+  for(const u of U)if(u.hp<=0&&!u.escaped&&!u.dead){u.dead=true;if(R.field&&u.lastMe&&!u.me)R.kills++;raidBlood(u.x,u.y,10,true);R.fx.push({type:'body',x:u.x,y:u.y,t:0,life:9999,side:u.side})}
   R.units=U.filter(u=>u.hp>0);
   if(Math.floor(R.t*4)!==Math.floor((R.t-dt)*4))rhud();
   const a=R.units.filter(u=>u.side==='A').length,dd=R.units.filter(u=>u.side==='D').length;
-  if(dd===0)raidEnd(true);else if(a===0)raidEnd(false);
+  if(R.field){if(dd===0||a===0)fieldEnd(R.meSide==='A'?dd===0:a===0)}else if(dd===0)raidEnd(true);else if(a===0)raidEnd(false);
 }
 function raidEnd(win){R.over=true;const st=PS(R.id),p=PORTMAP[R.id];
   const alive=R.units.filter(u=>u.side==='A').length+R.escaped;const survivors=Math.round(alive*R.ratioA);const lost=Math.max(0,R.eff-survivors);G.ship.crew=Math.max(1,G.ship.crew-lost);G.ship.sick=Math.min(G.ship.sick,G.ship.crew);
@@ -1398,7 +1398,8 @@ function drawBattleShip(sh){
   // fire if damaged
   if(sh.hull<sh.maxHull*.35&&sh.sink===0&&Math.random()<.3)B.fx.push({type:'smoke',x:sh.x+rand(-sh.len*.3,sh.len*.3),y:sh.y+rand(-4,4),vx:Math.cos(G.wind)*15,vy:Math.sin(G.wind)*15,t:0,life:1.5,r:4})
 }
-function renderRaid(){const z=Math.min(W/(R.AW+20),(H-150)/(R.AH+20));const ox=(W-R.AW*z)/2,oy=Math.max(90,(H-R.AH*z)/2);
+function renderRaid(){let z=Math.min(W/(R.AW+20),(H-150)/(R.AH+20)),ox=(W-R.AW*z)/2,oy=Math.max(90,(H-R.AH*z)/2);
+  if(R.field){z=Math.max(z,Math.min(W,H)/200);const c=R.me&&R.me.hp>0?R.me:(R.focus||{x:R.AW/2,y:R.AH/2});R.focus={x:c.x,y:c.y};ox=W/2-c.x*z;oy=H/2-c.y*z;ox=Math.min(0,Math.max(W-R.AW*z,ox));oy=Math.min(0,Math.max(H-R.AH*z,oy));if(R.shake>.2){ox+=rand(-1,1)*R.shake;oy+=rand(-1,1)*R.shake}R.view={z,ox,oy}}
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#167fb6';ctx.fillRect(0,0,W,H);ctx.setTransform(dpr*z,0,0,dpr*z,dpr*ox,dpr*oy);
   if(!R.bg)R.bg=raidBg();ctx.drawImage(R.bg,0,0,R.AW,R.AH);{ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1.5;ctx.beginPath();for(let i=0;i<14;i++){const y=(i*47+R.t*12)%R.AH,x=38+Math.sin(R.t*2+i)*2;ctx.moveTo(x,y);ctx.lineTo(x+3,y+14)}ctx.stroke();drawShip(ctx,6,R.AH*.5,Math.PI/2,1.5,'#f1d48b',{hullCol:'#4a2e16'})}
   {const pr=mulberry32(11);ctx.save();for(let i=0;i<34;i++){const x=120+pr()*480,y=10+pr()*(R.AH-20);ctx.translate(x,y);ctx.scale(2.2,2.2);drawPalm(ctx,0,0,pr);ctx.setTransform(1,0,0,1,0,0);ctx.setTransform(dpr*z,0,0,dpr*z,dpr*ox,dpr*oy)}ctx.restore()}
@@ -1407,11 +1408,11 @@ function renderRaid(){const z=Math.min(W/(R.AW+20),(H-150)/(R.AH+20));const ox=(
   ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(R.wallX-1,0,9,R.AH*.42);ctx.fillRect(R.wallX-1,R.AH*.58,9,R.AH*.42);for(const[y0,y1]of[[0,R.AH*.42],[R.AH*.58,R.AH]]){ctx.fillStyle='#9a9284';ctx.fillRect(R.wallX-5,y0,10,y1-y0);ctx.fillStyle='#b4ac9c';for(let y=y0;y<y1;y+=8)ctx.fillRect(R.wallX-6,y,3,4);ctx.fillStyle='#6e675a';ctx.fillRect(R.wallX+3,y0,2,y1-y0)}ctx.fillStyle='#6a4a2a';ctx.fillRect(R.wallX-4,R.AH*.42,3,R.AH*.16);ctx.fillRect(R.wallX+1,R.AH*.42,3,R.AH*.16);
   {const fx=R.AW-110,fy=20;ctx.fillStyle='rgba(0,0,0,.3)';ctx.fillRect(fx+6,fy+8,90,80);ctx.fillStyle='#8e8678';ctx.fillRect(fx,fy,90,80);for(const[a,b]of[[0,0],[90,0],[0,80],[90,80]]){ctx.save();ctx.translate(fx+a,fy+b);ctx.rotate(Math.PI/4);ctx.fillStyle='#a49c8c';ctx.fillRect(-11,-11,22,22);ctx.restore()}ctx.fillStyle='#6e6658';ctx.fillRect(fx+10,fy+10,70,60);ctx.fillStyle='#b4ac9c';for(let x=fx;x<fx+90;x+=9){ctx.fillRect(x,fy-2,4,4);ctx.fillRect(x,fy+78,4,4)}ctx.fillStyle='#2a2a2a';for(let i=0;i<4;i++)ctx.fillRect(fx-4,fy+12+i*17,6,3);ctx.fillStyle='#3a3026';ctx.fillRect(fx+44,fy-18,2,30);drawFlag(ctx,fx+46,fy-18,1.3,PS(R.id).faction,R.t)}
   for(const f of R.fx)if(f.type==='body'){ctx.fillStyle=f.side==='A'?'rgba(120,40,30,.6)':'rgba(40,40,60,.6)';ctx.fillRect(f.x-1.5,f.y-1,3,2)}
-  {const fc=PS(R.id).faction==='pirates'?'#3a3a3a':FACTIONS[PS(R.id).faction].color;for(const u of [...R.units].sort((a,b)=>a.y-b.y))drawRaidUnit(u,fc)}
+  {const fc=PS(R.id).faction==='pirates'?'#3a3a3a':FACTIONS[PS(R.id).faction].color;for(const u of [...R.units].sort((a,b)=>a.y-b.y))R.field?drawFieldUnit(u):drawRaidUnit(u,fc)}
   for(const s of R.shots){ctx.strokeStyle=s.big?'rgba(40,30,20,.8)':'rgba(255,240,200,.7)';ctx.lineWidth=s.big?2:1;ctx.beginPath();ctx.moveTo(s.x,s.y);ctx.lineTo(lerp(s.x,s.tx,s.t*4),lerp(s.y,s.ty,s.t*4));ctx.stroke()}
   for(const f of R.fx)if(f.type==='boom'){const k=f.t/f.life;ctx.fillStyle=`rgba(255,180,80,${1-k})`;ctx.beginPath();ctx.arc(f.x,f.y,6+k*14,0,Math.PI*2);ctx.fill()}
   raidDrawOver();
-  ctx.setTransform(dpr,0,0,dpr,0,0);envOverlay(ctx,R.env,W,H,R.t,{dt:1/60,lights:R.buildings.filter(b=>b.fire).map(b=>[ox+(b.x+b.w/2)*z,oy+(b.y+b.h/2)*z,70*z]).concat([[ox+(R.AW-65)*z,oy+60*z,90*z]])});
+  ctx.setTransform(dpr,0,0,dpr,0,0);if(R.field&&R.hurt>0){const gr=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.3,W/2,H/2,Math.max(W,H)*.7);gr.addColorStop(0,'rgba(150,0,0,0)');gr.addColorStop(1,`rgba(150,0,0,${R.hurt*.9})`);ctx.fillStyle=gr;ctx.fillRect(0,0,W,H)}envOverlay(ctx,R.env,W,H,R.t,{dt:1/60,lights:R.buildings.filter(b=>b.fire).map(b=>[ox+(b.x+b.w/2)*z,oy+(b.y+b.h/2)*z,70*z]).concat([[ox+(R.AW-65)*z,oy+60*z,90*z]])});
 }
 
 // ================= character art: 24x32 game pixels, half-pixel detail, posed and expressive =================
@@ -2015,8 +2016,8 @@ function renderCreate(keep){if(!CR.look)CR.look=randomLook('pirates','captain');
   <div><div class="lbl" style="margin-bottom:6px">Faith</div>${chips('faith',FAITHS)}</div>
   <div><div class="lbl" style="margin-bottom:6px">Age</div><div class="row" style="align-items:center"><button class="btn sm" data-a="crAge" data-d="-1">&minus;</button><b class="mono" style="font-size:20px;min-width:34px;text-align:center">${CR.age||22}</b><button class="btn sm" data-a="crAge" data-d="1">+</button><span class="muted" style="font-size:13px">${(CR.age||22)>=35?'Older hands lead better (+1 Leadership) but have less wind in them.':'Young and quick to heal. You will grey, weather and scar as the years and battles pass.'}</span></div></div>
   <div><div class="lbl" style="margin-bottom:6px">Before the sea took you</div><div class="cards">${BACKGROUNDS.map(b=>`<button class="card ${CR.bg===b.id?'sel':''}" data-a="crSet" data-k="bg" data-v="${b.id}" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><b>${b.n}</b><p>${b.d}</p></button>`).join('')}</div></div>
-  <div><div class="lbl" style="margin-bottom:6px">Your calling</div><div class="cards">${Object.entries(CAREERS).map(([k,v])=>`<button class="card ${(CR.path||'free')===k?'sel':''}" data-a="crSet" data-k="path" data-v="${k}" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><b>${v.n}</b><p style="font-size:13px">${v.d}</p></button>`).join('')}</div>${['navy','privateer','merchant','hunter'].includes(CR.path)?`<div class="row" style="margin-top:6px;align-items:center"><span class="muted" style="font-size:13px">In the service of</span>${['england','spain','france','dutch'].map(f=>`<button class="btn sm ${(CR.pathF||'england')===f?'pri':''}" data-a="crSet" data-k="pathF" data-v="${f}">${flag(f)} ${FACTIONS[f].name}</button>`).join('')}</div>`:''}</div>
-  <div class="cards"><div class="card"><h3>How the powers see you</h3>${POWERS.map(f=>`<div class="stat"><span>${flag(f)} ${FACTIONS[f].name}</span><span><b class="${S0.rep[f]>0?'good':S0.rep[f]<0?'bad':''}">${repWord(S0.rep[f])}</b> <span class="mono muted">${S0.rep[f]>0?'+':''}${S0.rep[f]}</span></span></div>`).join('')}<p style="font-size:13px">${(CR.path||'free')==='free'?'You start independent. Governors and the Brethren council offer commissions to anyone; earn a power\'s trust and you can swear yourself to it, rise through its ranks, or change sides later.':`You begin as a ${CAREERS[CR.path].n.toLowerCase()}${['navy','privateer','merchant','hunter'].includes(CR.path)?` in the service of ${FACTIONS[CR.pathF||'england'].name}`:''}. Your standings shift to match, and you can change course later.`}</p></div>
+  <div><div class="lbl" style="margin-bottom:6px">Your calling</div><div class="cards">${Object.entries(CAREERS).map(([k,v])=>`<button class="card ${(CR.path||'free')===k?'sel':''}" data-a="crSet" data-k="path" data-v="${k}" style="text-align:left;cursor:pointer;color:inherit;font:inherit"><b>${v.n}</b><p style="font-size:13px">${v.d}</p></button>`).join('')}</div>${['navy','privateer','merchant','hunter','army'].includes(CR.path)?`<div class="row" style="margin-top:6px;align-items:center"><span class="muted" style="font-size:13px">In the service of</span>${['england','spain','france','dutch'].map(f=>`<button class="btn sm ${(CR.pathF||'england')===f?'pri':''}" data-a="crSet" data-k="pathF" data-v="${f}">${flag(f)} ${FACTIONS[f].name}</button>`).join('')}</div>`:''}</div>
+  <div class="cards"><div class="card"><h3>How the powers see you</h3>${POWERS.map(f=>`<div class="stat"><span>${flag(f)} ${FACTIONS[f].name}</span><span><b class="${S0.rep[f]>0?'good':S0.rep[f]<0?'bad':''}">${repWord(S0.rep[f])}</b> <span class="mono muted">${S0.rep[f]>0?'+':''}${S0.rep[f]}</span></span></div>`).join('')}<p style="font-size:13px">${(CR.path||'free')==='free'?'You start independent. Governors and the Brethren council offer commissions to anyone; earn a power\'s trust and you can swear yourself to it, rise through its ranks, or change sides later.':`You begin as a ${CAREERS[CR.path].n.toLowerCase()}${['navy','privateer','merchant','hunter','army'].includes(CR.path)?` in the service of ${FACTIONS[CR.pathF||'england'].name}`:''}. Your standings shift to match, and you can change course later.`}</p></div>
    <div class="card"><h3>Your skills</h3>${Object.entries(statN).map(([k,n])=>`<div class="stat"><span>${n}</span><b class="mono">${S0.st[k]}</b></div>`).join('')}<div class="stat"><span>Starting gold</span><b class="mono">${fmt(S0.gold)}</b></div></div></div>
   <div class="row"><button class="btn pri" data-a="crStep" data-s="2" style="font-size:19px;padding:10px 20px">Next: your likeness</button><button class="btn" data-a="crBack">Back</button></div></div>`,keep)}
 ACT.crSet=d=>{keepNames();CR[d.k]=d.v;renderCreate(true)};
@@ -3566,24 +3567,116 @@ ACT.collectHunt=()=>{const n=G.huntOwed||0;if(!n)return;G.gold+=n;G.huntOwed=0;l
 ACT.quitCareer=()=>{const c=careerOf();if(c==='hunter'&&G.huntOwed&&PS(S.port).faction===G.careerF){G.gold+=G.huntOwed;G.huntOwed=0}endCareer();log(c==='merchant'?'You leave the company\'s service.':'You hand back your licence.');renderPort()};
 
 ACT.careers=()=>{const c=careerOf();openModal(`<div class="mh"><div><div class="lbl">Any road you like</div><h2>Careers</h2></div><button class="btn" data-a="close">Close</button></div><div class="mb"><p class="prose">You are a <b>${esc(CAREERS[c].n.toLowerCase())}</b>${c!=='free'?`: ${esc(allegianceLine())}`:''}. You can change course whenever you like, though old masters remember.</p>
-  <div class="cards">${Object.entries(CAREERS).map(([k,v])=>`<div class="card ${k===c?'sel':''}"><h3>${v.n}</h3><p>${v.d}</p><p class="muted" style="font-size:12px">${{free:'Resign any commission or charter.',pirate:'Sign the articles with the Brethren council in Tortuga, Nassau or any pirate haven.',privateer:'Earn a nation\'s trust with a commission, then swear allegiance at its governor\'s office.',navy:'Visit any governor where your standing is 10 or better and no price is on your head.',merchant:'Sign a company charter at any governor\'s office where they will trade with you.',hunter:'Take a licence at any governor\'s office where your standing is 5 or better.'}[k]}</p></div>`).join('')}</div></div>`)};
+  <div class="cards">${Object.entries(CAREERS).map(([k,v])=>`<div class="card ${k===c?'sel':''}"><h3>${v.n}</h3><p>${v.d}</p><p class="muted" style="font-size:12px">${{free:'Resign any commission or charter.',pirate:'Sign the articles with the Brethren council in Tortuga, Nassau or any pirate haven.',privateer:'Earn a nation\'s trust with a commission, then swear allegiance at its governor\'s office.',navy:'Visit any governor where your standing is 10 or better and no price is on your head.',merchant:'Sign a company charter at any governor\'s office where they will trade with you.',hunter:'Take a licence at any governor\'s office where your standing is 5 or better.',army:'Enlist at any governor\'s office of a nation that will have you, or choose it at the start.'}[k]}</p></div>`).join('')}</div></div>`)};
 // a different start for every calling
-function pathPort(o){const f=o.pathF;if(o.path==='pirate')return PORTDEF.some(p=>p[0]==='tortuga')?'tortuga':null;if(['navy','privateer','merchant','hunter'].includes(o.path)){const b=(BIRTH_BY[o.birth]||{}).port;const bp=PORTDEF.find(p=>p[0]===b);if(bp&&bp[2]===f)return b;return CAPITAL[f]}return null}
+function pathPort(o){const f=o.pathF;if(o.path==='pirate')return PORTDEF.some(p=>p[0]==='tortuga')?'tortuga':null;if(['navy','privateer','merchant','hunter','army'].includes(o.path)){const b=(BIRTH_BY[o.birth]||{}).port;const bp=PORTDEF.find(p=>p[0]===b);if(bp&&bp[2]===f)return b;return CAPITAL[f]}return null}
 function applyPath(o){const p=o.path,f=o.pathF;if(!p||p==='free')return;
   if(p==='pirate'){G.allegiance='pirates';G.merit.pirates=10;G.rank=0;G.rep.pirates=Math.max(G.rep.pirates,25);for(const n of NATIONS)G.rep[n]-=8;syncMarque();log('You have signed the Brethren\'s articles. Every merchantman is prey now.','good')}
   if(p==='privateer'){G.allegiance=f;G.merit[f]=10;G.rank=0;G.rep[f]=Math.max(G.rep[f],15);G.payAt=G.t+30;syncMarque();log(`You carry a ${FACTIONS[f].adj} letter of marque. Their enemies' ships are lawful prizes.`,'good')}
   if(p==='navy'){G.rep[f]=Math.max(G.rep[f],20);G.merit[f]=0;joinNavy(f,true);G.gold=Math.min(G.gold,60)}
   if(p==='merchant'){G.career='merchant';G.careerF=f;G.cRank=0;G.cMerit=0;G.cPayAt=G.t+30;G.rep[f]=Math.max(G.rep[f],5);G.ship.type='sloop';G.ship.hull=SHIPS.sloop.hull;G.ship.modules=Array(SHIPS.sloop.slots).fill(null);G.gold+=150;G.cargo.cloth+=10;const L=G.player.look;L.ct=LK.coat.indexOf('Frock coat');L.ctC=nearCloth('#3e4c2c');L.hat=LK.hat.indexOf('Tricorn');L.hatC=nearCloth('#2a2826');log(`You trade under the charter of ${COMPANY[f]}, with a sloop and a little capital.`,'good')}
+  if(p==='army'){G.rep[f]=Math.max(G.rep[f],5);joinArmy(f)}
   if(p==='hunter'){G.career='hunter';G.careerF=f;G.cRank=0;G.cMerit=0;G.huntOwed=0;G.rep[f]=Math.max(G.rep[f],10);G.rep.pirates=Math.min(G.rep.pirates,-15);G.player.gear.gun='pistol';log(`${FACTIONS[f].name} has licensed you to hunt pirates. Every captain's head has a price.`,'good')}
   SPR_CACHE.clear()}
 
 const merchB=()=>G&&careerOf()==='merchant'?.02+(G.cRank||0)*.02:0;
+// ================= the army: enlist, march, and fight on foot =================
+const ARMY_RANKS={england:['Private','Sergeant','Lieutenant','Captain','Colonel'],spain:['Soldado','Sargento','Teniente','Capitán','Coronel'],france:['Soldat','Sergent','Lieutenant','Capitaine','Colonel'],dutch:['Soldaat','Sergeant','Luitenant','Kapitein','Kolonel']};
+const ARMY_COAT={england:'#8a2a1c',spain:'#e8dfc8',france:'#1f2e4c',dutch:'#b8682a'};
+const REGIMENT={england:'the Jamaica Regiment of Foot',spain:'the Tercio de Cuba',france:'the Régiment de la Martinique',dutch:'the Curaçao Garrison'};
+CAREERS.army={n:'Soldier',d:'Enlist in a nation\'s regiment. March to war and fight on foot in great land battles, storming enemy towns or holding your own, and rise from Private to Colonel.'};
+function armyUniform(f){const L=G.player.look;L.ct=LK.coat.indexOf('Long coat');L.ctC=nearCloth(ARMY_COAT[f]);L.tr=G.cRank>=2?1:0;L.hat=LK.hat.indexOf('Tricorn');L.hatC=nearCloth('#2a2826');L.sh=0;L.shC=0;L.pa=0;L.paC=nearCloth(f==='dutch'?'#1f2e4c':'#e8dfc8');L.so=2;
+  const gr=G.player.gear;if(gr.gun==='nogun'||gr.gun==='pistol')gr.gun='musket';if(gr.blade==='knife')gr.blade='sabre';SPR_CACHE.clear()}
+function joinArmy(f){const old=G.allegiance;if(old){repAdd(old,old===f?0:-15);G.allegiance=null;G.rank=0;syncMarque()}endCareer();G.career='army';G.careerF=f;G.cRank=0;G.cMerit=0;G.cPayAt=G.t+30;G.campT=0;armyUniform(f);
+  log(`You take the ${FACTIONS[f].adj} shilling and enlist in ${REGIMENT[f]} as a ${ARMY_RANKS[f][0]}. They hand you a musket and a red-faced sergeant.`,'good');newCampaign(S.port)}
+{const _ec=endCareer;endCareer=function(msg){if(careerOf()==='army'){G.career=null;G.careerF=null;G.cRank=0;G.cMerit=0;G.quests.forEach(q=>{if(q.jt==='muster'&&!q.done)q.failed=true});if(msg)log(msg,'bad');return}_ec(msg)}}
+{const _cm=addCMerit;addCMerit=function(n){if(careerOf()!=='army')return _cm(n);G.cMerit=(G.cMerit||0)+n;let r=0;CMERIT.forEach((m,i)=>{if(G.cMerit>=m)r=i});if(r>(G.cRank||0)){G.cRank=r;armyUniform(G.careerF);log(`${REGIMENT[G.careerF].replace(/^the/,'The')} promotes you to ${ARMY_RANKS[G.careerF][r]}.`,'good')}}}
+{const _al2=allegianceLine;allegianceLine=function(){if(careerOf()==='army')return `${ARMY_RANKS[G.careerF][G.cRank||0]}, ${REGIMENT[G.careerF]}`;return _al2()}}
+{const _ar2=attackRep;attackRep=function(f,kind){const army=careerOf()==='army'&&G.careerF;_ar2(f,kind);if(army&&(f===army||(f!=='pirates'&&!atWar(army,f))))endCareer(`You are drummed out of ${REGIMENT[army]} for piracy.`)}}
+{const _ct=careerTick;careerTick=function(){_ct();if(careerOf()!=='army')return;if(G.t>=(G.cPayAt||0)){const n=((G.cRank||0)+1)*110;G.gold+=n;G.cPayAt=G.t+30;log(`The regimental paymaster hands you ${fmt(n)} gold.`,'good')}if(G.t>=(G.campT||0)&&!G.quests.some(q=>q.jt==='muster'&&!q.done&&!q.failed))newCampaign()}}
+function newCampaign(atPort){const f=G.careerF;if(!f)return null;const own=PORTS.filter(p=>PS(p.id).faction===f&&PS(p.id).owner!=='player');if(!own.length)return null;const enemies=NATIONS.filter(n=>atWar(n,f));let q=null;
+  const musters=atPort&&PS(atPort)&&PS(atPort).faction===f?[PORTMAP[atPort]]:own;
+  if(enemies.length&&Math.random()<.65){const targets=PORTS.filter(p=>enemies.includes(PS(p.id).faction));let best=null,bd=1e9,mus=null;for(const m of musters)for(const t of targets){const d=Math.hypot(m.x-t.x,m.y-t.y)*rand(.8,1.2);if(d<bd){bd=d;best=t;mus=m}}if(best)q={kind:'assault',to:mus.id,target:best.id,enemy:PS(best.id).faction}}
+  if(!q){const m=pick(musters);q={kind:'defend',to:m.id,target:m.id,enemy:enemies.length&&Math.random()<.5?pick(enemies):'pirates'}}
+  const days=Math.ceil(Math.hypot(PORTMAP[q.to].x-G.x,PORTMAP[q.to].y-G.y)/45)+8;
+  Object.assign(q,{id:G.nextId++,type:'job',jt:'muster',order:true,f,reward:0,rep:3,merit:0,progress:0,deadline:G.day+days,title:q.kind==='assault'?`Regiment: muster at ${PORTMAP[q.to].name} for the assault on ${PORTMAP[q.target].name}`:`Regiment: hold ${PORTMAP[q.to].name} against ${q.enemy==='pirates'?'a pirate landing':FACTIONS[q.enemy].adj+' invaders'}`,desc:'Report by the deadline and march with the regiment.'});
+  G.quests.push(q);G.campT=G.t+5;log(`${REGIMENT[f].replace(/^the/,'The')} is called to arms. ${q.title.replace('Regiment: ','')}, by day ${q.deadline}.`,'good');return q}
+{const _qp=questPort;questPort=function(id){_qp(id);if(careerOf()!=='army')return;const q=G.quests.find(q=>q.jt==='muster'&&!q.done&&!q.failed&&q.to===id);if(q)setTimeout(()=>musterModal(q),450)}}
+function musterModal(q){if(S.screen!=='map'&&S.screen!=='walk')return;S.fq=q;const t=PORTMAP[q.target],f=q.f;
+  openModal(`<div class="mh"><div class="row" style="gap:12px;flex-wrap:nowrap"><canvas class="porbig" data-look="player" data-por="1" data-emo="angry" width="56" height="56"></canvas><div><div class="lbl">${flag(f)} ${esc(REGIMENT[f])}</div><h2>${q.kind==='assault'?`The assault on ${esc(t.name)}`:`The defence of ${esc(t.name)}`}</h2></div></div></div><div class="mb">
+    <p class="prose">${q.kind==='assault'?`Drums beat on the quay. The regiment files into the boats for ${esc(t.name)}, held by ${FACTIONS[q.enemy].name}. Take the town and it flies the ${FACTIONS[f].adj} flag.`:`Sails off the point: ${q.enemy==='pirates'?'a pirate fleet':`a ${FACTIONS[q.enemy].adj} squadron`} is landing troops on the beach below ${esc(t.name)}. Every musket is needed on the wall.`} You fight in the line, on foot, with your own blade and musket.</p>
+    <p class="muted">Move with WASD or the arrow keys, or tap where you want to go. Space or Strike to cut at the nearest enemy, F or Fire to shoot. Every enemy you put down earns merit.</p>
+    <div class="row"><button class="btn red" data-a="march">March out</button><button class="btn" data-a="close">Not yet</button></div></div>`)}
+ACT.march=()=>{const q=S.fq||G.quests.find(q=>q.jt==='muster'&&!q.done&&!q.failed&&q.to===S.port);if(q){closeModal();startFieldBattle(q)}};
+ACT.volunteer=()=>{newCampaign(S.port);renderPort()};
+ACT.joinArmy=d=>{joinArmy(d.f);renderPort()};
+function armyCard(id,f){const c=careerOf();if(c==='army'&&G.careerF===f){const r=G.cRank||0,next=CMERIT[r+1],q=G.quests.find(q=>q.jt==='muster'&&!q.done&&!q.failed),here=q&&q.to===id;
+    return `<div class="card sel"><h3>${esc(REGIMENT[f].replace(/^the/,'The'))}</h3><p>You serve as <b>${ARMY_RANKS[f][r]}</b>. ${next?`${next-G.cMerit} more merit for ${ARMY_RANKS[f][r+1]}.`:'The highest rank.'}</p>${next?bar(G.cMerit-CMERIT[r],next-CMERIT[r],'var(--gold)'):''}<p style="font-size:13px">${q?`${esc(q.title.replace('Regiment: ',''))}, by day ${q.deadline}.`:'No campaign at present.'} Pay of ${fmt((r+1)*110)} gold every 30 days.</p><div class="row">${here?'<button class="btn sm red" data-a="march">March with the regiment</button>':q?'':'<button class="btn sm pri" data-a="volunteer">Volunteer for a campaign</button>'}<button class="btn sm" data-a="quitCareer">Buy your discharge</button></div></div>`}
+  const ok=G.rep[f]>=0&&bountyOf(f)<=0&&c!=='pirate';return `<div class="card"><h3>Enlist in ${esc(REGIMENT[f])}</h3><p>${CAREERS.army.d}</p><button class="btn sm" data-a="joinArmy" data-f="${f}" ${ok?'':'disabled'}>${c==='pirate'?'Not for a sworn pirate':ok?'Take the shilling':'They will not have you'}</button></div>`}
+{const _cc=careerCards;careerCards=function(id){const h=_cc(id),f=PS(id).faction;if(!h)return h;return h.replace(/<\/div>$/,armyCard(id,f)+'</div>')}}
+// ---- the field battle: the raid simulation, with you in the line
+const FSPR=new Map();
+function fieldLook(f,i){const L=randomLook(f==='pirates'?'pirates':f,f==='pirates'?'crew':'marine');if(f!=='pirates'&&ARMY_COAT[f]){L.ct=LK.coat.indexOf('Long coat');L.ctC=nearCloth(ARMY_COAT[f]);L.hat=LK.hat.indexOf(i%5===0?'Morion':'Tricorn');L.hatC=nearCloth('#2a2826');L.g=0;L.fh=i%3?L.fh:0}return L}
+function startFieldBattle(q){const p=PORTMAP[q.target],st=PS(q.target),f=q.f,e=q.enemy,meSide=q.kind==='assault'?'A':'D',rank=G.cRank||0;
+  const nThem=q.kind==='assault'?clamp(Math.round(25+st.garrison*.5),30,80):clamp(65+ri(0,25),50,110),nMine=q.kind==='assault'?clamp(Math.round(nThem*1.3)+rank*10,60,150):clamp(55+rank*10,45,110);const nA=meSide==='A'?nMine:nThem,nD=meSide==='D'?nMine:nThem;
+  const AW=1000,AH=600,wallX=640;FSPR.clear();
+  R={env:envAt(p.x,p.y),id:q.target,mode:'field',field:true,campaign:q,meSide,t:0,cmd:'advance',units:[],shots:[],fx:[],fort:meSide==='D'?Math.round((st.fort||4)*.6):Math.round((st.fort||4)*.3),fortCd:3,ratioA:1,ratioD:1,nA,nD,eff:nA,gar:nD,AW,AH,wallX,over:false,escaped:0,buildings:[],st:[],pp:[],kills:0,
+    looks:{A:[],D:[]},fac:{A:meSide==='A'?f:e,D:meSide==='D'?f:e}};
+  for(const sd of['A','D'])for(let i=0;i<6;i++)R.looks[sd].push(fieldLook(R.fac[sd],i));
+  const rr=mulberry32(q.target.length*97+p.size);for(let i=0;i<14+p.size*6;i++)R.buildings.push({x:wallX+40+rr()*300,y:40+rr()*(AH-80),w:18+rr()*26,h:14+rr()*20,c:['#b05a3a','#8e4a30','#c9b28a','#7a5a3a'][Math.floor(rr()*4)]});
+  for(let i=0;i<nA;i++)R.units.push({x:rand(50,220),y:rand(120,AH-120),side:'A',hp:12,cd:rand(0,2),tg:null,rt:0,li:i%6,ph:Math.random()*4});
+  for(let i=0;i<nD;i++)R.units.push({x:rand(wallX+10,wallX+150),y:rand(100,AH-100),side:'D',hp:12,cd:rand(0,2),tg:null,rt:0,li:i%6,ph:Math.random()*4});
+  R.me={me:true,side:meSide,x:meSide==='A'?140:wallX+40,y:AH/2,hp:G.player.hp,maxhp:G.player.maxhp,cd:0,rl:0,tg:null,rt:0};R.units.push(R.me);R.lastHp=R.me.hp;
+  S.screen='raid';for(const id2 of['#hud','#log','#side','#ctx','#whud','#cv3'])$(id2).hidden=true;$('#bhud').hidden=false;$('#bctl').hidden=false;
+  $('#bctl').innerHTML=`<div class="grp"><button class="btn red" data-a="fStrike">Strike <small>Space</small></button><button class="btn" data-a="fFire">Fire <small>F</small></button><button class="btn" data-a="fFlee">Flee the field</button></div>`;
+  rhud();fieldMsg(q.kind==='assault'?`The fleet has silenced most of the fort's guns. Storm ${p.name}!`:`Hold ${p.name}!`);sfx('roar',.9)}
+function fieldMsg(t){const m=$('#bmsg');m.textContent=t;m.hidden=false;clearTimeout(fieldMsg.t);fieldMsg.t=setTimeout(()=>{if(S.screen==='raid')m.hidden=true},1600)}
+function nearFoe(u,r){let b=null,bd=r*r;for(const f of R.units){if(f.side===u.side||f.hp<=0)continue;const d=(f.x-u.x)**2+(f.y-u.y)**2;if(d<bd){bd=d;b=f}}return b}
+function fieldStrike(){const me=R&&R.me;if(!me||me.hp<=0||me.cd>0||R.over)return;let t=nearFoe(me,13);if(!t){const t2=nearFoe(me,34);if(t2){const dx=t2.x-me.x,dy=t2.y-me.y,d=Math.hypot(dx,dy);const s=Math.min(d-7,22);me.x+=dx/d*s;me.y+=dy/d*s;t=nearFoe(me,13)}}
+  me.cd=.6;me.mt=R.t;sfx('slash',.6);if(!t)return;me.fl=t.x<me.x;const b=ITEMS[G.player.gear.blade]||ITEMS.knife;t.hp-=rand(b.dmg[0],b.dmg[1])+G.player.st.sword*.9+3;t.lastMe=true;raidBlood(t.x,t.y,6);sfx(Math.random()<.5?'clash':'hit',.7);R.shake=4}
+function fieldFire(){const me=R&&R.me;if(!me||me.hp<=0||R.over)return;if(G.player.gear.gun==='nogun'){fieldMsg('No firearm! Buy one at an outfitter.');return}if(me.rl>0){fieldMsg('Reloading…');return}
+  const g=ITEMS[G.player.gear.gun],mus=G.player.gear.gun==='musket',t=nearFoe(me,mus?230:150);me.rl=mus?3.6:2.8;me.stt=R.t;sfx('shot',1);raidPuff(me.x+(me.fl?-5:5),me.y-4);if(!t)return;me.fl=t.x<me.x;
+  R.shots.push({x:me.x,y:me.y-4,tx:t.x,ty:t.y,t:0});if(Math.random()<.55+G.player.st.gun*.04){t.hp-=rand(g.dmg[0],g.dmg[1])+G.player.st.gun+5;t.lastMe=true;raidBlood(t.x,t.y,5)}}
+ACT.fStrike=()=>fieldStrike();ACT.fFire=()=>fieldFire();
+ACT.fFlee=()=>{if(!R||R.over)return;R.fled=true;fieldEnd(false)};
+addEventListener('keydown',e=>{if(S.screen!=='raid'||!R||!R.field)return;const k=e.key.toLowerCase();if(k===' '){e.preventDefault();fieldStrike()}else if(k==='f')fieldFire()});
+function fieldPoint(e){if(S.screen!=='raid'||!R||!R.field||!R.view||e.target.id!=='cv')return;const v=R.view;R.mt={x:(e.clientX-v.ox)/v.z,y:(e.clientY-v.oy)/v.z};const f=nearFoe({x:R.mt.x,y:R.mt.y,side:R.meSide},8);if(f&&R.me&&Math.hypot(f.x-R.me.x,f.y-R.me.y)<36)fieldStrike()}
+addEventListener('pointerdown',e=>{fieldPoint(e);R&&R.field&&(R.drag=true)});addEventListener('pointermove',e=>{if(R&&R.field&&R.drag&&e.buttons)fieldPoint(e)});addEventListener('pointerup',()=>{if(R)R.drag=false});
+function fieldPlayer(dt){const me=R.me;if(!me||me.hp<=0)return;me.cd-=dt;me.rl-=dt;let vx=0,vy=0;if(keys.w||keys.arrowup)vy-=1;if(keys.s||keys.arrowdown)vy+=1;if(keys.a||keys.arrowleft)vx-=1;if(keys.d||keys.arrowright)vx+=1;
+  if(vx||vy)R.mt=null;else if(R.mt){const dx=R.mt.x-me.x,dy=R.mt.y-me.y,d=Math.hypot(dx,dy);if(d>3){vx=dx/d;vy=dy/d}else R.mt=null}
+  const n=Math.hypot(vx,vy);me.mv=n>0;if(n){me.x=clamp(me.x+vx/n*46*dt,42,R.AW-8);me.y=clamp(me.y+vy/n*46*dt,8,R.AH-8);if(Math.abs(vx)>.1)me.fl=vx<0}
+  if(me.cd<=0&&nearFoe(me,10))fieldStrike()}
+function fieldAfter(dt){const me=R.me;if(!me)return;if(me.hp<R.lastHp){const lost=R.lastHp-me.hp,prot=(ITEMS[G.player.gear.coat]||{}).prot||0;me.hp=R.lastHp-lost*(1-Math.min(.45,prot/30))*.8;R.hurt=.5;sfx('hit',.5)}R.lastHp=me.hp;R.hurt=Math.max(0,(R.hurt||0)-dt);R.shake=Math.max(0,(R.shake||0)-dt*20);
+  if(me.hp<=0&&!R.meDown){R.meDown=true;fieldMsg('You are cut down! The battle rages on without you…');sfx('thud',1)}}
+function drawFieldUnit(u){const id=u.me?null:u.side+(u.li||0),L=u.me?G.player.look:R.looks[u.side][u.li||0],t=R.t;let pose='idle',fr=0;
+  if(t-(u.mt??-9)<.34){pose='attack';fr=Math.min(2,Math.floor((t-u.mt)/.11))}else if(t-(u.stt??-9)<.4){pose='shoot';fr=t-u.stt<.14?1:0}else if(u.mv){pose='walk';fr=Math.floor(t*7+(u.ph||0))%4}else fr=Math.floor(t*1.4+(u.ph||0))%2;
+  const emo=u.me?(u.hp<u.maxhp*.35?'hurt':'angry'):'angry',wpn=u.me?G.player.gear.blade:(u.side==='A'?'cutlass':'sabre');let sp;if(u.me)sp=spriteFor(L,'f',wpn,pose,fr,emo,0);else{const k=id+pose+fr;sp=FSPR.get(k);if(!sp){sp=spriteFor(L,'f',wpn,pose,fr,emo,0);FSPR.set(k,sp)}}
+  const h=u.me?14:11.5,w=h*sp.width/sp.height,fl=u.fl!=null?u.fl:u.side==='D';ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(u.x,u.y+.5,w*.32,1.6,0,0,6.3);ctx.fill();
+  if(u.me){ctx.strokeStyle='#ffd45a';ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(u.x,u.y+.5,6,2.4,0,0,6.3);ctx.stroke()}
+  ctx.save();ctx.translate(u.x,u.y);if(fl)ctx.scale(-1,1);ctx.imageSmoothingEnabled=false;ctx.drawImage(sp,-w/2,-h*.94,w,h);ctx.restore()}
+function fieldHud(){const mine=R.units.filter(u=>u.side===R.meSide).length,them=R.units.filter(u=>u.side!==R.meSide).length,f=R.campaign.f,e=R.campaign.enemy,me=R.me;
+  $('#bhud').innerHTML=`<div class="sbox"><div class="lbl">${flag(f)} ${esc(REGIMENT[f])}</div><div class="nm">${ARMY_RANKS[f][G.cRank||0]} ${esc(G.player.name.split(' ')[0])}</div><div class="stat"><span>Your health</span><span class="mono">${Math.max(0,Math.ceil(me.hp))}/${me.maxhp}</span></div>${bar(Math.max(0,me.hp),me.maxhp,'var(--good)')}<div class="stat"><span>Men in the line</span><span class="mono">${mine}</span></div></div>
+    <div class="sbox" style="text-align:center"><div class="lbl">${R.campaign.kind==='assault'?'Assault on':'Defence of'} ${esc(PORTMAP[R.campaign.target].name)}</div><div class="mono">Enemies put down by you: ${R.kills}</div><div class="lbl">${G.player.gear.gun==='nogun'?'No firearm':me.rl>0?`Reloading ${me.rl.toFixed(1)}s`:'Musket loaded'}</div></div>
+    <div class="sbox"><div class="lbl">${e==='pirates'?'Pirate rabble':flag(e)+' '+FACTIONS[e].adj+' troops'}</div><div class="nm">The enemy</div><div class="stat"><span>Men</span><span class="mono">${them}</span></div>${bar(them,R.meSide==='A'?R.nD:R.nA,'var(--blood)')}</div>`}
+{const _rh=rhud;rhud=function(){if(R&&R.field)return fieldHud();_rh()}}
+function fieldEnd(win){if(R.over)return;R.over=true;const q=R.campaign,f=q.f,me=R.me,t=PORTMAP[q.target],tst=PS(q.target),r0=G.cRank||0;
+  G.player.hp=Math.max(1,Math.round(me.hp));let w='';if(R.meDown)w=woundRoll('player','downed')||'';else if(Math.random()<.12)w=woundRoll('player','crit')||'';
+  const kills=R.kills||0;let merit=kills*4+(win?30:4);if(R.fled)merit=-15;if(merit>0)addCMerit(merit);else G.cMerit=Math.max(0,(G.cMerit||0)+merit);const pay=R.fled?0:(win?60:20)+kills*12;G.gold+=pay;
+  let out='';if(R.fled){out='You throw down your musket and run. The provost marshal has your name.';repAdd(f,-6)}
+  else if(q.kind==='assault'){if(win){tst.faction=f;tst.owner=null;tst.garrison=Math.max(20,Math.round(R.units.filter(u=>u.side===R.meSide).length*1.3));delete S.towns[q.target];repAdd(f,10);out=`${t.name} falls! The ${FACTIONS[f].adj} flag rises over the fort.`;log(out,'good')}else out=`The assault on ${t.name} is thrown back into the sea.`}
+  else{if(win)out=`${t.name} holds. The invaders are driven back to their boats.`;else if(q.enemy!=='pirates'){tst.faction=q.enemy;delete S.towns[q.target];out=`${t.name} falls to ${FACTIONS[q.enemy].name}.`;log(out,'bad')}else{tst.sackedUntil=G.t+60;out=`The pirates sack ${t.name} and sail away laughing.`;log(out,'bad')}}
+  q.done=true;G.campT=G.t+(win?6:4);const prom=(G.cRank||0)>r0?`You are promoted to ${ARMY_RANKS[f][G.cRank]}!`:'';S.fq=q;
+  setTimeout(()=>{enterMap();const mp=PORTMAP[q.to];if(mp){G.x=mp.x;G.y=mp.y}openModal(`<div class="mh"><div class="row" style="gap:12px;flex-wrap:nowrap"><canvas class="porbig" data-look="player" data-por="1" data-emo="${win?'happy':'hurt'}" width="56" height="56"></canvas><div><div class="lbl">${flag(f)} ${esc(REGIMENT[f])}</div><h2>${R.fled?'Deserted':win?'Victory':'Defeat'}</h2></div></div></div><div class="mb">
+    <p class="prose">${esc(out)}</p><div class="cards"><div class="card"><div class="stat"><span>Enemies you put down</span><b class="mono">${kills}</b></div><div class="stat"><span>Merit</span><b class="mono">${merit>0?'+':''}${merit}</b></div><div class="stat"><span>Pay and prize</span><b class="mono">${fmt(pay)} gold</b></div></div></div>
+    ${prom?`<p class="prose good">${prom}</p>`:''}${w?`<p class="prose bad">${esc(w)}</p>`:''}<div class="row"><button class="btn pri" data-a="fieldDone">Back to ${esc(PORTMAP[q.to].name)}</button></div></div>`)},1600)}
+ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
+
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{
     if(S.screen==='title')renderTitle();
     else if(S.screen==='map'){if(!S.modal&&G&&!G.over)updateSailing(dt);renderMap();hudT+=dt;if(hudT>.3){hudT=0;if(!S.modal)hud()}}
     else if(S.screen==='battle'){updateBattle(dt);renderBattle(dt)}
-    else if(S.screen==='raid'){updateRaid(dt);renderRaid()}
+    else if(S.screen==='raid'){updateRaid(dt);if(R&&R.field&&R.meDown&&!R.over){updateRaid(dt);updateRaid(dt)}renderRaid()}
     else if(S.screen==='walk'){updateWalk(dt);if(S.use3d)render3D(t);else renderWalk(t);if(!S._mm||t-S._mm>250){S._mm=t;drawMinimap()}}
     else if(S.screen==='board'){animBoard(t);boardFXTick(t)}
     animLooks(t);syncAmb();musSync();{const bs=document.getElementById('bscene');if(bs&&bs.hidden!==(S.screen!=='board'))bs.hidden=S.screen!=='board'}
