@@ -297,6 +297,21 @@ canvas.porbig{border:2px solid #3f220f}
 #mp .poster{background:radial-gradient(ellipse at 50% 40%,#f4e6be,#dcc28a);border:2px solid #8a6a3a;box-shadow:inset 0 0 50px rgba(120,80,30,.55),0 6px 16px rgba(0,0,0,.35);max-width:300px;margin:4px auto 12px;padding:16px 18px;text-align:center;color:#3a2010;font-family:'IM Fell English SC',Georgia,serif;transform:rotate(-1.5deg)}#mp .poster .pw{font-size:50px;letter-spacing:5px;line-height:1}#mp .poster .pd{font-size:19px}#mp .poster .ppor{width:150px;height:150px;image-rendering:pixelated;filter:sepia(.8) contrast(1.15) brightness(.95);border:3px solid #3a2010;margin:8px auto;display:block;background:#e8d4a0}#mp .poster .pn{font-size:24px}#mp .poster .pr{font-size:42px;color:#7a1a10;line-height:1.1}#mp .poster .pc{font-size:14px}#mp .poster .pf{font-size:11px;margin-top:8px;opacity:.8}
 #mp .dicetable{background:radial-gradient(ellipse at 50% 50%,#2f6a3a,#1c4426);border:3px solid #6a4424;border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:inset 0 0 30px rgba(0,0,0,.45)}#mp .dicetable .lbl{color:#f2e6c4}.drow{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.dbid{color:#fff4d0;font-size:16px;padding:4px 10px;background:rgba(0,0,0,.25);border-radius:8px}
 .die{display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:40px;height:40px;background:linear-gradient(145deg,#fffaf0,#e8dcc0);border:2px solid #3f220f;border-radius:8px;padding:5px;box-shadow:0 3px 0 #3f220f;vertical-align:middle;box-sizing:border-box}.die i{width:7px;height:7px;border-radius:50%;background:#1a0e08;place-self:center}.die i.o{visibility:hidden}.die.hl{background:linear-gradient(145deg,#fff0a0,#f0c850);box-shadow:0 3px 0 #3f220f,0 0 12px #ffd860}.die.hid{background:linear-gradient(145deg,#7a4a24,#4a2a14);display:inline-flex;align-items:center;justify-content:center;color:#e8c890;font:700 18px Rajdhani,sans-serif}.die.roll{animation:droll .5s ease-out}@keyframes droll{0%{transform:rotate(-200deg) scale(.6);opacity:.3}100%{transform:none;opacity:1}}
+.tmenu{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(560px,100%);zoom:var(--uiz,1)}
+.tlogo h1{display:flex;flex-direction:column;align-items:center;line-height:.85;margin:4px 0 0}.tlogo h1 span{font-size:.32em;letter-spacing:.2em;margin:6px 0 2px;opacity:.9}
+.tcont{display:flex;align-items:center;gap:12px;width:100%;text-align:left;cursor:pointer;background:linear-gradient(180deg,#fff3d0,#f0d79a);border:3px solid #3f220f;border-radius:10px;padding:10px 14px;box-shadow:0 4px 0 #3f220f,0 10px 24px rgba(0,0,0,.35);color:#3f220f;font:inherit}
+.tcont:hover{transform:translateY(-1px)}.tcb{display:flex;flex-direction:column;flex:1;min-width:0}.tcb b{font:400 22px var(--f-display)}.tcb span:last-child{font-size:13px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tarrow{font-size:22px}
+.tbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}.btn.big{font-size:17px;padding:12px 14px;justify-content:center}.btn.big small{opacity:.7;font-size:12px;margin-left:6px}
+.ttip{font-size:13px;max-width:52ch;margin:4px 0 0;background:rgba(8,28,48,.62);color:#fff3d0;padding:7px 14px;border-radius:10px}.ttip .lbl{color:#ffd45a}.tver{font-size:11px;color:#e8f4ff;background:rgba(8,28,48,.5);padding:3px 10px;border-radius:8px}
+.pmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media (max-width:420px){.tbtns,.pmenu{grid-template-columns:1fr}}
+.svlist{display:flex;flex-direction:column;gap:8px}.svrow{display:flex;align-items:center;gap:12px;padding:10px;border:2px solid rgba(63,34,15,.35);border-radius:10px;background:rgba(255,255,255,.35);text-align:left}.svrow.empty{opacity:.75}
+.svx{width:56px;height:56px;display:flex;align-items:center;justify-content:center;font-size:26px;opacity:.5;flex:none}.svb{display:flex;flex-direction:column;flex:1;min-width:0;gap:2px;color:#3f220f}.svb b{font:400 20px var(--f-display);color:#3f220f}.svbtns{display:flex;flex-direction:column;gap:4px}
+.lrank{font:400 26px var(--f-display);width:28px;text-align:center}.lscore{font-size:18px;font-weight:700}
+.achs{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-top:10px}.ach{display:flex;gap:10px;padding:10px;border-radius:10px;border:2px solid rgba(63,34,15,.25);opacity:.6}.ach.got{opacity:1;background:linear-gradient(180deg,#fff4c8,#f2d684);border-color:#c9a24a}.ach p{margin:2px 0;font-size:13px}.achi{font-size:24px;color:#c9902a}
+.setrow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(63,34,15,.15)}.setrow>div:first-child{display:flex;flex-direction:column}.setrow .muted{font-size:12px}.setctl{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.setctl input[type=range]{width:min(220px,40vw);accent-color:#c9902a}
+#mp .tabs{background:none;border:0;padding:0 0 10px}#mp .tab{border:2px solid #3f220f;border-radius:8px;color:#3f220f;background:rgba(255,255,255,.4)}#mp .tab.on{background:#3f220f;color:#ffe7b8}
+#toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);z-index:60;background:#2b1a0e;color:#ffe7b8;border:2px solid #c9a24a;padding:10px 18px;border-radius:10px;font:400 18px var(--f-display);box-shadow:0 8px 24px rgba(0,0,0,.4);pointer-events:none;animation:tin .3s ease-out}#toast.gold{background:linear-gradient(180deg,#ffe48a,#d9a83a);color:#3f220f}@keyframes tin{from{transform:translate(-50%,-20px);opacity:0}}
+#mp,#hud,#bhud,#bctl,#log{zoom:var(--uiz,1)}
 #bscene{position:fixed;inset:0;width:100%;height:100%;z-index:14;pointer-events:none;background:#2a86c8}
 #board{background:transparent!important}#board .deck{background:none!important}#board .blog{text-shadow:0 1px 2px #000;color:#fff4d8}
 #bfxu,#bfxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#bfxu{z-index:0}#bfxc{z-index:16}
@@ -352,6 +367,7 @@ canvas.porbig{border:2px solid #3f220f}
     <button class="btn" data-a="walkDeck">Walk the deck</button>
   </div>
   <div class="row" style="justify-content:flex-end">
+    <button class="btn" data-a="pause">Menu</button>
     <button class="btn" data-a="zoom" data-d="-1" aria-label="Zoom out">&minus;</button>
     <button class="btn" data-a="zoom" data-d="1" aria-label="Zoom in">+</button>
     <button class="btn" data-a="center">Center</button>
@@ -366,7 +382,7 @@ canvas.porbig{border:2px solid #3f220f}
 <div id="bmsg" hidden></div>
 <canvas id="bscene" hidden></canvas><div id="board" hidden></div>
 <canvas id="bfxc" hidden></canvas>
-<div id="title" hidden></div>
+<div id="title" hidden></div><div id="toast" hidden></div>
 <div id="modal" hidden><div class="panel" id="mp"></div></div>
 
 <script src="vendor/three.min.js"></script>
@@ -835,7 +851,7 @@ ACT.dock=d=>openPort(d.p);
 ACT.zoom=d=>{cam.z=clamp(cam.z*(+d.d>0?1.25:.8),.35,3);clampCam()};
 ACT.center=()=>{cam.x=G.x;cam.y=G.y;S.follow=true;clampCam()};
 ACT.wait=()=>{if(S.wait<=0)S.wait=1};
-ACT.save=()=>{saveGame();log('Game saved.','good')};
+ACT.save=()=>{S.forceSave=true;saveGame();S.forceSave=false;log('Game saved to the autosave slot.','good')};
 function saveGame(){try{localStorage.setItem(SAVEKEY,JSON.stringify(G))}catch(e){log('Could not save in this browser.','bad')}}
 function loadGame(){try{const s=localStorage.getItem(SAVEKEY);return s?JSON.parse(s):null}catch(e){return null}}
 
@@ -1068,7 +1084,7 @@ function updateBattle(dt){
   // balls
   for(const b of B.balls){if(b.delay>0){b.delay-=dt;continue}b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;if(b.life>0&&battleLand(b.x,b.y)){b.life=0;B.fx.push({type:'smoke',x:b.x,y:b.y,vx:0,vy:0,t:0,life:1.4,r:6});continue}
     const tgt=b.from===me?en:me;if(tgt.sink===0&&hitShip(tgt,b)){b.life=0;const A=AMMO[b.ammo];const close=Math.hypot(b.x-b.from.x,b.y-b.from.y)<160?1.25:1;const crit=Math.random()<.08?2:1;
-      tgt.hull-=A.hull*close*crit;tgt.sails=Math.max(0,tgt.sails-A.sails*close*rand(.6,1.2));const c0=tgt.crew;tgt.crew=Math.max(0,tgt.crew-A.crew*close*rand(.3,1.4)*crit);
+      tgt.hull-=A.hull*close*crit*(tgt===me?DIFF():1);tgt.sails=Math.max(0,tgt.sails-A.sails*close*rand(.6,1.2));const c0=tgt.crew;tgt.crew=Math.max(0,tgt.crew-A.crew*close*rand(.3,1.4)*crit);
       bfxHit(tgt,b,crit>1,A,c0-tgt.crew);sfx('crack',crit>1?1:.6,0,tgt!==me&&false);if(tgt===me&&crit>1&&Math.random()<.12){const m=woundRoll('player','splinter');if(m){log(m,'bad');flash('Splinters!')}}}
     else if(b.life<=0){B.fx.push({type:'splash',x:b.x,y:b.y,t:0,life:.8,vx:0,vy:0});if(Math.random()<.5)sfx('splash',.3,0,true)}}
   B.balls=B.balls.filter(b=>b.life>0);
@@ -1881,6 +1897,7 @@ function resolveLook(cv){const k=cv.dataset.look;
   if(k.startsWith('off:')&&G){const o=G.officers.find(x=>x.id===k.slice(4));return o&&{L:o.look,weapon:officerBlade(o),emo:o.hp<o.maxhp*.35?'hurt':'neutral'}}
   if(k.startsWith('vis:')&&S.visit){const o=S.visit.officers[+k.slice(4)];return o&&{L:o.look,weapon:officerBlade(o),emo:'smug'}}
   if(k.startsWith('npc:')&&S.scene){const n=S.scene.npcs.find(x=>x.id===k.slice(4));return n&&{L:n.look,emo:n.emo}}
+  if(k.startsWith('slot:')){const m=slotMeta(k.slice(5));return m&&{L:m.look,emo:'smug'}}if(k.startsWith('legend:')){const l=legends()[+k.slice(7)];return l&&{L:l.look,emo:'neutral'}}
   if(k==='rival'&&G&&G.rival)return{L:G.rival.look,emo:cv.dataset.emo||'neutral'};if(k==='dice'&&DICE)return{L:DICE.npc.look,emo:cv.dataset.emo||'smug'};if(k==='mutiny'&&S.mut)return{L:S.mut.look,emo:'angry'};
   if(k.startsWith('ship:')&&G){const s=G.ships.find(x=>String(x.id)===k.slice(5));return s&&{L:s.look,emo:cv.dataset.emo||'neutral'}}
   return null}
@@ -2647,7 +2664,7 @@ addEventListener('keydown',e=>{if(S.screen==='walk'&&!S.modal){const k=e.key.toL
 // ================= 3D walk view (three.js): chase camera, real buildings, billboard characters =================
 const W3={ok:false,tried:false};
 function init3D(){if(W3.tried)return W3.ok;W3.tried=true;try{if(!window.THREE)return false;const c=$('#cv3');const r=new THREE.WebGLRenderer({canvas:c,antialias:true,powerPreference:'high-performance'});
-  r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.shadowMap.enabled=true;r.shadowMap.type=THREE.PCFSoftShadowMap;W3.r=r;W3.ok=true;W3.cam=new THREE.PerspectiveCamera(50,1,.1,200);W3.ray=new THREE.Raycaster();W3.matCache={};W3.texCache={}}catch(e){console.warn('3D unavailable',e);W3.ok=false}return W3.ok}
+  r.setPixelRatio(Math.min(2,window.devicePixelRatio||1));r.shadowMap.enabled=SET.shadows!==false;r.shadowMap.type=THREE.PCFSoftShadowMap;W3.r=r;W3.ok=true;W3.cam=new THREE.PerspectiveCamera(50,1,.1,200);W3.ray=new THREE.Raycaster();W3.matCache={};W3.texCache={}}catch(e){console.warn('3D unavailable',e);W3.ok=false}return W3.ok}
 const WALLOBJ=new Set(['shelf','bookshelf','portrait','banner','glass','fireplace','notice','mirror','swords','guns','cloth']);
 function colAt(s,px,py){if(!s._gctx)s._gctx=s.layer.getContext('2d');const d=s._gctx.getImageData(clamp(px|0,0,s.layer.width-1),clamp(py|0,0,s.layer.height-1),1,1).data;return(d[0]<<16)|(d[1]<<8)|d[2]}
 function lam(c,o){const k=c+'|'+(o?JSON.stringify(o):'');let m=W3.matCache[k];if(!m){m=W3.matCache[k]=new THREE.MeshLambertMaterial(Object.assign({color:c},o||{}))}return m}
@@ -2984,9 +3001,6 @@ addEventListener('keydown',e=>{const k=e.key;if(e.target.closest&&e.target.close
   if(S.modal||!G||e.metaKey||e.ctrlKey)return;if(S.screen==='map'||S.screen==='walk'){const l=k.toLowerCase();if(l==='c')ACT.openCaptain();else if(l==='l'||l==='j')ACT.openQuests();else if(l==='i')ACT.openShip()}});
 
 // ================= title / creation / game over =================
-function titleScreen(){S.screen='title';$('#title').hidden=false;for(const id of['#hud','#log','#side','#ctx','#bhud','#bctl','#board'])$(id).hidden=true;const sv=loadGame();
-  $('#title').innerHTML=`<div class="sub">The Caribbean · 1715</div><h1>Brethren of the Coast</h1><p class="prose" style="text-align:center;max-width:52ch">Sail every island from the Bahamas to the Spanish Main. Trade, take prizes, board enemy decks, raid towns and plant your flag, while keeping your crew fed, watered and loyal.</p><div class="row" style="justify-content:center"><button class="btn pri" data-a="toCreate" style="font-size:15px;padding:14px 22px">New captain</button><button class="btn" data-a="gore" style="font-size:15px;padding:14px 18px">Blood &amp; gore: ${GORE?'on':'off'}</button>${sv&&!sv.over?`<button class="btn" data-a="continue" style="font-size:15px;padding:14px 22px">Continue · Day ${sv.day}</button>`:''}</div>
-  <p class="muted" style="font-size:12px;max-width:60ch">Prototype. Map: tap or click to sail, drag to pan, scroll or pinch to zoom. Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B board.</p>`}
 ACT.toCreate=()=>{$('#title').hidden=true;CR.step=1;CR.name=CR.name||name();renderCreate()};
 ACT.continue=()=>{const sv=loadGame();if(!sv)return;G=sv;migrateLooks();if(G.player.age===undefined){G.player.age=28;G.player.wounds=[]}G.colonies=G.colonies||[];G.cargo.timber=G.cargo.timber||0;G.cargo.stone=G.cargo.stone||0;if(G.allegiance===undefined){G.allegiance=G.marque||(G.player.nation==='pirates'&&G.rep.pirates>=15?'pirates':null);G.rank=0;G.merit={};G.payAt=G.t+30;if(G.allegiance)G.merit[G.allegiance]=10}$('#title').hidden=true;cam.x=G.x;cam.y=G.y;cam.z=1.15;S.follow=true;enterMap();log(`Welcome back, Captain ${G.player.name}.`)};
 const keepNames=()=>{const a=$('#crName'),b=$('#crShip');if(a)CR.name=a.value.trim()||CR.name;if(b)CR.ship=b.value.trim()||CR.ship};
@@ -3029,7 +3043,7 @@ function envOverlay(g,e,w,h,t,o={}){if(!e)return;const dt=o.dt||.016;
 
 // ================= sound: everything synthesised, nothing to download =================
 const SND={on:(()=>{try{return localStorage.getItem('bc_snd')!=='0'}catch(e){return true}})(),c:null,m:null,nb:null,amb:{},key:''};
-function ac(){if(!SND.on)return null;try{if(!SND.c){const C=window.AudioContext||window.webkitAudioContext;if(!C){SND.on=false;return null}SND.c=new C();SND.m=SND.c.createGain();SND.m.gain.value=.6;const cmp=SND.c.createDynamicsCompressor();SND.m.connect(cmp);cmp.connect(SND.c.destination)}if(SND.c.state==='suspended')SND.c.resume()}catch(e){return null}return SND.c}
+function ac(){if(!SND.on)return null;try{if(!SND.c){const C=window.AudioContext||window.webkitAudioContext;if(!C){SND.on=false;return null}SND.c=new C();SND.m=SND.c.createGain();SND.m.gain.value=.6*(typeof SET!=='undefined'?SET.vol:.8);const cmp=SND.c.createDynamicsCompressor();SND.m.connect(cmp);cmp.connect(SND.c.destination)}if(SND.c.state==='suspended')SND.c.resume()}catch(e){return null}return SND.c}
 addEventListener('pointerdown',()=>{if(SND.on)ac()},{passive:true});addEventListener('keydown',()=>{if(SND.on)ac()});
 function nbuf(c){if(SND.nb)return SND.nb;const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);let br=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;br=(br+.02*w)/1.02;d[i]=i%2?w:w*.6+br*2}return SND.nb=b}
 function nz(c,t,dur,type,f0,f1,q,vol,out,att){const s=c.createBufferSource();s.buffer=nbuf(c);s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);f.Q.value=q||1;
@@ -3371,7 +3385,7 @@ function diceAI(){const D=DICE;if(!D||D.phase!=='play'||D.turn!=='ai')return;con
 function diceReveal(caller){const D=DICE;D.reveal=true;D.turn=null;const n=countF(D.me,D.bid.f)+countF(D.ai,D.bid.f),ok=n>=D.bid.q,bidder=D.by,loser=ok?caller:bidder,nm=D.npc.name;
   D.log=`${caller==='me'?'You call':nm+' calls'} liar! There ${n===1?'is':'are'} ${n} ${D.bid.f}s, counting ones. ${ok?`The bid was good. ${caller==='me'?'You lose':nm+' loses'} a die.`:`A bluff! ${bidder==='me'?'You lose':nm+' loses'} a die.`}`;
   if(loser==='me'){D.nMe--;D.npcEmo='happy'}else{D.nAi--;D.npcEmo='angry'}sfx(loser==='me'?'thud':'clash',.5);
-  if(D.nMe<=0||D.nAi<=0){D.phase='over';if(D.nAi<=0){G.gold+=D.stake;D.log+=` ${nm} slams down the cup and pushes ${fmt(D.stake)} gold across the table.`;
+  if(D.nMe<=0||D.nAi<=0){D.phase='over';if(D.nAi<=0){G.gold+=D.stake;G.flags=G.flags||{};G.flags.dice=true;D.log+=` ${nm} slams down the cup and pushes ${fmt(D.stake)} gold across the table.`;
       if(D.stake>=50&&Math.random()<.3&&!G.quests.some(q=>q.type==='treasure'&&!q.done)){const q=addTreasure();D.log+=` Short of coin, ${nm} throws in a stained chart marking ${q.island}.`}else if(Math.random()<.3)D.log+=` "Here is something for free: ${makeRumor()}"`}
     else{const lost=Math.min(G.gold,D.stake);G.gold-=lost;D.log+=` You lose ${fmt(lost)} gold.`}}
   D.roll=false;renderDice();if(D.phase==='play')setTimeout(()=>{if(DICE===D&&D.phase==='play'){diceNewRound(loser);renderDice()}},2800)}
@@ -3433,7 +3447,7 @@ setInterval(()=>{const c=SND.c;if(!c||!SND.on||!MUS.on||!MUS.song||!MUS.g)return
 function musSync(){if(!SND.c)return;if(!SND.on){if(MUS.g)MUS.g.gain.value=0;MUS.key='';return}if(!MUS.on){playSong(null,0);return}const sc=S.screen;let id='sea',vol=.5;
   if(sc==='map')id=G&&todOf(G.t)==='night'?'night':'sea';else if(sc==='battle'||sc==='raid'){id='battle';vol=.45}else if(sc==='board'){id='board';vol=.42}
   else if(sc==='walk'&&S.scene){const tav=S.scene.npcs.some(n=>n.role==='Barkeep');if(tav){id='jig';vol=.55}else if(['deck','below'].includes(S.scene.kind)){id='sea';vol=.35}else if(['interior','fortin'].includes(S.scene.kind)){id='night';vol=.3}else{id='jig';vol=.3}}
-  else if(sc==='title'){id='sea';vol=.45}playSong(id,vol)}
+  else if(sc==='title'){id='sea';vol=.45}playSong(id,+(vol*SET.musVol).toFixed(2))}
 ACT.music=()=>{MUS.on=!MUS.on;try{localStorage.setItem('bc_mus',MUS.on?'1':'0')}catch(e){}if(MUS.on){ac();MUS.key=''}musSync();document.querySelectorAll('[data-a="music"]').forEach(b=>b.textContent=MUS.on?'Music on':'Music off')};
 
 // ================= wanted: every nation keeps a price on your head =================
@@ -3646,7 +3660,7 @@ function fieldPlayer(dt){const me=R.me;if(!me||me.hp<=0)return;me.cd-=dt;me.rl-=
   if(vx||vy)R.mt=null;else if(R.mt){const dx=R.mt.x-me.x,dy=R.mt.y-me.y,d=Math.hypot(dx,dy);if(d>3){vx=dx/d;vy=dy/d}else R.mt=null}
   const n=Math.hypot(vx,vy);me.mv=n>0;if(n){me.x=clamp(me.x+vx/n*46*dt,42,R.AW-8);me.y=clamp(me.y+vy/n*46*dt,8,R.AH-8);if(Math.abs(vx)>.1)me.fl=vx<0}
   if(me.cd<=0&&nearFoe(me,10))fieldStrike()}
-function fieldAfter(dt){const me=R.me;if(!me)return;if(me.hp<R.lastHp){const lost=R.lastHp-me.hp,prot=(ITEMS[G.player.gear.coat]||{}).prot||0;me.hp=R.lastHp-lost*(1-Math.min(.45,prot/30))*.8;R.hurt=.5;sfx('hit',.5)}R.lastHp=me.hp;R.hurt=Math.max(0,(R.hurt||0)-dt);R.shake=Math.max(0,(R.shake||0)-dt*20);
+function fieldAfter(dt){const me=R.me;if(!me)return;if(me.hp<R.lastHp){const lost=R.lastHp-me.hp,prot=(ITEMS[G.player.gear.coat]||{}).prot||0;me.hp=R.lastHp-lost*(1-Math.min(.45,prot/30))*.8*DIFF();R.hurt=.5;sfx('hit',.5)}R.lastHp=me.hp;R.hurt=Math.max(0,(R.hurt||0)-dt);R.shake=Math.max(0,(R.shake||0)-dt*20);
   if(me.hp<=0&&!R.meDown){R.meDown=true;fieldMsg('You are cut down! The battle rages on without you…');sfx('thud',1)}}
 function drawFieldUnit(u){const id=u.me?null:u.side+(u.li||0),L=u.me?G.player.look:R.looks[u.side][u.li||0],t=R.t;let pose='idle',fr=0;
   if(t-(u.mt??-9)<.34){pose='attack';fr=Math.min(2,Math.floor((t-u.mt)/.11))}else if(t-(u.stt??-9)<.4){pose='shoot';fr=t-u.stt<.14?1:0}else if(u.mv){pose='walk';fr=Math.floor(t*7+(u.ph||0))%4}else fr=Math.floor(t*1.4+(u.ph||0))%2;
@@ -3663,13 +3677,119 @@ function fieldEnd(win){if(R.over)return;R.over=true;const q=R.campaign,f=q.f,me=
   G.player.hp=Math.max(1,Math.round(me.hp));let w='';if(R.meDown)w=woundRoll('player','downed')||'';else if(Math.random()<.12)w=woundRoll('player','crit')||'';
   const kills=R.kills||0;let merit=kills*4+(win?30:4);if(R.fled)merit=-15;if(merit>0)addCMerit(merit);else G.cMerit=Math.max(0,(G.cMerit||0)+merit);const pay=R.fled?0:(win?60:20)+kills*12;G.gold+=pay;
   let out='';if(R.fled){out='You throw down your musket and run. The provost marshal has your name.';repAdd(f,-6)}
-  else if(q.kind==='assault'){if(win){tst.faction=f;tst.owner=null;tst.garrison=Math.max(20,Math.round(R.units.filter(u=>u.side===R.meSide).length*1.3));delete S.towns[q.target];repAdd(f,10);out=`${t.name} falls! The ${FACTIONS[f].adj} flag rises over the fort.`;log(out,'good')}else out=`The assault on ${t.name} is thrown back into the sea.`}
+  else if(q.kind==='assault'){if(win){G.flags=G.flags||{};G.flags.conquer=true;tst.faction=f;tst.owner=null;tst.garrison=Math.max(20,Math.round(R.units.filter(u=>u.side===R.meSide).length*1.3));delete S.towns[q.target];repAdd(f,10);out=`${t.name} falls! The ${FACTIONS[f].adj} flag rises over the fort.`;log(out,'good')}else out=`The assault on ${t.name} is thrown back into the sea.`}
   else{if(win)out=`${t.name} holds. The invaders are driven back to their boats.`;else if(q.enemy!=='pirates'){tst.faction=q.enemy;delete S.towns[q.target];out=`${t.name} falls to ${FACTIONS[q.enemy].name}.`;log(out,'bad')}else{tst.sackedUntil=G.t+60;out=`The pirates sack ${t.name} and sail away laughing.`;log(out,'bad')}}
   q.done=true;G.campT=G.t+(win?6:4);const prom=(G.cRank||0)>r0?`You are promoted to ${ARMY_RANKS[f][G.cRank]}!`:'';S.fq=q;
   setTimeout(()=>{enterMap();const mp=PORTMAP[q.to];if(mp){G.x=mp.x;G.y=mp.y}openModal(`<div class="mh"><div class="row" style="gap:12px;flex-wrap:nowrap"><canvas class="porbig" data-look="player" data-por="1" data-emo="${win?'happy':'hurt'}" width="56" height="56"></canvas><div><div class="lbl">${flag(f)} ${esc(REGIMENT[f])}</div><h2>${R.fled?'Deserted':win?'Victory':'Defeat'}</h2></div></div></div><div class="mb">
     <p class="prose">${esc(out)}</p><div class="cards"><div class="card"><div class="stat"><span>Enemies you put down</span><b class="mono">${kills}</b></div><div class="stat"><span>Merit</span><b class="mono">${merit>0?'+':''}${merit}</b></div><div class="stat"><span>Pay and prize</span><b class="mono">${fmt(pay)} gold</b></div></div></div>
     ${prom?`<p class="prose good">${prom}</p>`:''}${w?`<p class="prose bad">${esc(w)}</p>`:''}<div class="row"><button class="btn pri" data-a="fieldDone">Back to ${esc(PORTMAP[q.to].name)}</button></div></div>`)},1600)}
 ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
+
+// ================= settings =================
+const VERSION='1.18';
+const SET_DEF={vol:.8,musVol:.6,diff:'normal',autosave:true,view3d:true,shadows:true,shake:true,uiz:1};
+const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(localStorage.getItem('brethren-settings')||'{}')}catch(e){return{}}})());
+function saveSet(){try{localStorage.setItem('brethren-settings',JSON.stringify(SET))}catch(e){}applySet()}
+function applySet(){if(SND.m)SND.m.gain.value=.6*SET.vol;MUS.key='';document.documentElement.style.setProperty('--uiz',SET.uiz);if(S.view3d===undefined||S._setView!==SET.view3d){S.view3d=SET.view3d;S._setView=SET.view3d}}
+const DIFF=()=>({easy:.65,normal:1,hard:1.4}[SET.diff]||1);
+{const _dr=dmgRoll;dmgRoll=function(u,sk,t){const r=_dr(u,sk,t);if(u.side==='f')r[0]=Math.max(1,Math.round(r[0]*DIFF()));return r}}
+// ================= save slots =================
+const SLOTS=[{k:SAVEKEY,n:'Autosave'},{k:'brethren-slot-1',n:'Slot 1'},{k:'brethren-slot-2',n:'Slot 2'},{k:'brethren-slot-3',n:'Slot 3'}];
+function metaFor(g){return{name:g.player.name,day:g.day,line:(()=>{const og=G;G=g;try{return allegianceLine()}catch(e){return ''}finally{G=og}})(),gold:g.gold,ship:g.ship&&g.ship.name,lvl:g.player.lvl,play:g.playMs||0,at:Date.now(),look:g.player.look,over:!!g.over}}
+function slotMeta(k){try{const m=localStorage.getItem(k+':meta');if(m)return JSON.parse(m);const s=localStorage.getItem(k);if(!s)return null;const g=JSON.parse(s);const mm=metaFor(g);mm.at=0;return mm}catch(e){return null}}
+function writeSlot(k){try{localStorage.setItem(k,JSON.stringify(G));localStorage.setItem(k+':meta',JSON.stringify(metaFor(G)));return true}catch(e){return false}}
+{const _sg=saveGame;saveGame=function(){if(!G||G.over)return;if(SET.autosave===false&&!S.forceSave)return;if(!writeSlot(SAVEKEY))log('Could not save in this browser.','bad')}}
+{const _lg=loadGame;loadGame=function(){const k=S.loadKey||latestSlot();if(!k)return null;try{const s=localStorage.getItem(k);return s?JSON.parse(s):null}catch(e){return null}}}
+function latestSlot(){let best=null,bt=-1;for(const s of SLOTS){const m=slotMeta(s.k);if(m&&!m.over&&m.at>=bt){bt=m.at;best=s.k}}return best}
+const playTime=ms=>{const m=Math.floor(ms/60000);return m<60?`${m} min`:`${Math.floor(m/60)} h ${m%60} min`};
+const whenSaved=t=>{if(!t)return 'earlier';const d=(Date.now()-t)/1000;return d<90?'just now':d<3600?`${Math.round(d/60)} min ago`:d<86400?`${Math.round(d/3600)} h ago`:new Date(t).toLocaleDateString()};
+function slotsModal(mode){const back=G&&S.screen!=='title'?'pause':'mainMenu';
+  openModal(`<div class="mh"><div><div class="lbl">${mode==='save'?'Choose a slot':'Your voyages'}</div><h2>${mode==='save'?'Save game':'Load game'}</h2></div><button class="btn" data-a="${back}">Back</button></div><div class="mb"><div class="svlist">${SLOTS.map(s=>{const m=slotMeta(s.k);const auto=s.k===SAVEKEY;
+    return `<div class="svrow ${m?'':'empty'}">${m?`<canvas class="porbig" data-look="slot:${s.k}" data-por="1" width="56" height="56"></canvas>`:'<div class="svx">⚓</div>'}<div class="svb"><div class="lbl">${s.n}${auto?' · saved when you make port':''}</div>${m?`<b>${esc(m.name)}</b><span class="muted">${esc(m.line||'')}</span><span class="mono" style="font-size:12px">Day ${m.day} · ${fmt(m.gold)} gold · level ${m.lvl} · ${playTime(m.play)} played · ${whenSaved(m.at)}${m.over?' · ended':''}</span>`:'<span class="muted">Empty</span>'}</div>
+      <div class="svbtns">${mode==='load'?`<button class="btn sm pri" data-a="loadSlot" data-k="${s.k}" ${m&&!m.over?'':'disabled'}>Load</button>`:auto?'':`<button class="btn sm pri" data-a="saveSlot" data-k="${s.k}">${m?'Overwrite':'Save here'}</button>`}${m?`<button class="btn sm red" data-a="delSlot" data-k="${s.k}" data-m="${mode}">Delete</button>`:''}</div></div>`}).join('')}</div></div>`)}
+ACT.loadMenu=()=>slotsModal('load');ACT.saveMenu=()=>slotsModal('save');
+ACT.loadSlot=d=>{if(S.scene){try{dispose3D(S.scene)}catch(e){}S.scene=null}S.loadKey=d.k;closeModal();ACT.continue();S.loadKey=null;applySet()};
+ACT.saveSlot=d=>{if(!G)return;const ok=writeSlot(d.k);toast(ok?`Saved to ${SLOTS.find(s=>s.k===d.k).n}.`:'Could not save in this browser.');slotsModal('save')};
+ACT.delSlot=d=>{if(S.confirmDel!==d.k){S.confirmDel=d.k;toast('Tap Delete again to erase this save.');return}S.confirmDel=null;try{localStorage.removeItem(d.k);localStorage.removeItem(d.k+':meta')}catch(e){}slotsModal(d.m);if(S.screen==='title')titleScreen(true)};
+// ================= achievements =================
+const ACH=[['prize','First Prize','Take your first prize ship.',g=>g.stats.prizes>=1],['sink5','Sinker','Send five ships to the bottom.',g=>g.stats.sunk>=5],['raid','Raider','Take a town by storm.',g=>g.stats.raids>=1],
+  ['rich','Rich','Hold 10,000 gold.',g=>g.gold>=10000],['fortune','A King\'s Ransom','Hold 50,000 gold.',g=>g.gold>=50000],['colony','Landowner','Found a colony.',g=>(g.colonies||[]).length>0],
+  ['nemesis','Nemesis Ended','Defeat your nemesis for good.',g=>g.rival&&!g.rival.alive],['admiral','Admiral','Reach the highest rank in a navy.',g=>g.career==='navy'&&g.rank>=4],
+  ['prince','Merchant Prince','Reach the top of a trading company.',g=>g.career==='merchant'&&g.cRank>=4],['colonel','Colonel','Command a regiment.',g=>g.career==='army'&&g.cRank>=4],
+  ['hangman','Lord High Hangman','Become the most feared pirate hunter.',g=>g.career==='hunter'&&g.cRank>=4],['lord','Pirate Lord','Rise to the top of the Brethren.',g=>g.allegiance==='pirates'&&g.rank>=4],
+  ['scars','Scarred','Carry three battle scars.',g=>(g.player.look.scars||[]).length>=3],['peg','Peg & Patch','Lose an eye and a leg, and keep sailing.',g=>g.player.look.patch&&(g.player.look.inj&1)],
+  ['old','Old Sea Dog','Live to 60.',g=>(g.player.age||0)>=60],['wanted','Most Wanted','Have 5,000 gold on your head.',g=>Object.values(g.bounty||{}).some(v=>v>=5000)],
+  ['pet','Best Friend','Take on a companion.',g=>!!g.pet],['dice','Card Sharp','Win a game of Liar\'s Dice.',g=>!!g.flags&&g.flags.dice],['storm','Conqueror','Win a town for your nation in a land battle.',g=>!!g.flags&&g.flags.conquer],
+  ['level10','Legend','Reach level 10.',g=>g.player.lvl>=10]];
+const ACHS=(()=>{try{return JSON.parse(localStorage.getItem('brethren-ach')||'{}')}catch(e){return{}}})();
+function checkAch(){if(!G||G.over)return;for(const[id,n,d,f]of ACH){if(ACHS[id])continue;let ok=false;try{ok=f(G)}catch(e){}if(ok){ACHS[id]={at:Date.now(),by:G.player.name};try{localStorage.setItem('brethren-ach',JSON.stringify(ACHS))}catch(e){}toast(`Achievement: ${n}`,true);sfx('clash',.6)}}}
+function achModal(){const back=G&&S.screen!=='title'?'pause':'mainMenu',n=Object.keys(ACHS).length;openModal(`<div class="mh"><div><div class="lbl">${n} of ${ACH.length} unlocked</div><h2>Achievements</h2></div><button class="btn" data-a="${back}">Back</button></div><div class="mb">${bar(n,ACH.length,'var(--gold)')}<div class="achs">${ACH.map(([id,nm,d])=>{const a=ACHS[id];return `<div class="ach ${a?'got':''}"><div class="achi">${a?'★':'☆'}</div><div><b>${nm}</b><p>${d}</p>${a?`<span class="muted" style="font-size:11px">${esc(a.by||'')} · ${new Date(a.at).toLocaleDateString()}</span>`:''}</div></div>`}).join('')}</div></div>`)}
+ACT.achievements=achModal;
+// ================= the hall of legends =================
+const legends=()=>{try{return JSON.parse(localStorage.getItem('brethren-legends')||'[]')}catch(e){return[]}};
+const legendScore=g=>Math.round(g.gold/100+g.prizes*20+g.sunk*15+g.raids*40+g.lvl*25+(g.rank||0)*60);
+function addLegend(fate){if(!G||G._legend)return;G._legend=true;const L=legends();L.push({name:G.player.name,line:allegianceLine(),day:G.day,age:Math.floor(G.player.age||28),gold:G.gold,prizes:G.stats.prizes,sunk:G.stats.sunk,raids:G.stats.raids,lvl:G.player.lvl,fate,at:Date.now(),look:G.player.look,rank:G.rank||G.cRank||0});
+  L.sort((a,b)=>legendScore(b)-legendScore(a));try{localStorage.setItem('brethren-legends',JSON.stringify(L.slice(0,20)))}catch(e){}}
+{const _go=gameOver;gameOver=function(text){addLegend(text.length>90?text.slice(0,88)+'…':text);_go(text)}}
+function legendsModal(){const L=legends(),back=G&&S.screen!=='title'?'pause':'mainMenu';
+  openModal(`<div class="mh"><div><div class="lbl">Captains who came before</div><h2>Hall of Legends</h2></div><button class="btn" data-a="${back}">Back</button></div><div class="mb">${L.length?`<div class="svlist">${L.map((l,i)=>`<div class="svrow"><div class="lrank">${i+1}</div><canvas class="porbig" data-look="legend:${i}" data-por="1" width="56" height="56"></canvas><div class="svb"><b>${esc(l.name)}</b><span class="muted">${esc(l.line)} · aged ${l.age}</span><span class="mono" style="font-size:12px">${l.day} day${l.day===1?'':'s'} · ${fmt(l.gold)} gold · ${l.prizes} prizes · ${l.sunk} sunk · ${l.raids} raids · level ${l.lvl}</span><span style="font-size:12px;font-style:italic">${esc(l.fate)}</span></div><div class="mono lscore">${legendScore(l)}</div></div>`).join('')}</div>`:'<p class="prose">No legends yet. Every captain who dies, retires or is lost at sea is remembered here.</p>'}</div>`)}
+ACT.legends=legendsModal;
+ACT.retire=()=>{if(S.confirmRetire!==true){S.confirmRetire=true;toast('Tap Retire again to hang up your hat for good.');return}S.confirmRetire=false;const g=G.gold;closeModal();addLegend(`Retired from the sea after ${G.day} day${G.day===1?'':'s'} with ${fmt(g)} gold, to a house on a hill above ${PORTMAP[G.home]?PORTMAP[G.home].name:'the harbour'}.`);G.over=true;try{localStorage.removeItem(SAVEKEY);localStorage.removeItem(SAVEKEY+':meta')}catch(e){}
+  openModal(`<div class="mh"><h2>Captain ${esc(G.player.name)} Retires</h2></div><div class="mb"><p class="prose">You sell your ship, pay off the crew and buy a house on a hill where you can watch the sails come in. The taverns will tell your story for years.</p><p class="muted">Your captain has been entered in the Hall of Legends.</p><div class="row"><button class="btn pri" data-a="toMenu">Main menu</button></div></div>`)};
+// ================= how to play =================
+const GUIDE=[['Basics','You are a captain in the Caribbean of 1715. Choose a calling (free captain, pirate, privateer, navy officer, merchant, pirate hunter or soldier), then sail between ports to trade, fight, take commissions and grow your name. Keep your crew fed, watered, paid in rum and loyal, or they sicken, desert or mutiny. Your captain ages, scars, and can lose limbs in battle.'],
+  ['Sailing','Tap or click the sea to set a course, drag to pan, and scroll or pinch to zoom. The wind matters: running before it is fastest. Tap a port to sail there and dock. Days pass while you sail; food, water and rum are used every day. Weather changes daily, and nights are dark.'],
+  ['Ports','In port you can walk the town in 3D, or use Port services: the market to trade, the tavern for crew, officers, rumours, dice and companions, the shipwright for ships and fittings, the outfitter and tailor for gear and looks, and the governor for commissions, careers, pardons and standing.'],
+  ['Sea battles','Steer with A and D or the helm buttons, set sail with W and S, and fire broadsides with Q (port) and E (starboard). Round shot smashes hulls, chain shreds sails, grape kills crew. Close in and press B to board. Near land the real coast appears: mind the shallows.'],
+  ['Boarding','Turn-based melee on deck. Pick a skill, then a target. Front ranks fight hand to hand; back ranks shoot. Your crew\'s numbers add damage. Against your nemesis you can call them out to single combat. Fall in battle and you may be scarred or lose an eye, a hand or a leg.'],
+  ['Raids & battles','Raid a town from its port\'s Raid tab: charge, hold and fire, or fall back. As a soldier you fight in land battles yourself: move with WASD or by tapping, Space or Strike to cut, F or Fire to shoot. Winning an assault hands the town to your nation.'],
+  ['Trade','Buy where goods are produced and sell where they are demanded. Merchants of a company get better prices and contracts. Delivery contracts pay well if you arrive before the deadline.'],
+  ['Careers','Join a navy, a trading company, the army or take a hunter\'s licence at a governor\'s office; sign pirate articles with the Brethren council; or earn a privateer\'s commission. Each has ranks, pay and rules. Break them and you are thrown out. See Careers on the Captain screen.'],
+  ['Controls','Keyboard: C captain, L log, I ship, Esc menu. Walking: WASD or arrows, E to interact. Battle: A/D steer, W/S sail, Q/E fire, 1 to 3 ammunition, B board. Land battle: WASD, Space strike, F fire. Touch: tap to move or sail, drag to pan, pinch to zoom, and use the on-screen buttons and joystick.']];
+function guideModal(i){i=i||0;const back=G&&S.screen!=='title'?'pause':'mainMenu';openModal(`<div class="mh"><div><div class="lbl">A captain's handbook</div><h2>How to play</h2></div><button class="btn" data-a="${back}">Back</button></div><div class="mb"><div class="tabs">${GUIDE.map((g,j)=>`<button class="tab ${j===i?'on':''}" data-a="guide" data-i="${j}">${g[0]}</button>`).join('')}</div><h3>${GUIDE[i][0]}</h3><p class="prose">${GUIDE[i][1]}</p></div>`,true)}
+ACT.guide=d=>guideModal(+(d&&d.i)||0);
+// ================= settings screen =================
+function setRow(label,ctl,hint){return `<div class="setrow"><div><b>${label}</b>${hint?`<span class="muted">${hint}</span>`:''}</div><div class="setctl">${ctl}</div></div>`}
+const tog=(k,on)=>`<button class="btn sm ${on?'pri':''}" data-a="setTog" data-k="${k}">${on?'On':'Off'}</button>`;
+const chooser=(k,opts)=>opts.map(([v,n])=>`<button class="btn sm ${SET[k]===v?'pri':''}" data-a="setVal" data-k="${k}" data-v="${v}">${n}</button>`).join('');
+function settingsModal(){const back=G&&S.screen!=='title'?'pause':'mainMenu';
+  openModal(`<div class="mh"><div><div class="lbl">Make it yours</div><h2>Settings</h2></div><button class="btn" data-a="${back}">Back</button></div><div class="mb">
+   <h3>Sound</h3>${setRow('Sound',tog('snd',SND.on),'Every sound and the music')}${setRow('Master volume',`<input type="range" min="0" max="1" step="0.05" value="${SET.vol}" data-set="vol">`)}${setRow('Music',tog('mus',MUS.on),'Shanties, jigs and war drums')}${setRow('Music volume',`<input type="range" min="0" max="1" step="0.05" value="${SET.musVol}" data-set="musVol">`)}
+   <h3>Gameplay</h3>${setRow('Difficulty',chooser('diff',[['easy','Easy'],['normal','Normal'],['hard','Hard']]),'How hard enemies hit you')}${setRow('Blood & gore',tog('gore',GORE))}${setRow('Autosave',tog('autosave',SET.autosave!==false),'Save to the autosave slot whenever you make port')}
+   <h3>Display</h3>${setRow('3D walking scenes',tog('view3d',SET.view3d!==false),'Off uses the flat 2D view')}${setRow('Shadows',tog('shadows',SET.shadows!==false),'Turn off for speed on older phones (applies to new scenes)')}${setRow('Screen shake',tog('shake',SET.shake!==false))}${setRow('Interface size',chooser('uiz',[[.9,'Small'],[1,'Normal'],[1.15,'Large'],[1.3,'Huge']]))}
+   <h3>Data</h3><div class="row"><button class="btn sm" data-a="setReset">Reset settings</button><button class="btn sm red" data-a="wipeAll">Erase all saves, legends and achievements</button></div></div>`,true)}
+ACT.settings=settingsModal;
+ACT.setTog=d=>{const k=d.k;if(k==='snd')ACT.sound();else if(k==='mus')ACT.music();else if(k==='gore'){GORE=!GORE;try{localStorage.setItem('brethren-gore',GORE?'on':'off')}catch(e){}SPR_CACHE.clear()}else{SET[k]=!(SET[k]!==false);saveSet();if(k==='view3d'&&S.screen==='walk'&&W3.ok){S.use3d=SET.view3d;$('#cv3').hidden=!S.use3d;W3.snap=true;renderWHud()}}settingsModal()};
+ACT.setVal=d=>{const v=isNaN(+d.v)?d.v:+d.v;SET[d.k]=v;saveSet();settingsModal()};
+document.addEventListener('input',e=>{const k=e.target.dataset&&e.target.dataset.set;if(!k)return;SET[k]=+e.target.value;saveSet();if(k==='vol'&&!SND.c)ac()});
+ACT.setReset=()=>{Object.assign(SET,SET_DEF);saveSet();settingsModal()};
+ACT.wipeAll=()=>{if(S.confirmWipe!==true){S.confirmWipe=true;toast('Tap again to erase everything. This cannot be undone.');return}S.confirmWipe=false;try{for(const s of SLOTS){localStorage.removeItem(s.k);localStorage.removeItem(s.k+':meta')}localStorage.removeItem('brethren-legends');localStorage.removeItem('brethren-ach')}catch(e){}for(const k in ACHS)delete ACHS[k];toast('Everything has been erased.');settingsModal()};
+// ================= install, credits =================
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();S.installEvt=e});
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+ACT.install=()=>{if(S.installEvt){S.installEvt.prompt();S.installEvt.userChoice.finally(()=>{S.installEvt=null;titleScreen(true)});return}const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  openModal(`<div class="mh"><h2>Install the game</h2><button class="btn" data-a="mainMenu">Back</button></div><div class="mb"><p class="prose">${ios?'In Safari, tap the Share button, then <b>Add to Home Screen</b>.':'In Chrome or Edge, open the browser menu and choose <b>Install app</b> or <b>Add to Home screen</b>.'} The game then opens full screen like an app and works offline.</p><p class="muted">Open the game from its own web address (not inside another page) to install it.</p></div>`)};
+ACT.credits=()=>openModal(`<div class="mh"><div><div class="lbl">Version ${VERSION}</div><h2>Credits</h2></div><button class="btn" data-a="mainMenu">Back</button></div><div class="mb"><div class="cards"><div class="card"><h3>The game</h3><p>Brethren of the Coast, a pirate life in the Caribbean of 1715. Every island, every port and every captain drawn in code: pixel-art people, a hand-painted sea, 3D streets and decks.</p></div><div class="card"><h3>Made with</h3><p>HTML5 canvas for the sea, the battles and every sprite, three.js for the 3D walking scenes, and the Web Audio API for every note of music and every sound, synthesised as you play. Nothing is recorded or downloaded.</p></div><div class="card"><h3>Built</h3><p>Designed by its captain and built with Claude, Anthropic's AI, one feature at a time.</p></div></div><p class="muted" style="text-align:center">Fair winds.</p></div>`);
+// ================= the main menu =================
+const TIPS=['Ones are wild in Liar\'s Dice. Watch for a smug face.','A ship\'s cat keeps the rats from your food and your crew from the sick bay.','Chain shot shreds sails; a crippled ship cannot run.','Grape shot thins a crew before you board.','Rum keeps the crew sweet. Run dry and morale falls fast.','Speak a nation\'s language and its officials warm to you.','A surgeon officer can save a limb that would otherwise be lost.','Merchants of a company trade at better prices and earn dividends.','Navy officers are given bigger warships with every promotion.','Your nemesis remembers every scar you give them.','Storms hide you from hunters, and hide the hunters from you.','Near land, the real coast appears in battle. Do not run aground.'];
+function titleScreen(keepModal){if(!keepModal&&S.modal)closeModal();S.screen='title';$('#title').hidden=false;for(const id of['#hud','#log','#side','#ctx','#bhud','#bctl','#board','#whud','#cv3','#bmsg','#bfxc'])$(id).hidden=true;
+  const k=latestSlot(),m=k?slotMeta(k):null,tip=pick(TIPS),inst=!standalone();
+  $('#title').innerHTML=`<div class="tmenu"><div class="tlogo"><div class="sub">The Caribbean · 1715</div><h1>Brethren<span>of the</span>Coast</h1></div>
+   ${m?`<button class="tcont" data-a="continue"><canvas class="porbig" data-look="slot:${k}" data-por="1" width="56" height="56"></canvas><span class="tcb"><span class="lbl">Continue</span><b>${esc(m.name)}</b><span>${esc(m.line||'')} · Day ${m.day} · ${fmt(m.gold)} gold</span></span><span class="tarrow">▶</span></button>`:''}
+   <div class="tbtns"><button class="btn pri big" data-a="toCreate">New game</button><button class="btn big" data-a="loadMenu">Load game</button><button class="btn big" data-a="settings">Settings</button><button class="btn big" data-a="guide">How to play</button><button class="btn big" data-a="legends">Hall of Legends</button><button class="btn big" data-a="achievements">Achievements <small>${Object.keys(ACHS).length}/${ACH.length}</small></button>${inst?'<button class="btn big" data-a="install">Install app</button>':''}<button class="btn big" data-a="credits">Credits</button></div>
+   <p class="ttip"><span class="lbl">Captain's tip</span> ${esc(tip)}</p><div class="tver">v${VERSION} · ${SND.on?'Sound on':'Sound off'} · ${MUS.on?'Music on':'Music off'}</div></div>`;
+  paintLooks($('#title'))}
+ACT.mainMenu=()=>{closeModal();if(S.screen!=='title')titleScreen()};
+// ================= the pause menu =================
+ACT.pause=()=>{if(!G)return;openModal(`<div class="mh"><div><div class="lbl">Day ${G.day} · ${esc(allegianceLine())} · ${playTime(G.playMs||0)} played</div><h2>Captain ${esc(G.player.name)}</h2></div><button class="btn" data-a="close">Resume</button></div><div class="mb"><div class="pmenu">
+   <button class="btn pri big" data-a="close">Resume</button><button class="btn big" data-a="saveMenu">Save game</button><button class="btn big" data-a="loadMenu">Load game</button><button class="btn big" data-a="settings">Settings</button><button class="btn big" data-a="guide">How to play</button><button class="btn big" data-a="achievements">Achievements</button><button class="btn big" data-a="legends">Hall of Legends</button><button class="btn big" data-a="retire">Retire from the sea</button><button class="btn big red" data-a="quitMenu">Quit to main menu</button></div></div>`)};
+ACT.quitMenu=()=>openModal(`<div class="mh"><h2>Quit to the main menu?</h2></div><div class="mb"><p class="prose">Anything since your last save will be lost unless you save now.</p><div class="row"><button class="btn pri" data-a="saveQuit">Save and quit</button><button class="btn red" data-a="toMenu">Quit without saving</button><button class="btn" data-a="pause">Cancel</button></div></div>`);
+ACT.saveQuit=()=>{S.forceSave=true;saveGame();S.forceSave=false;ACT.toMenu()};
+ACT.toMenu=()=>{closeModal();if(S.scene){try{dispose3D(S.scene)}catch(e){}S.scene=null}G=null;BD=null;titleScreen()};
+function toast(t,gold){const el=$('#toast');el.textContent=t;el.className=gold?'gold':'';el.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>el.hidden=true,2600)}
+addEventListener('keydown',e=>{if(e.key!=='Escape'||S.modal||!G||(S.screen!=='map'&&S.screen!=='walk'))return;ACT.pause()});
+{const _rw=renderWHud;renderWHud=function(){_rw();const b=document.querySelector('#whud .wbtns');if(b&&!b.querySelector('[data-a="pause"]'))b.insertAdjacentHTML('afterbegin','<button class="btn" data-a="pause">Menu</button>')}}
+applySet();
 
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{
@@ -3679,7 +3799,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
     else if(S.screen==='raid'){updateRaid(dt);if(R&&R.field&&R.meDown&&!R.over){updateRaid(dt);updateRaid(dt)}renderRaid()}
     else if(S.screen==='walk'){updateWalk(dt);if(S.use3d)render3D(t);else renderWalk(t);if(!S._mm||t-S._mm>250){S._mm=t;drawMinimap()}}
     else if(S.screen==='board'){animBoard(t);boardFXTick(t)}
-    animLooks(t);syncAmb();musSync();{const bs=document.getElementById('bscene');if(bs&&bs.hidden!==(S.screen!=='board'))bs.hidden=S.screen!=='board'}
+    animLooks(t);syncAmb();musSync();if(G&&!G.over&&S.screen!=='title'){G.playMs=(G.playMs||0)+dt*1000;if(t-(S._ach||0)>2000){S._ach=t;checkAch()}}if(SET.shake===false){if(B)B.shake=0;if(BD)BD.shake=0;if(R)R.shake=0}{const bs=document.getElementById('bscene');if(bs&&bs.hidden!==(S.screen!=='board'))bs.hidden=S.screen!=='board'}
   }catch(e){console.error(e)}
   requestAnimationFrame(loop)}
 resize();buildWorld();titleScreen();requestAnimationFrame(loop);
