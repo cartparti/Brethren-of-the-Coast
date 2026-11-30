@@ -294,6 +294,7 @@ canvas.porbig{border:2px solid #3f220f}
 .unit.dead{opacity:.9;width:clamp(56px,10vw,110px)}.unit.dead .bar,.unit.dead .mono{visibility:hidden}
 .pvc{display:flex;flex-direction:column;gap:5px;width:100%}.chipset{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.chipset .btn.sm{font-size:13px;padding:3px 7px}
 
+#mp .poster{background:radial-gradient(ellipse at 50% 40%,#f4e6be,#dcc28a);border:2px solid #8a6a3a;box-shadow:inset 0 0 50px rgba(120,80,30,.55),0 6px 16px rgba(0,0,0,.35);max-width:300px;margin:4px auto 12px;padding:16px 18px;text-align:center;color:#3a2010;font-family:'IM Fell English SC',Georgia,serif;transform:rotate(-1.5deg)}#mp .poster .pw{font-size:50px;letter-spacing:5px;line-height:1}#mp .poster .pd{font-size:19px}#mp .poster .ppor{width:150px;height:150px;image-rendering:pixelated;filter:sepia(.8) contrast(1.15) brightness(.95);border:3px solid #3a2010;margin:8px auto;display:block;background:#e8d4a0}#mp .poster .pn{font-size:24px}#mp .poster .pr{font-size:42px;color:#7a1a10;line-height:1.1}#mp .poster .pc{font-size:14px}#mp .poster .pf{font-size:11px;margin-top:8px;opacity:.8}
 #mp .dicetable{background:radial-gradient(ellipse at 50% 50%,#2f6a3a,#1c4426);border:3px solid #6a4424;border-radius:14px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:8px;box-shadow:inset 0 0 30px rgba(0,0,0,.45)}#mp .dicetable .lbl{color:#f2e6c4}.drow{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}.dbid{color:#fff4d0;font-size:16px;padding:4px 10px;background:rgba(0,0,0,.25);border-radius:8px}
 .die{display:inline-grid;grid-template:repeat(3,1fr)/repeat(3,1fr);width:40px;height:40px;background:linear-gradient(145deg,#fffaf0,#e8dcc0);border:2px solid #3f220f;border-radius:8px;padding:5px;box-shadow:0 3px 0 #3f220f;vertical-align:middle;box-sizing:border-box}.die i{width:7px;height:7px;border-radius:50%;background:#1a0e08;place-self:center}.die i.o{visibility:hidden}.die.hl{background:linear-gradient(145deg,#fff0a0,#f0c850);box-shadow:0 3px 0 #3f220f,0 0 12px #ffd860}.die.hid{background:linear-gradient(145deg,#7a4a24,#4a2a14);display:inline-flex;align-items:center;justify-content:center;color:#e8c890;font:700 18px Rajdhani,sans-serif}.die.roll{animation:droll .5s ease-out}@keyframes droll{0%{transform:rotate(-200deg) scale(.6);opacity:.3}100%{transform:none;opacity:1}}
 #bscene{position:fixed;inset:0;width:100%;height:100%;z-index:14;pointer-events:none;background:#2a86c8}
@@ -357,6 +358,7 @@ canvas.porbig{border:2px solid #3f220f}
     <button class="btn" data-a="wait">Wait 1 day</button>
     <button class="btn" data-a="save">Save</button>
     <button class="btn" data-a="sound">Sound on</button>
+    <button class="btn" data-a="music">Music on</button>
   </div>
 </div>
 <div id="bhud" hidden></div>
@@ -666,7 +668,7 @@ function updateAI(days){
   for(const s of G.ships){
     const t=SHIPS[s.type];const dP=Math.hypot(G.x-s.x,G.y-s.y);
     let tgt=s.target;
-    if(hostileShip(s)&&(dP<200||s.rival)&&s.cool<=G.t&&!S.inPort){tgt={x:G.x,y:G.y}}
+    if(hostileShip(s)&&(dP<200||s.rival||s.hunter)&&s.cool<=G.t&&!S.inPort){tgt={x:G.x,y:G.y}}
     else if(s.kind==='merchant'&&dP<120&&G.rep[s.faction]<-30){const a=Math.atan2(s.y-G.y,s.x-G.x);tgt={x:s.x+Math.cos(a)*100,y:s.y+Math.sin(a)*100}}
     if(!tgt){chooseTarget(s);continue}
     const dx=tgt.x-s.x,dy=tgt.y-s.y,d=Math.hypot(dx,dy);
@@ -745,17 +747,17 @@ function checkEncounters(){
 function newDay(){
   G.daysAtSea++;
   const st=shipStats(),crew=G.ship.crew;
-  const use=crew/10*(st.galley?.75:1);
+  const use=crew/10*(st.galley?.75:1)*(G.pet&&G.pet.kind==='cat'?.92:1);
   const ate=Math.min(G.cargo.food,use);G.cargo.food=+(G.cargo.food-ate).toFixed(2);
   const drank=Math.min(G.cargo.water,use*1.15);G.cargo.water=+(G.cargo.water-drank).toFixed(2);
-  let dm=artOf().dm-.6+(hasOfficer('quartermaster')?.4:0)+lead()*.08+(st.galley?1:0);
+  let dm=artOf().dm+(G.pet&&G.pet.kind==='dog'?.3:0)-.6+(hasOfficer('quartermaster')?.4:0)+lead()*.08+(st.galley?1:0);
   const rumUse=crew/25;if(G.cargo.rum>=rumUse){G.cargo.rum=+(G.cargo.rum-rumUse).toFixed(2);dm+=1}else{dm-=1.5}
   if(ate<use-.01){dm-=5;const lost=Math.ceil(crew*.03);G.ship.crew-=lost;log(`No provisions. ${lost} crew starve.`,'bad')}
   if(drank<use*1.15-.01){dm-=8;const lost=Math.ceil(crew*.05);G.ship.crew-=lost;log(`The water casks are dry. ${lost} crew die of thirst.`,'bad')}
   G.morale=clamp(G.morale+dm,0,100);if(G.morale<=12&&G.ship.crew>=6&&G.t>(G.mutinyT||0)&&Math.random()<.35){G.mutinyT=G.t+10;setTimeout(mutinyEvent,250)}
   // sickness
   const sh=G.ship;
-  if(sh.sick>0){const need=Math.ceil(sh.sick/6);let rec=.12,die=.06;if(G.cargo.medicine>=need){G.cargo.medicine-=need;rec=.35;die=.02}
+  if(sh.sick>0){const need=Math.ceil(sh.sick/6);let rec=.12,die=.06;if(G.pet&&G.pet.kind==='cat'){rec+=.08;die*=.7}if(G.cargo.medicine>=need){G.cargo.medicine-=need;rec=.35;die=.02}
     if(st.sickbay){rec+=.15;die/=2}if(hasOfficer('surgeon')){rec+=.1;die/=2}
     let r=0,dd=0;for(let i=0;i<sh.sick;i++){const x=Math.random();if(x<die)dd++;else if(x<die+rec)r++}
     sh.sick-=r+dd;sh.crew-=dd;if(dd)log(`${dd} sick crew buried at sea.`,'bad')}
@@ -764,7 +766,7 @@ function newDay(){
   if(st.carp&&sh.hull<st.hull)sh.hull=Math.min(st.hull,sh.hull+st.carp);
   if(G.player.hp<G.player.maxhp)G.player.hp=Math.min(G.player.maxhp,G.player.hp+2);
   for(const o of G.officers)o.hp=Math.min(o.maxhp,o.hp+2);
-  G.wind+=rand(-.25,.25);colonyDay();ageTick();{const pw=G.weather;G.weather=rollWeather(G.weather,regionAt(G.x,G.y));if(G.weather!==pw){const m={storm:'Black clouds pile up. A storm is coming on.',rain:'Rain sweeps in over the water.',fog:'A thick sea fog rolls in.',cloudy:'The sky clouds over.',clear:'The skies clear.'}[G.weather];if(m)log(m,G.weather==='storm'?'bad':'')}}rivalTick();
+  G.wind+=rand(-.25,.25);colonyDay();ageTick();{const pw=G.weather;G.weather=rollWeather(G.weather,regionAt(G.x,G.y));if(G.weather!==pw){const m={storm:'Black clouds pile up. A storm is coming on.',rain:'Rain sweeps in over the water.',fog:'A thick sea fog rolls in.',cloudy:'The sky clouds over.',clear:'The skies clear.'}[G.weather];if(m)log(m,G.weather==='storm'?'bad':'')}}rivalTick();bountyTick();
   for(const q of G.quests)if(q.deadline&&!q.done&&!q.failed&&G.day>q.deadline){q.failed=true;log(`Contract failed: ${q.title}.`,'bad');if(q.type==='deliver')repAdd(PS(q.to).faction,-5);if(q.type==='job')repAdd(q.f,-4)}
   if(sh.crew<=0){gameOver('The last of your crew is gone. The ship drifts on, a ghost among the cays.');return}
   if(G.morale<12&&Math.random()<.28){mutinyEvent();return}
@@ -966,7 +968,7 @@ ACT.openCaptain=()=>{const p=G.player;const it=s=>ITEMS[p.gear[s]].n;
   ${stat('sword','Swordplay','blade damage, dodge')}${stat('gun','Marksmanship','pistol damage, accuracy')}${stat('sail','Seamanship','ship speed and turning')}${stat('trade','Trade','better prices')}${stat('lead','Leadership','morale, raids')}</div>
   <div class="card"><div class="lbl">Gear</div><div class="stat"><span>Blade</span><b>${it('blade')}</b></div><div class="stat"><span>Firearm</span><b>${it('gun')}</b></div><div class="stat"><span>Coat</span><b>${it('coat')}</b></div><div class="stat"><span>Hat</span><b>${it('hat')}</b></div>
   <div class="lbl" style="margin-top:6px">Age &amp; scars</div><div class="stat"><span>Age</span><b>${Math.floor(G.player.age||28)} <span class="muted">${ageWord(G.player.age||28)}</span></b></div>${(()=>{const L=G.player.look,x=[];if(L.patch)x.push('Lost an eye');if(L.inj&1)x.push('Peg leg');if(L.inj&2)x.push('Hook hand');if(L.er===2)x.push('Torn ear');if((L.scars||[]).length)x.push((L.scars.length)+' battle scar'+(L.scars.length>1?'s':''));return `<div class="stat"><span>Wounds</span><b>${x.length?esc(x.join(', ')):'Unmarked, so far'}</b></div>`+((G.player.wounds||[]).slice(-3).reverse().map(w=>`<p class="muted" style="font-size:12px;margin:2px 0">Day ${w.d}: ${esc(w.m)}</p>`).join(''))})()}
-  ${G.rival?`<div class="lbl" style="margin-top:6px">Nemesis</div><div class="stat"><span>${esc(G.rival.full)}</span><b>${G.rival.alive?`Bested ${G.rival.beat} of 3`:esc(G.rival.fate)}</b></div>`:''}<div class="lbl" style="margin-top:6px">Record</div><div class="stat"><span>Prizes taken</span><b class="mono">${G.stats.prizes}</b></div><div class="stat"><span>Ships sunk</span><b class="mono">${G.stats.sunk}</b></div><div class="stat"><span>Towns raided</span><b class="mono">${G.stats.raids}</b></div><div class="stat"><span>Allegiance</span><b>${esc(allegianceLine())}</b></div></div></div>
+  ${G.pet?`<div class="lbl" style="margin-top:6px">Companion</div><div class="stat"><span>${esc(G.pet.name)}</span><b>${PETS[G.pet.kind].n}</b></div>`:''}${Object.entries(G.bounty||{}).some(([k,v])=>v>0)?`<div class="lbl" style="margin-top:6px">Price on your head</div>${Object.entries(G.bounty).filter(([k,v])=>v>0).map(([k,v])=>`<div class="stat"><span>${flag(k)} ${FACTIONS[k].name}</span><b class="mono bad">${fmt(v)}</b></div>`).join('')}`:''}${G.rival?`<div class="lbl" style="margin-top:6px">Nemesis</div><div class="stat"><span>${esc(G.rival.full)}</span><b>${G.rival.alive?`Bested ${G.rival.beat} of 3`:esc(G.rival.fate)}</b></div>`:''}<div class="lbl" style="margin-top:6px">Record</div><div class="stat"><span>Prizes taken</span><b class="mono">${G.stats.prizes}</b></div><div class="stat"><span>Ships sunk</span><b class="mono">${G.stats.sunk}</b></div><div class="stat"><span>Towns raided</span><b class="mono">${G.stats.raids}</b></div><div class="stat"><span>Allegiance</span><b>${esc(allegianceLine())}</b></div></div></div>
   <h3>Officers</h3><div class="cards">${G.officers.map((o,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="lbl">${CLASSES[o.cls].n}</span></div><canvas data-look="off:${o.id}" data-anim="1" width="78" height="108" style="width:78px;image-rendering:pixelated;align-self:center"></canvas>${bar(o.hp,o.maxhp)}<p>${o.hp}/${o.maxhp} hp. ${CLASSES[o.cls].perk}.</p><button class="btn sm red" data-a="dismiss" data-i="${i}">Dismiss</button></div>`).join('')||'<p class="muted">No officers. Hire them in taverns.</p>'}</div></div>`)};
 ACT.pt=d=>{G.player.st[d.k]++;G.player.pts--;ACT.openCaptain()};
 ACT.dismiss=d=>{const o=G.officers.splice(+d.i,1)[0];log(`${o.name} goes ashore.`);ACT.openCaptain()};
@@ -989,6 +991,7 @@ function addXP(n){const p=G.player;p.xp+=n;while(p.xp>=p.lvl*100){p.xp-=p.lvl*10
 
 // ================= encounters =================
 function encounter(s){
+  if(s.hunter){S.enc=s;const t=SHIPS[s.type],f=s.faction;openModal(`<div class="mh"><div class="row" style="gap:12px;flex-wrap:nowrap"><canvas class="porbig" data-look="ship:${s.id}" data-por="1" data-emo="smug" width="56" height="56"></canvas><div><div class="lbl bad">${flag(f)} Bounty hunter · ${t.n} · ${s.guns} guns</div><h2>${esc(s.name)}</h2></div></div><span class="lbl bad">${fmt(bountyOf(f))} on your head</span></div><div class="mb"><p class="prose">Captain ${esc(s.captain)} has your face on a poster pinned to the mainmast and a ${FACTIONS[f].adj} commission in a pocket. "${fmt(bountyOf(f))} pieces of eight, captain. Strike your colours and I promise you a fair trial before they hang you."</p><div class="row"><button class="btn red" data-a="encAttack">Clear for action</button><button class="btn" data-a="encLeave">Try to outrun</button></div></div>`);return}
   if(s.rival&&G.rival){S.enc=s;const R0=G.rival,t=SHIPS[s.type];openModal(`<div class="mh"><div class="row" style="gap:12px;flex-wrap:nowrap"><canvas class="porbig" data-look="ship:${s.id}" data-por="1" data-emo="${R0.beat>=2?'angry':'smug'}" width="56" height="56"></canvas><div><div class="lbl bad">Your nemesis · ${t.n} · ${s.guns} guns · ~${Math.round(s.crew/10)*10} crew</div><h2>${esc(R0.full)}</h2></div></div><span class="lbl bad">Bested ${R0.beat} of 3</span></div><div class="mb"><p class="prose">The ${esc(s.name)} runs up a red flag: no quarter. ${esc(R0.short)} stands at her rail. ${esc(rivalLine())}</p><p class="muted">Board her and you can call ${RP().him} out to single combat.</p><div class="row"><button class="btn red" data-a="encAttack">Clear for action</button><button class="btn" data-a="encLeave">Try to outrun</button></div></div>`);return}
   const t=SHIPS[s.type],f=s.faction;const host=hostileShip(s);
   const rel=s.kind==='pirate'?(host?'Hostile':'Friendly (Brethren)'):host?'Hostile':G.rep[f]<0?'Wary':'Peaceful';
@@ -1003,7 +1006,7 @@ function encounter(s){
    <div class="row"><button class="btn red" data-a="encAttack">${host?'Clear for action':'Attack'}</button>${!host?`<button class="btn" data-a="encHail">Hail</button>`:''}<button class="btn" data-a="encLeave">${host?'Try to outrun':'Sail on'}</button></div></div>`)}
 ACT.encAttack=()=>{const s=S.enc;closeModal();if(!hostileShip(s))attackRep(s.faction,s.kind);startBattle(s)};
 ACT.encLeave=()=>{const s=S.enc;if(!hostileShip(s)){closeModal();return}
-  const ch=clamp(.45+(shipStats().speed-SHIPS[s.type].speed)*1.6+G.player.st.sail*.03,.12,.9);
+  const ch=clamp(.45+(shipStats().speed-SHIPS[s.type].speed)*1.6+G.player.st.sail*.03+(G.pet&&G.pet.kind==='parrot'?.1:0),.12,.9);
   if(Math.random()<ch){s.cool=G.t+3;closeModal();log(`You show ${s.name} a clean pair of heels.`,'good')}else{closeModal();log(`${s.name} runs you down. Battle!`,'bad');startBattle(s)}};
 ACT.encHail=()=>{const s=S.enc;let txt;
   if(s.kind==='merchant')txt=pick([`"We carry ${Object.keys(s.cargo).map(g=>GOODS[g].n.toLowerCase()).join(' and ')}, bound for port. Fair winds, captain."`,`The master shouts across that the ${pick(PORTS).name} market is glutted. He seems eager to be on his way.`]);
@@ -1118,7 +1121,7 @@ function finishShip(s){if(s.rival)rivalBeaten(!!s._sunk);questShip(s);if(s.bount
 // ================= loot =================
 let LOOT=null;
 function showLoot(s,boarded){enterMap();
-  if(!LOOT||LOOT.s!==s){LOOT={s,cargo:Object.assign({},s.cargo),gold:s.gold,prisoners:Math.round(s.crew*rand(.2,.45)),taken:false};{const k=Math.round(LOOT.gold*artOf().keep);LOOT.cut=LOOT.gold-k;LOOT.gold=k;G.gold+=k}G.stats.prizes++;addXP(30*SHIPS[s.type].tier);G.morale=clamp(G.morale+artOf().pm,0,100);LOOT.cargo.shot=(LOOT.cargo.shot||0)+ri(5,25);LOOT.cargo.food=(LOOT.cargo.food||0)+ri(5,20);LOOT.cargo.water=(LOOT.cargo.water||0)+ri(5,20)}
+  if(!LOOT||LOOT.s!==s){LOOT={s,cargo:Object.assign({},s.cargo),gold:s.gold,prisoners:Math.round(s.crew*rand(.2,.45)),taken:false};{const k=Math.round(LOOT.gold*artOf().keep);LOOT.cut=LOOT.gold-k;LOOT.gold=k;G.gold+=k;if(G.pet&&G.pet.kind==='monkey'){const x=Math.round(k*.15)+ri(5,25);G.gold+=x;LOOT.gold+=x;log(`${G.pet.name} filches an extra purse from the prize: +${x} gold.`,'good')}}G.stats.prizes++;addXP(30*SHIPS[s.type].tier);G.morale=clamp(G.morale+artOf().pm,0,100);LOOT.cargo.shot=(LOOT.cargo.shot||0)+ri(5,25);LOOT.cargo.food=(LOOT.cargo.food||0)+ri(5,20);LOOT.cargo.water=(LOOT.cargo.water||0)+ri(5,20)}
   const L=LOOT,t=SHIPS[s.type];const ss=shipStats();
   const rows=Object.entries(L.cargo).filter(([g,n])=>n>=1).map(([g,n])=>`<tr><td>${GOODS[g].n}</td><td class="n">${Math.floor(n)}</td><td style="text-align:right"><div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:nowrap"><button class="btn sm" data-a="ltake" data-g="${g}" data-n="10">Take 10</button><button class="btn sm" data-a="ltake" data-g="${g}" data-n="all">Take all</button></div></td></tr>`).join('');
   openModal(`<div class="mh"><div><div class="lbl">${flag(s.faction)} Prize taken</div><h2>${esc(s.name)}</h2></div><span class="mono">+${fmt(L.gold)} gold</span></div><div class="mb">
@@ -1172,7 +1175,7 @@ function nextTurn(){
       if(u.side==='f'){renderBoard();setTimeout(()=>aiTurn(u),750)}else renderBoard();return}}
   // end of round: deck melee
   if(BD.round>0&&!BD.duel&&!BD.noShip){const bon=crewBonus();const fl=Math.min(BD.crewF,Math.round(BD.crewA*rand(.04,.1)*(1+BD.armory))),al=Math.min(BD.crewA,Math.round(BD.crewF*rand(.04,.1)));BD.crewF-=fl;BD.crewA-=al;BD.log=`In the melee on deck your crew cut down ${fl} and lose ${al}. ${bon>0?'Your numbers tell.':bon<0?'They have the numbers.':''}`}
-  BD.round++;BD.queue=[...BD.allies,...BD.foes].sort((a,b)=>(b.spd+rand(0,3))-(a.spd+rand(0,3)));
+  BD.round++;BD.queue=[...BD.allies,...BD.foes].sort((a,b)=>(b.spd+rand(0,3))-(a.spd+rand(0,3)));if(BD.round>1)petAttack();
   if(BD.round>1){renderBoard();setTimeout(nextTurn,700)}else nextTurn();
 }
 function dmgRoll(u,sk,t){const base=sk.type==='gun'?u.gun:u.mel;const bon=crewBonus()*(u.side==='a'?1:-1);let dmg=rand(base[0],base[1])*(sk.mult||1)*(1+bon)*(u.buff?1.2:1);
@@ -1213,7 +1216,7 @@ function renderBoard(){
   const cur=BD.cur;let skills='';
   if(cur&&cur.side==='a')skills=cur.skills.map(k=>{const sk=SKILLS[k];const ok=usable(cur,k);return `<button class="btn skill ${BD.sel===k?'on':''}" data-a="bskill" data-k="${k}" ${ok?'':'disabled'}><span>${sk.n}</span><small>${sk.d}${cur.cd[k]>0?` · ready in ${cur.cd[k]}`:''}${!sk.from.includes(rankOf(cur))?` · needs rank ${sk.from.join('/')}`:''}</small></button>`}).join('');
   const bon=crewBonus();
-  $('#board').innerHTML=`<canvas id="bfxu"></canvas><div class="row" style="justify-content:space-between"><div><div class="lbl">${BD.noShip?'Mutiny':BD.duel?'Single combat':'Boarding action'} · round ${BD.round}</div><h2>${esc(BD.s.name)}</h2></div><div class="row">${BD.duel||BD.noShip?`<div class="sbox" style="width:auto"><div class="lbl">${BD.duel?'Single combat':'Mutiny'}</div><div class="mono">${BD.duel?'No quarter':'Win or be marooned'}</div></div>`:''}<div class="sbox" style="width:auto;${BD.duel||BD.noShip?'display:none':''}"><div class="lbl">Melee on deck</div><div class="mono">Your crew ${BD.crewA} · Theirs ${BD.crewF}</div><div class="lbl ${bon>0?'good':bon<0?'bad':''}">${bon>0?'+':''}${Math.round(bon*100)}% damage from numbers</div></div>${BD.noFlee||BD.duel?'':'<button class="btn red" data-a="bflee">Cut the grapples</button>'}${BD.s.rival&&!BD.duel&&BD.foes.some(f=>f.rival)&&BD.allies.some(a=>a.ref==='player')&&BD.cur&&BD.cur.side==='a'?`<button class="btn pri" data-a="bduel">Call ${RP().him} out</button>`:''}<button class="btn" data-a="sound">${SND.on?'Sound on':'Sound off'}</button></div></div>
+  $('#board').innerHTML=`<canvas id="bfxu"></canvas><div class="row" style="justify-content:space-between"><div><div class="lbl">${BD.noShip?'Mutiny':BD.duel?'Single combat':'Boarding action'} · round ${BD.round}</div><h2>${esc(BD.s.name)}</h2></div><div class="row">${BD.duel||BD.noShip?`<div class="sbox" style="width:auto"><div class="lbl">${BD.duel?'Single combat':'Mutiny'}</div><div class="mono">${BD.duel?'No quarter':'Win or be marooned'}</div></div>`:''}<div class="sbox" style="width:auto;${BD.duel||BD.noShip?'display:none':''}"><div class="lbl">Melee on deck</div><div class="mono">Your crew ${BD.crewA} · Theirs ${BD.crewF}</div><div class="lbl ${bon>0?'good':bon<0?'bad':''}">${bon>0?'+':''}${Math.round(bon*100)}% damage from numbers</div></div>${BD.noFlee||BD.duel?'':'<button class="btn red" data-a="bflee">Cut the grapples</button>'}${BD.s.rival&&!BD.duel&&BD.foes.some(f=>f.rival)&&BD.allies.some(a=>a.ref==='player')&&BD.cur&&BD.cur.side==='a'?`<button class="btn pri" data-a="bduel">Call ${RP().him} out</button>`:''}<button class="btn" data-a="sound">${SND.on?'Sound on':'Sound off'}</button><button class="btn" data-a="music">${MUS.on?'Music on':'Music off'}</button></div></div>
   <div class="deck"><div class="party">${[...BD.downed.filter(x=>x.side==='a'),...[...BD.allies].reverse()].map(u=>unit(u,false)).join('')}</div><div class="party">${[...BD.foes,...BD.downed.filter(x=>x.side==='f')].map(u=>unit(u,true)).join('')}</div></div>
   <div class="blog">${esc(BD.log)}</div>
   <div class="lbl" style="text-align:center">${cur?(cur.side==='a'?`${esc(cur.name)}'s turn · rank ${rankOf(cur)}${BD.sel?' · pick a target':''}`:`${esc(cur.name)} acts…`):''}</div>
@@ -1225,7 +1228,7 @@ function boardWriteBack(){S.woundText='';{const W=[];for(const u of[...BD.allies
   G.officers=G.officers.filter(o=>!deadOff.includes(o));deadOff.forEach(o=>log(`${o.name} died of wounds.`,'bad'));
   const lost=BD.crewA0-BD.crewA;G.ship.crew=Math.max(1,G.ship.crew-lost);G.ship.sick=Math.min(G.ship.sick,G.ship.crew);if(lost>0)log(`${lost} crew fell in the boarding.`,'bad')}
 function boardEnd(win,done){if(!done){BD.over=true;BD.victor=win?'a':'f';BD.cur=null;BD.sel=null;BD.log=win?'They throw down their arms! The ship is yours.':'Your boarders are overwhelmed!';renderBoard();setTimeout(()=>boardEnd(win,true),1700);return}
-  boardWriteBack();$('#board').hidden=true;const s=BD.s;if(BD.onEnd){BD.onEnd(win);return}
+  if(BD._ended)return;BD._ended=true;boardWriteBack();$('#board').hidden=true;const s=BD.s;if(BD.onEnd){BD.onEnd(win);return}
   if(win){s.crew=Math.max(0,BD.crewF);addXP(25);showLoot(s,true)}
   else{const g=Math.floor(G.gold*.5);G.gold-=g;for(const k of TRADE_GOODS)G.cargo[k]=0;G.cargo.rum=Math.floor(G.cargo.rum/2);G.ship.crew=Math.max(4,Math.floor(G.ship.crew*.5));G.ship.sick=Math.min(G.ship.sick,G.ship.crew);G.player.hp=1;G.morale=clamp(G.morale-25,0,100);s.cool=G.t+5;if(s.rival&&G.rival){G.rival.won++;s.cool=G.t+8;const m=woundRoll('player','crit');if(m)S.woundText=(S.woundText?S.woundText+' ':'')+m+' A gift from '+G.rival.short+'.';log(`${G.rival.full} laughs as ${RP().he} sails off with your gold.`,'bad')}
     enterMap();openModal(`<div class="mh"><h2>Overwhelmed</h2></div><div class="mb"><p class="prose">You come to on your own deck with a split scalp. The ${esc(s.name)}'s crew have stripped your hold, emptied half your strongbox (${fmt(g)} gold) and gone, laughing. Your surviving crew stare at you, wondering if you are still fit to be captain.</p>${S.woundText?`<p class="prose bad" style="margin-top:4px">${esc(S.woundText)}</p>`:''}${(S.woundText='')}<div class="row"><button class="btn pri" data-a="close">Lick your wounds</button></div></div>`)}}
@@ -2030,7 +2033,7 @@ function allegianceLine(){return G.allegiance?`${RANKS[G.allegiance][G.rank]}, $
 function addMerit(f,n){G.merit=G.merit||{};G.merit[f]=(G.merit[f]||0)+n;if(G.allegiance===f){const r=rankFor(f);if(r>G.rank){G.rank=r;log(`Promoted! ${FACTIONS[f].name} names you ${RANKS[f][r]}.`,'good')}}}
 function expel(why){const f=G.allegiance;if(!f)return;G.allegiance=null;G.rank=0;syncMarque();log(`${why}. ${FACTIONS[f].name} strikes your name from its rolls.`,'bad')}
 function yardDisc(id){let d=PS(id).faction==='pirates'?1.25:1;if(G.allegiance&&PS(id).faction===G.allegiance)d*=1-.1-.05*G.rank;return d}
-function hostileShip(s){if(s.rival)return true;if(G.allegiance&&s.faction===G.allegiance)return false;if(s.kind==='pirate')return G.rep.pirates<25;if(s.kind==='navy')return G.rep[s.faction]<-20||!!(G.allegiance&&atWar(G.allegiance,s.faction));return false}
+function hostileShip(s){if(s.rival||s.hunter)return true;if(G.allegiance&&s.faction===G.allegiance)return false;if(s.kind==='pirate')return G.rep.pirates<25;if(s.kind==='navy')return G.rep[s.faction]<-20||!!(G.allegiance&&atWar(G.allegiance,s.faction));return false}
 function attackRep(f,kind){const A=G.allegiance;
   if(f==='pirates'){repAdd('pirates',A==='pirates'?-25:-6);for(const n of NATIONS)repAdd(n,3);if(A==='pirates')expel('You attacked your own Brethren');return}
   if(A===f){repAdd(f,-40);expel(`You fired on a ${FACTIONS[f].adj} ship`);return}
@@ -2596,7 +2599,7 @@ function renderWHud(){const s=S.scene,k=s.kind,col=!!(s.col||k==='colony');let b
   b+=`<button class="btn" data-a="openCaptain">Captain</button>`;if(W3.ok)b+=`<button class="btn" data-a="wview" aria-label="Switch view">${S.use3d?'2D':'3D'}</button>`;
   $('#whud').innerHTML=`<div class="sbox wtitle"><div class="lbl">${esc(s.sub||'')}</div><div class="nm">${esc(s.title)}</div></div><canvas id="wmini" width="132" height="132" aria-label="Minimap"></canvas><div class="wbtns">${b}</div><button id="wprompt" class="btn pri" data-a="wact" hidden></button><div id="wjoy" aria-label="Move"><i></i></div><div class="whint">WASD or tap to walk · E to interact · C captain · L log</div>`;drawMinimap()}
 function renderPrompt(){const b=$('#wprompt');if(!b)return;const a=S.near,t=a?a.label:'';if(b._t!==t){b._t=t;b.hidden=!a;b.innerHTML=a?`${esc(t)} <span class="keys">E</span>`:''}}
-function allActs(){const s=S.scene,a=s.acts.slice();for(const n of s.npcs)a.push({x:n.x,y:n.y-.2,label:n.animal?`Look at ${n.name.toLowerCase()}`:`Talk to ${n.short||n.name}`,fn:()=>talk(n),r:1.25,npc:n});return a}
+function allActs(){const s=S.scene,a=s.acts.slice();for(const n of s.npcs)a.push({x:n.x,y:n.y-.2,label:n.animal?(n.pet?`Pat ${n.name}`:`Look at ${n.name.toLowerCase()}`):`Talk to ${n.short||n.name}`,fn:()=>talk(n),r:1.25,npc:n});return a}
 function nearestAct(){let best=null,bd=1e9;for(const a of allActs()){const d=Math.hypot(a.x-S.me.x,a.y-S.me.y);if(d<a.r&&d<bd){bd=d;best=a}}return best}
 function walkTap(sx,sy){let wx,wy;if(S.use3d){const p=tap3D(sx,sy);if(!p)return;wx=p.x;wy=p.y}else{const c=S.cam;wx=((sx-W/2)/c.z+c.x)/TS;wy=((sy-H/2)/c.z+c.y)/TS}let hit=null,bd=S.use3d?1.4:1.1;
   for(const a of allActs()){const ay=a.npc?a.y-1:a.y-.6;const d=Math.hypot(a.x-wx,ay-wy);if(d<bd){bd=d;hit=a}}
@@ -2618,6 +2621,7 @@ function drawAnimal(n,now,g){g=g||ctx;const x=n.x*TS,y=n.y*TS,f=n.flip?-1:1,bob=
   else if(n.animal==='cat'){PX(g,-4,-6,7,3,'#6a6a6a');PX(g,2,-9,4,4,'#6a6a6a');PX(g,2,-10,1,1,'#6a6a6a');PX(g,5,-10,1,1,'#6a6a6a');PX(g,-6,-9,1,4,'#6a6a6a');PH(g,4,-8,'#e8d040')}
   else if(n.animal==='pig'){PX(g,-5,-7,9,5,'#e8a8a0');PX(g,3,-8,4,4,'#e8a8a0');PX(g,6,-7,2,2,'#d08880');PX(g,-4,-2,2,2,'#c88880');PX(g,2,-2,2,2,'#c88880');PH(g,4,-7,'#000')}
   else if(n.animal==='goat'){PX(g,-5,-8,8,5,'#e8e0d0');PX(g,2,-11,4,4,'#e8e0d0');PX(g,3,-13,1,2,'#8a7a5a');PX(g,5,-13,1,2,'#8a7a5a');PX(g,5,-8,1,2,'#c8c0b0');PX(g,-4,-3,1,3,'#8a7a5a');PX(g,1,-3,1,3,'#8a7a5a')}
+  else if(n.animal==='monkey'){const sw=Math.sin(now/200)*1;PX(g,-6,-9+sw,1,3,'#5a3a20');PX(g,-5,-10+sw,2,1,'#5a3a20');PX(g,-5,-6,2,1,'#5a3a20');PX(g,-3,-8,5,5,'#7a5232');PX(g,1,-12,4,4,'#7a5232');PX(g,2,-11,3,2,'#d8b088');PH(g,3,-11,'#000');PX(g,0,-11,1,1,'#d8b088');PX(g,-2,-3,1,3,'#5a3a20');PX(g,1,-3,1,3,'#5a3a20');PX(g,2,-7,2,1,'#5a3a20')}
   g.restore()}
 function drawWalker(c,now,isMe){if(c.animal)return drawAnimal(c,now);const x=c.x*TS,y=c.y*TS;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y,6,2.2,0,0,6.3);ctx.fill();
   let pose='idle',f=0;if(c.pose==='down')pose='down';else if(c.moving){pose='walk';f=Math.floor(c.dist*2.6)%4}else{c.ph=c.ph??Math.random()*3000;f=Math.floor((now+c.ph)/620)%2}
@@ -3175,6 +3179,7 @@ function drawBoardScene(now,dt){const cv=document.getElementById('bscene');if(!c
   // a boarder swings across on a line
   BD.nextSwing-=dt;if(BD.nextSwing<=0&&!BD.swing&&!BD.noShip){BD.nextSwing=5+Math.random()*5;const ax=x0+span*.3,ay=oy-(oy-topY)*.6;BD.swing={t:0,ax,ay,L:randomLook(Math.random()<.5?'pirates':(BD.s.faction==='pirates'?'pirates':BD.s.faction),'crew'),dir:Math.random()<.5?1:-1};sfx('whoosh',.4)}
   if(BD.swing){const s=BD.swing;s.t+=dt;const k=s.t/1.6;if(k>=1)BD.swing=null;else{const a=-.9+k*1.8,len=(yb-s.ay)*.85,px=s.ax+Math.sin(a)*len*s.dir,py=s.ay+Math.cos(a)*len;g.strokeStyle='#2a1c10';g.lineWidth=1.5;g.beginPath();g.moveTo(s.ax,s.ay);g.lineTo(px,py-fh*.4);g.stroke();const sp=spriteFor(s.L,'f','cutlass','cheer',1,'shout',0),dh=fh*1.05,dw=dh*sp.width/sp.height;g.save();g.translate(px,py);if(s.dir<0)g.scale(-1,1);g.drawImage(sp,-dw/2,-dh*.45,dw,dh);g.restore()}}
+  drawPetBoard(g,uh);
   for(const p of BD.embers){p.t+=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx+=Math.sin(p.t*6)*20*dt;g.fillStyle=`rgba(255,${180-p.t*40|0},70,${1-p.t/p.life})`;g.fillRect(p.x,p.y,2,2)}BD.embers=BD.embers.filter(p=>p.t<p.life);
   gr=g.createRadialGradient(w/2,h*.55,Math.min(w,h)*.35,w/2,h*.55,Math.max(w,h)*.8);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(10,4,2,.45)');g.fillStyle=gr;g.fillRect(0,0,w,h);
   g.restore();
@@ -3264,7 +3269,7 @@ function drawRaidUnit(u,fc){const A=u.side==='A';ctx.fillStyle='rgba(0,0,0,.35)'
   ctx.fillStyle=A?pick2(u):fc;ctx.fillRect(u.x-2,u.y-3,4,3.5);ctx.fillStyle='#d8a878';ctx.fillRect(u.x-1.2,u.y-5.4,2.4,2.4);ctx.fillStyle=A?'#7a2418':'#1a1a1a';ctx.fillRect(u.x-1.5,u.y-6,3,1);ctx.strokeStyle='#3a3a3a';ctx.lineWidth=.7;ctx.beginPath();ctx.moveTo(u.x+(A?1.5:-1.5),u.y-2);ctx.lineTo(u.x+(A?5:-5),u.y-4);ctx.stroke()}
 const pick2=u=>u._c||(u._c=pick(['#e8dcc0','#b8322a','#3a5a8a','#c9a24a','#6a8a4a','#d8d0c0']));
 
-setTimeout(()=>document.querySelectorAll('[data-a="sound"]').forEach(b=>b.textContent=SND.on?'Sound on':'Sound off'),0);
+setTimeout(()=>{document.querySelectorAll('[data-a="sound"]').forEach(b=>b.textContent=SND.on?'Sound on':'Sound off');document.querySelectorAll('[data-a="music"]').forEach(b=>b.textContent=MUS.on?'Music on':'Music off')},0);
 // ================= the nemesis: one captain who will not let you be =================
 const RP=()=>{const f=G.rival&&G.rival.fem;return{he:f?'she':'he',He:f?'She':'He',his:f?'her':'his',His:f?'Her':'His',him:f?'her':'him'}};
 const RIVAL_NICK=['the Butcher','Red-Hand','the Shark','Iron Jaw','Black Bart','the Gentleman','Bloody','the Hangman','Dead-Eye','Cutlass'];
@@ -3366,7 +3371,7 @@ function diceReveal(caller){const D=DICE;D.reveal=true;D.turn=null;const n=count
   if(loser==='me'){D.nMe--;D.npcEmo='happy'}else{D.nAi--;D.npcEmo='angry'}sfx(loser==='me'?'thud':'clash',.5);
   if(D.nMe<=0||D.nAi<=0){D.phase='over';if(D.nAi<=0){G.gold+=D.stake;D.log+=` ${nm} slams down the cup and pushes ${fmt(D.stake)} gold across the table.`;
       if(D.stake>=50&&Math.random()<.3&&!G.quests.some(q=>q.type==='treasure'&&!q.done)){const q=addTreasure();D.log+=` Short of coin, ${nm} throws in a stained chart marking ${q.island}.`}else if(Math.random()<.3)D.log+=` "Here is something for free: ${makeRumor()}"`}
-    else{G.gold-=D.stake;D.log+=` You lose ${fmt(D.stake)} gold.`}}
+    else{const lost=Math.min(G.gold,D.stake);G.gold-=lost;D.log+=` You lose ${fmt(lost)} gold.`}}
   D.roll=false;renderDice();if(D.phase==='play')setTimeout(()=>{if(DICE===D&&D.phase==='play'){diceNewRound(loser);renderDice()}},2800)}
 function renderDice(){const D=DICE,N=D.npc;let b='';
   if(D.phase==='stake')b=`<p class="prose">${esc(N.name)} rolls five dice under a leather cup and grins. "Liar's dice, captain. Ones are wild. Lose all five and you pay."</p><div class="row">${[10,50,200].map(v=>`<button class="btn ${G.gold>=v?'pri':''}" data-a="diceStake" data-v="${v}" ${G.gold>=v?'':'disabled'}>Wager ${v}</button>`).join('')}<button class="btn" data-a="close">Not tonight</button></div>`;
@@ -3381,6 +3386,113 @@ function renderDice(){const D=DICE,N=D.npc;let b='';
   openModal(`<div class="mh"><div class="row" style="gap:12px;flex-wrap:nowrap"><canvas class="porbig" data-look="dice" data-por="1" data-emo="${D.npcEmo||'smug'}" width="56" height="56"></canvas><div><div class="lbl">Liar's Dice${D.stake?` · for ${fmt(D.stake)} gold`:''}</div><h2>${esc(N.name)}</h2></div></div><span class="mono">${fmt(G.gold)} gold</span></div><div class="mb">${b}</div>`,true)}
 ACT.diceAgain=()=>{Object.assign(DICE,{phase:'stake',bid:null,npcEmo:'smug',stake:0});renderDice()};
 
+// ================= music: shanties, jigs and war drums, all synthesised =================
+const MUS={on:(()=>{try{return localStorage.getItem('bc_mus')!=='0'}catch(e){return true}})(),song:null,key:'',step:0,nextT:0,g:null};
+const NOTE={C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+function midiOf(n){const m=/^([A-G])(#|b)?(-?\d)$/.exec(n);if(!m)return null;return 12*(+m[3]+1)+NOTE[m[1]]+(m[2]==='#'?1:m[2]==='b'?-1:0)}
+const CHORD={Dm:['D','F','A'],C:['C','E','G'],A:['A','C#','E'],F:['F','A','C'],G:['G','B','D'],D:['D','F#','A'],Bb:['Bb','D','F'],E:['E','G#','B'],Am:['A','C','E']};
+function parseTrack(str,inst,v,at){let st=0;for(const tok of str.trim().split(/\s+/)){const[n,l]=tok.split(':');const d=+l||1;if(n!=='r'){if(/^[kstho]$/.test(n))(at[st]=at[st]||[]).push({i:n,d,v});else for(const nn of n.split('+')){const m=midiOf(nn);if(m!=null)(at[st]=at[st]||[]).push({i:inst,n:m,d,v})}}st+=d}return st}
+function chordTrack(chords,bar,at,o){chords.forEach((c,b)=>{const T=CHORD[c],r=midiOf(T[0]+'2'),s0=b*bar;
+  (at[s0]=at[s0]||[]).push({i:'bass',n:r,d:o.bassD||bar/2,v:1});if(o.five){const f5=midiOf(T[2]+'2')+(midiOf(T[2]+'2')<r?12:0);(at[s0+bar/2]=at[s0+bar/2]||[]).push({i:'bass',n:f5,d:bar/2,v:.8})}
+  if(o.eighths)for(let k=2;k<bar;k+=2)(at[s0+k]=at[s0+k]||[]).push({i:'bass',n:r+(k%8===4?12:0),d:2,v:.7});
+  for(const k of o.stabs||[])for(const nn of T)(at[s0+k]=at[s0+k]||[]).push({i:o.stabI||'pluck',n:midiOf(nn+(o.stabO||'4')),d:o.stabD||1,v:o.stabV||1});
+  if(o.drone)(at[s0]=at[s0]||[]).push({i:'drn',n:r,d:bar,v:1})})}
+const SONGS={
+  sea:()=>{const at={};const len=parseTrack('A4:2 D5:1 D5:2 E5:1 F5:2 E5:1 D5:3 C5:2 A4:1 C5:2 D5:1 E5:3 A4:3 A4:2 D5:1 D5:2 E5:1 F5:2 G5:1 F5:2 E5:1 D5:2 C5:1 A4:2 C5:1 D5:6 F5:2 F5:1 E5:2 D5:1 C5:2 A4:1 G4:3 A4:2 C5:1 D5:2 E5:1 F5:3 E5:3 F5:2 F5:1 E5:2 D5:1 C5:2 A4:1 G4:2 F4:1 E4:2 G4:1 A4:2 C5:1 D5:6','acc',1,at);
+    chordTrack(['Dm','Dm','C','A','Dm','Dm','C','Dm','F','C','Dm','A','F','C','Am','Dm'],6,at,{five:true,stabs:[1,2,4,5],stabV:.6});for(let s=0;s<len;s+=3)(at[s]=at[s]||[]).push({i:'h',d:1,v:s%6?.35:.6});return{len,unit:.2,at}},
+  night:()=>{const at={};const len=parseTrack('A4:2 D5:1 D5:2 E5:1 F5:2 E5:1 D5:3 C5:2 A4:1 C5:2 D5:1 E5:3 A4:3 A4:2 D5:1 D5:2 E5:1 F5:2 G5:1 F5:2 E5:1 D5:2 C5:1 A4:2 C5:1 D5:6','fid',.8,at);
+    chordTrack(['Dm','Dm','C','A','Dm','Dm','C','Dm'],6,at,{drone:true,stabs:[3],stabV:.5});return{len,unit:.3,at}},
+  jig:()=>{const at={};const a=parseTrack('G4:1 B4:1 D5:1 G5:1 D5:1 B4:1 C5:1 E5:1 G5:1 E5:1 C5:1 A4:1 B4:1 D5:1 G5:1 D5:1 B4:1 G4:1 A4:1 F#4:1 A4:1 D5:1 C5:1 A4:1 G4:1 B4:1 D5:1 G5:1 F#5:1 G5:1 E5:1 C5:1 E5:1 G5:1 E5:1 C5:1 D5:1 B4:1 G4:1 A4:1 F#4:1 D4:1 G4:3 G4:3 D5:2 E5:1 F#5:2 G5:1 E5:2 D5:1 C5:3 B4:2 C5:1 D5:2 B4:1 A4:3 F#4:3 D5:2 E5:1 F#5:2 G5:1 A5:2 G5:1 F#5:2 E5:1 D5:2 B4:1 A4:2 F#4:1 G4:6','fid',1,at);
+    chordTrack(['G','C','G','D','G','C','D','G','D','C','G','D','D','D','D','G'],6,at,{five:true,stabs:[1,2,4,5],stabI:'acc',stabV:.35,stabO:'4'});for(let s=0;s<a;s+=3)(at[s]=at[s]||[]).push({i:s%6?'h':'t',d:1,v:s%6?.4:.7});return{len:a,unit:.15,at}},
+  battle:()=>{const at={};const len=parseTrack('D4:6 A4:2 G4:4 F4:4 E4:6 F4:2 G4:8 F4:6 G4:2 F4:4 D4:4 E4:8 G4:4 E4:4','horn',1,at);
+    chordTrack(['Dm','Dm','Bb','C'],16,at,{eighths:true,bassD:2,drone:true,stabs:[0],stabI:'horn',stabO:'3',stabD:6,stabV:.55});
+    parseTrack('k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 k:2 h:2 s:2 h:2 k:2 k:2 s:2 h:2 k:2 h:2 s:2 t:1 t:1 k:1 t:1 t:1 t:1 s:1 s:1 s:1 s:1','',1,at);return{len,unit:.1,at}},
+  board:()=>{const at={};const o='A4:1 C5:1 E5:1 A5:1 E5:1 C5:1 A4:1 C5:1 ',o2='A4:1 C5:1 E5:1 G5:1 E5:1 C5:1 A4:1 E5:1 ',g='G4:1 B4:1 D5:1 G5:1 D5:1 B4:1 G4:1 B4:1 ',e='E4:1 G#4:1 B4:1 E5:1 B4:1 G#4:1 E4:1 G#4:1 ';
+    const len=parseTrack(o+o+o2+o2+g+g+e+e,'fid',.85,at);chordTrack(['Am','Am','G','E'],16,at,{eighths:true,bassD:2});
+    const d='k:2 h:1 h:1 s:2 h:2 k:1 k:1 h:2 s:2 h:2 ';parseTrack(d+d+d+'k:2 h:1 h:1 s:2 h:2 t:1 t:1 t:1 t:1 s:1 s:1 s:1 s:1','',1,at);return{len,unit:.085,at}}};
+function musOut(){const c=ac();if(!c)return null;if(!MUS.g){MUS.g=c.createGain();MUS.g.gain.value=0;MUS.g.connect(SND.m)}return MUS.g}
+function playSong(id,vol){const key=id+'|'+vol;if(MUS.key===key)return;const c=ac();if(!c)return;MUS.key=key;const g=musOut();
+  if(!id||!MUS.on){g.gain.setTargetAtTime(0,c.currentTime,.3);setTimeout(()=>{if(MUS.key===key)MUS.song=null},900);return}
+  if(MUS.song&&MUS.song.id===id){g.gain.setTargetAtTime(vol,c.currentTime,.6);return}
+  g.gain.setTargetAtTime(0,c.currentTime,.22);setTimeout(()=>{if(MUS.key!==key)return;const S2=SONGS[id]();S2.id=id;MUS.song=S2;MUS.step=0;MUS.nextT=c.currentTime+.12;g.gain.setTargetAtTime(vol,c.currentTime,.7)},650)}
+function playNote(c,t,e,u){const out=MUS.g,dur=e.d*u,v=e.v;
+  if(e.i==='k'){tone(c,t,.2,'sine',140,42,.42*v,out);return}if(e.i==='s'){nz(c,t,.13,'bandpass',1900,900,.8,.22*v,out);tone(c,t,.05,'triangle',210,150,.1*v,out);return}
+  if(e.i==='t'){tone(c,t,.22,'sine',170,85,.32*v,out);nz(c,t,.06,'lowpass',600,200,.7,.12*v,out);return}if(e.i==='h'){nz(c,t,.05,'highpass',6500,0,.7,.07*v,out);return}
+  const f=440*Math.pow(2,(e.n-69)/12);const g=c.createGain();g.connect(out);const env=(a,peak,rel)=>{g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,Math.max(t+a,t+dur-rel));g.gain.exponentialRampToValueAtTime(.0001,t+dur+.02)};
+  const osc=(type,det,dest)=>{const o=c.createOscillator();o.type=type;o.frequency.value=f;o.detune.value=det||0;o.connect(dest||g);o.start(t);o.stop(t+dur+.06);return o};
+  if(e.i==='acc'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2100;lp.connect(g);osc('sawtooth',-7,lp);osc('sawtooth',7,lp);osc('square',-1200,lp);env(.025,.05*v,.05)}
+  else if(e.i==='fid'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;lp.Q.value=1.2;lp.connect(g);const o=osc('sawtooth',0,lp);if(dur>.25){const l=c.createOscillator(),lg=c.createGain();l.frequency.value=5.6;lg.gain.value=9;l.connect(lg);lg.connect(o.detune);l.start(t+.08);l.stop(t+dur+.06)}env(.03,.055*v,.04)}
+  else if(e.i==='horn'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1150;lp.connect(g);osc('sawtooth',-4,lp);osc('square',4,lp);env(.07,.05*v,.08)}
+  else if(e.i==='bass'){osc('triangle');g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.2*v,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+Math.min(dur,.6)+.05)}
+  else if(e.i==='pluck'){osc('triangle');osc('sine',1200);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.05*v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+.38)}
+  else if(e.i==='drn'){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=500;lp.connect(g);osc('sawtooth',0,lp);osc('sine',1200,lp);env(.3,.025*v,.3)}}
+setInterval(()=>{const c=SND.c;if(!c||!SND.on||!MUS.on||!MUS.song||!MUS.g)return;const S2=MUS.song;if(MUS.nextT<c.currentTime-.5)MUS.nextT=c.currentTime+.05;
+  while(MUS.nextT<c.currentTime+.3){const st=MUS.step%S2.len;for(const e of S2.at[st]||[])playNote(c,MUS.nextT,e,S2.unit);MUS.step++;MUS.nextT+=S2.unit}},70);
+function musSync(){if(!SND.c)return;if(!SND.on){if(MUS.g)MUS.g.gain.value=0;MUS.key='';return}if(!MUS.on){playSong(null,0);return}const sc=S.screen;let id='sea',vol=.5;
+  if(sc==='map')id=G&&todOf(G.t)==='night'?'night':'sea';else if(sc==='battle'||sc==='raid'){id='battle';vol=.45}else if(sc==='board'){id='board';vol=.42}
+  else if(sc==='walk'&&S.scene){const tav=S.scene.npcs.some(n=>n.role==='Barkeep');if(tav){id='jig';vol=.55}else if(['deck','below'].includes(S.scene.kind)){id='sea';vol=.35}else if(['interior','fortin'].includes(S.scene.kind)){id='night';vol=.3}else{id='jig';vol=.3}}
+  else if(sc==='title'){id='sea';vol=.45}playSong(id,vol)}
+ACT.music=()=>{MUS.on=!MUS.on;try{localStorage.setItem('bc_mus',MUS.on?'1':'0')}catch(e){}if(MUS.on){ac();MUS.key=''}musSync();document.querySelectorAll('[data-a="music"]').forEach(b=>b.textContent=MUS.on?'Music on':'Music off')};
+
+// ================= wanted: every nation keeps a price on your head =================
+const BOUNTY_MIN=300;
+function bountyOf(f){return (G.bounty&&G.bounty[f])||0}
+function addBounty(f,n,why){if(!POWERS.includes(f)||f==='pirates')return;G.bounty=G.bounty||{};const was=bountyOf(f);G.bounty[f]=Math.round(was+n);
+  for(const th of[300,1500,5000])if(was<th&&G.bounty[f]>=th)log(th===300?`${FACTIONS[f].name} posts a price on your head: ${fmt(G.bounty[f])} gold for ${why}.`:th===1500?`Your face is on every ${FACTIONS[f].adj} wall now. The bounty stands at ${fmt(G.bounty[f])} gold.`:`${FACTIONS[f].name} will pay a fortune for you: ${fmt(G.bounty[f])} gold. Bounty hunters are sharpening their blades.`,'bad')}
+const _attackRep=attackRep;attackRep=function(f,kind){_attackRep(f,kind);if(!(G.allegiance&&G.allegiance!=='pirates'&&atWar(G.allegiance,f)))addBounty(f,kind==='navy'?350:200,'piracy')};
+{const _sk=ACT.sack;ACT.sack=()=>{const st=PS(R.id);addBounty(st.faction,1600,`sacking ${PORTMAP[R.id].name}`);_sk()};const _cl=ACT.claim;ACT.claim=()=>{const st=PS(R.id);if(!(G.marque&&atWar(G.marque,st.faction)))addBounty(st.faction,900,`seizing ${PORTMAP[R.id].name}`);_cl()}}
+function bountyTick(){if(!G.bounty)return;for(const f in G.bounty)G.bounty[f]=Math.max(0,Math.round(G.bounty[f]*.996-1));
+  const tot=Object.values(G.bounty).reduce((a,b)=>a+b,0);if(tot<1200||G.ships.some(s=>s.hunter)||S.inPort||Math.random()>.12)return;
+  const f=Object.keys(G.bounty).sort((a,b)=>G.bounty[b]-G.bounty[a])[0],bt=G.bounty[f],type=bt>=5000?'frigate':'brigantine';let near=PORTS[0],nd=1e9;for(const p of PORTS){const d=Math.hypot(p.x-G.x,p.y-G.y);if(d<nd){nd=d;near=p}}
+  const s=spawnShip('navy',f,near.id,{type});const a=rand(0,6.28);const[x,y]=findWater(G.x+Math.cos(a)*190,G.y+Math.sin(a)*190);
+  Object.assign(s,{x,y,hunter:true,special:true,hunt:true,name:pick(['Thief-Taker','Retribution','Justice','Gallows Bird','Long Arm']),captain:`${pick(FIRST)} ${pick(LAST)}`,look:randomLook(f,'officer'),crew:Math.round(SHIPS[type].crew*1.05),guns:SHIPS[type].guns,gold:Math.round(bt*.2),hullPct:1});
+  log(`A bounty hunter has taken ${FACTIONS[f].name}'s commission on your head. The ${s.name} is coming for you.`,'bad')}
+function wantedPoster(f){const b=bountyOf(f),p=G.player;const crime=b>=5000?'Murder, Piracy & High Treason':b>=1500?'Piracy & the Sacking of Towns':'Piracy upon the High Seas';
+  openModal(`<div class="mh"><div><div class="lbl">${flag(f)} By order of ${FACTIONS[f].name}</div><h2>A wanted poster</h2></div><button class="btn" data-a="close">Close</button></div><div class="mb"><div class="poster"><div class="pw">WANTED</div><div class="pd">Dead or Alive</div>
+    <canvas class="ppor" data-look="player" data-por="1" data-emo="smug" width="120" height="120"></canvas><div class="pn">${esc(p.name.toUpperCase())}</div><div class="pc">for ${crime}</div><div class="pr">${fmt(b)}</div><div class="pc">pieces of eight</div><div class="pf">${FACTIONS[f].name} · ${b>=1500?'Approach with great caution':'Information to the governor'}</div></div>
+    <p class="muted" style="text-align:center">A governor of ${FACTIONS[f].name} will sell you a pardon. Or you could just tear it down.</p><div class="row" style="justify-content:center"><button class="btn" data-a="tearPoster">Tear it down</button></div></div>`)}
+ACT.tearPoster=()=>{closeModal();log('You tear the poster down and stuff it in your coat. Your crew think it is a fine likeness.','good');G.morale=clamp(G.morale+2,0,100)};
+{const _gt=genTown;genTown=function(pid){const s=_gt(pid);const f=PS(pid).faction;if(bountyOf(f)>=BOUNTY_MIN){const sp=s.spawn,rr=mulberry32(pid.length*13+G.day);let n=0;
+    for(let k=0;k<400&&n<(bountyOf(f)>=1500?3:1);k++){const x=Math.floor(sp.x+rand(-9,9)),y=Math.floor(sp.y-3-rr()*10);if(x<1||y<1||x>=s.w-1||y>=s.h-1||isBlk(s,x,y)||isBlk(s,x,y+1))continue;obj(s,'notice',x,y,1,1,{act:'Read the wanted poster',ax:x+.5,ay:y+1.3,fn:()=>wantedPoster(f)});n++}}return s}}
+{const _et=enterTown;enterTown=function(pid,from){_et(pid,from);if(String(pid).startsWith('col:')||from)return;const f=PS(pid).faction;const b=bountyOf(f);if(b>=1500&&G.allegiance!==f&&Math.random()<.3)setTimeout(()=>guardStop(pid,f),700)}}
+function guardStop(pid,f){if(S.modal||S.screen!=='walk')return;const b=bountyOf(f),bribe=Math.max(60,Math.round(b*.1));S.gs={pid,f,bribe};
+  openModal(`<div class="mh"><div class="row" style="gap:12px;flex-wrap:nowrap"><canvas class="porbig" data-look="player" data-por="1" data-emo="scared" width="56" height="56"></canvas><div><div class="lbl bad">${flag(f)} Recognised</div><h2>"You there. Stop."</h2></div></div></div><div class="mb">
+    <p class="prose">A ${FACTIONS[f].adj} sergeant looks at the poster nailed by the gate, then at you, then at the poster again. ${fmt(b)} pieces of eight is more than he earns in ten years. His hand drifts to his pistol.</p>
+    <div class="row"><button class="btn" data-a="gsBribe" ${G.gold>=bribe?'':'disabled'}>Slip him ${fmt(bribe)} gold</button><button class="btn" data-a="gsTalk">Talk your way out</button><button class="btn red" data-a="gsRun">Run for the boats</button></div></div>`)}
+ACT.gsBribe=()=>{const g=S.gs;G.gold-=g.bribe;closeModal();log(`The sergeant pockets ${fmt(g.bribe)} gold and suddenly finds the poster very hard to read.`,'good')};
+ACT.gsTalk=()=>{const g=S.gs;closeModal();if(Math.random()<.35+lead()*.06){log('"Never heard of him," you say. "Ugly fellow." The sergeant laughs and waves you through.','good')}else{const fine=Math.min(G.gold,Math.round(g.bribe*2));G.gold-=fine;G.player.hp=Math.max(1,G.player.hp-6);log(`He is not fooled. It takes ${fmt(fine)} gold and a cracked rib to get away from his men.`,'bad')}};
+ACT.gsRun=()=>{closeModal();G.player.hp=Math.max(1,G.player.hp-4);repAdd(S.gs.f,-3);log('Musket balls chase you down the quay. You make it to the boats with a graze and leave in a hurry.','bad');closeWalk&&closeWalk();setTimeout(()=>{if(S.port)ACT.leavePort()},300)};
+function bountyCard(id){const f=PS(id).faction;if(f==='pirates'||PS(id).owner==='player')return'';const b=bountyOf(f);if(b<=0)return'';const cost=Math.round(b*1.25);
+  return `<div class="card" style="margin-top:8px"><h3>${flag(f)} A royal pardon</h3><p>${FACTIONS[f].name} offers ${fmt(b)} gold for your head. For ${fmt(cost)} gold the governor will sign a pardon and the posters come down.</p><button class="btn pri sm" data-a="pardon" data-f="${f}" ${G.gold>=cost?'':'disabled'}>Buy a pardon</button></div>`}
+ACT.pardon=d=>{const f=d.f,cost=Math.round(bountyOf(f)*1.25);if(G.gold<cost)return;G.gold-=cost;G.bounty[f]=0;repAdd(f,8);for(const k in S.towns)if(PS(k)&&PS(k).faction===f)delete S.towns[k];log(`The governor signs your pardon with a flourish. ${FACTIONS[f].name} no longer wants you.`,'good');renderPort()};
+{const _gv=govTab;govTab=function(id){return _gv(id)+bountyCard(id)}}
+
+// ================= a companion: parrot, monkey, dog or ship's cat =================
+const PETS={parrot:{n:'Parrot',price:140,names:['Admiral','Polly','Doubloon','Old Scratch','Señor Pico'],perk:'Squawks a warning when danger nears (better odds of outrunning), and pecks at foes in a fight.'},
+  monkey:{n:'Monkey',price:160,names:['Sixpence','Jacko','Mister Nimble','Bandit','Coco'],perk:'Light fingers: an extra purse from every prize, and leaps at faces in a fight.'},
+  dog:{n:'Ship\'s dog',price:90,names:['Biscuit','Cutlass','Bones','Gunner','Salty'],perk:'Loyal and fierce: bites foes in a fight, and the crew love it (+morale every day).'},
+  cat:{n:'Ship\'s cat',price:40,names:['Whiskers','Scurvy','Duchess','Rumpot','Midnight'],perk:'Keeps the rats down: fewer crew fall sick and less food spoils.'}};
+function petNPC(s){const pir=(PS(S.port)||{}).faction==='pirates',rr=mulberry32((S.port||'x').length*7+G.day);const pool=pir?['parrot','monkey','dog','cat']:['dog','cat',rr()<.5?'parrot':'monkey'];
+  addNPC(s,{x:15.5,y:8.6,wander:false,name:pick(['Mad Annie','Simon the Bird-Man','Old Pegleg Pew','Fat Margarethe']),role:'Sells animals by the fire',look:Object.assign(randomLook('pirates','crew'),{ex:1}),emo:'happy',
+    line:()=>G.pet?`How's that ${PETS[G.pet.kind].n.toLowerCase()} of yours? ${esc(G.pet.name)} looks well fed.`:'Every captain needs a companion. Better company than the crew, and cheaper.',opts:()=>pool.map(k=>({l:`${PETS[k].n} · ${PETS[k].price} gold`,f:()=>petOffer(k)}))})}
+function petOffer(k){const P=PETS[k];S.petK=k;openModal(`<div class="mh"><div><div class="lbl">A companion</div><h2>${P.n}</h2></div><span class="mono">${fmt(G.gold)} gold</span></div><div class="mb"><p class="prose">${P.perk}</p>${G.pet?`<p class="muted">Your ${PETS[G.pet.kind].n.toLowerCase()}, ${esc(G.pet.name)}, would stay ashore with the seller.</p>`:''}<div class="row"><button class="btn pri" data-a="buyPet" ${G.gold>=P.price?'':'disabled'}>Buy for ${P.price} gold</button><button class="btn" data-a="close">Not today</button></div></div>`)}
+ACT.buyPet=()=>{const k=S.petK,P=PETS[k];if(G.gold<P.price)return;G.gold-=P.price;if(G.pet&&G.pet.kind==='parrot')G.player.look.ex=0;G.pet={kind:k,name:pick(P.names)};if(k==='parrot'){G.player.look.ex=1;G.player.look.pr=ri(0,2)}SPR_CACHE.clear();closeModal();
+  if(S.scene){S.scene.npcs=S.scene.npcs.filter(n=>!n.pet);addPet(S.scene)}log(`${G.pet.name} the ${P.n.toLowerCase()} is yours. ${k==='parrot'?'It settles on your shoulder and bites your ear.':k==='monkey'?'It climbs straight into your hat.':k==='dog'?'It licks your boot and will not leave your side.':'It ignores you completely, which is how you know it likes you.'}`,'good')};
+function addPet(s){if(!G.pet||G.pet.kind==='parrot'||s.npcs.some(n=>n.pet)||!S.me)return;const P=PETS[G.pet.kind];addNPC(s,{x:S.me.x+.6,y:S.me.y+.4,animal:G.pet.kind,pet:true,wander:true,speed:3.6,name:G.pet.name,role:`Your ${P.n.toLowerCase()}`,line:()=>pick([`${G.pet.name} looks up at you, then at your pockets.`,`${G.pet.name} has found something dead and is very proud of it.`,`${G.pet.name} would follow you to the bottom of the sea.`])})}
+{const _sw=startWalk;startWalk=function(s,pos){_sw(s,pos);addPet(s)}}
+{const _un=updateNPC;updateNPC=function(s,n,dt){if(!n.pet)return _un(s,n,dt);const me=S.me;if(!me)return;const dx=me.x-n.x,dy=me.y-n.y,d=Math.hypot(dx,dy);
+  if(d>7){n.x=me.x-.5;n.y=me.y+.3;return}if(d>1.25){const st=Math.min(d-1.05,n.speed*dt*(d>3?1.6:1)),nx=n.x+dx/d*st,ny=n.y+dy/d*st;if(!isBlk(s,nx,ny)){n.x=nx;n.y=ny}else if(!isBlk(s,nx,n.y))n.x=nx;else if(!isBlk(s,n.x,ny))n.y=ny;n.dist=(n.dist||0)+st;if(Math.abs(dx)>.05)n.flip=dx<0;n.moving=true}else n.moving=false}}
+{const _ga=genTavern;genTavern=function(pid,b,ST,f){const s=_ga(pid,b,ST,f);petNPC(s);return s}}
+function drawPetBoard(g,uh){if(!G.pet||G.pet.kind==='parrot'||!BD)return;const pu=BD.allies.find(a=>a.ref==='player');if(!pu)return;const el=unitEl(pu.id);if(!el)return;const c=el.querySelector('canvas');if(!c)return;const r=c.getBoundingClientRect();
+  const now=performance.now(),lunge=BD.petHit&&now<BD.petHit?Math.sin((BD.petHit-now)/300*Math.PI)*r.width*.9:0,fr=Math.floor(now/250)%2;const key=G.pet.kind+fr+(lunge?'m':'');PETSPR[key]=PETSPR[key]||(()=>{const c2=mkCv(20,16),gg=c2.getContext('2d');CRISP=true;try{drawAnimal({x:10/TS,y:15/TS,animal:G.pet.kind,flip:false,moving:!!lunge,dist:fr*.2},fr*400,gg)}finally{CRISP=false}return outlined(c2)})();const sp=PETSPR[key],h2=r.height*.42,w2=h2*sp.width/sp.height;g.save();g.imageSmoothingEnabled=false;g.drawImage(sp,r.left-w2*.35+lunge,r.bottom-r.height*.04-h2,w2,h2);g.restore()}
+const PETSPR={};
+function petAttack(){if(!G.pet||G.pet.kind==='cat'||!BD||BD.duel||!BD.foes.length||!BD.allies.some(a=>a.ref==='player'))return;const ch={dog:.45,parrot:.4,monkey:.35}[G.pet.kind];if(Math.random()>ch)return;
+  const t=pick(BD.foes.slice(0,2)),dmg=G.pet.kind==='dog'?ri(3,6):G.pet.kind==='parrot'?ri(2,4):ri(1,3);t.hp-=dmg;BD.petHit=performance.now()+300;
+  const verb=G.pet.kind==='dog'?'sinks its teeth into':G.pet.kind==='parrot'?'flies at the face of':'leaps onto the head of';BD.floats=[{id:t.id,txt:`${dmg}`,cls:''}];
+  if(G.pet.kind!=='dog'){t.emo={e:'dizzy',until:performance.now()+1500};if(G.pet.kind==='monkey'&&Math.random()<.5)t.stun=true}else t.emo={e:'hurt',until:performance.now()+1200};
+  setTimeout(()=>{boardFX(t.id,{dir:1,mel:true,kill:t.hp<=0});sfx(G.pet.kind==='dog'?'hit':'whoosh',.7)},150);
+  let extra='';if(t.hp<=0){t.hp=0;BD.foes.splice(BD.foes.indexOf(t),1);BD.downed.push(t);extra=` ${t.name} goes down!`}BD.log=`${G.pet.name} ${verb} ${t.name}! (${dmg})${extra} `+BD.log}
+
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{
     if(S.screen==='title')renderTitle();
@@ -3389,7 +3501,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
     else if(S.screen==='raid'){updateRaid(dt);renderRaid()}
     else if(S.screen==='walk'){updateWalk(dt);if(S.use3d)render3D(t);else renderWalk(t);if(!S._mm||t-S._mm>250){S._mm=t;drawMinimap()}}
     else if(S.screen==='board'){animBoard(t);boardFXTick(t)}
-    animLooks(t);syncAmb();{const bs=document.getElementById('bscene');if(bs&&bs.hidden!==(S.screen!=='board'))bs.hidden=S.screen!=='board'}
+    animLooks(t);syncAmb();musSync();{const bs=document.getElementById('bscene');if(bs&&bs.hidden!==(S.screen!=='board'))bs.hidden=S.screen!=='board'}
   }catch(e){console.error(e)}
   requestAnimationFrame(loop)}
 resize();buildWorld();titleScreen();requestAnimationFrame(loop);

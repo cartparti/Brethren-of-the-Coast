@@ -15,6 +15,9 @@ Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B to board (on-sc
 
 ## What's in the game
 
+- **Shanties and war drums.** An original soundtrack generated in the game: a sailing tune on the accordion by day and a slow fiddle air by night, a fiddle jig in taverns and towns, horns and drums in sea battles and a frantic fiddle when boarding. Toggle it with the Music button.
+- **Wanted.** Piracy and sacked towns put a price on your head with each nation. Your own portrait goes up on wanted posters in their towns, guards may recognise you at the gate, and bounty hunters come after you. A governor will sell you a pardon.
+- **A companion.** Buy a parrot, monkey, ship's dog or ship's cat from the animal seller in any tavern. It follows you around ports and decks, joins your boarding fights, and brings a perk: warnings, extra plunder, crew morale, or fewer sick.
 - **A nemesis.** A named rival captain hunts you across the Caribbean. Beat them and they escape, scarred, maimed and in a bigger ship, swearing revenge. Board their ship and call them out to single combat. The third time, choose their fate: hang them, maroon them, or sign them on.
 - **The articles and mutiny.** Vote the ship's articles: equal shares, the captain's double share, or the lion's share. Let morale fall too low and the crew rise against you. Pay them, broach the rum, swear new articles, or fight the ringleaders on your own deck and risk being marooned.
 - **Liar's Dice.** Gamble against the regulars in every tavern. Read their faces, call their bluffs, and sometimes win a treasure map.
