@@ -313,6 +313,8 @@ canvas.porbig{border:2px solid #3f220f}
 #toast{position:fixed;top:calc(env(safe-area-inset-top,0px) + 14px);left:50%;transform:translateX(-50%);z-index:60;background:#2b1a0e;color:#ffe7b8;border:2px solid #c9a24a;padding:10px 18px;border-radius:10px;font:400 18px var(--f-display);box-shadow:0 8px 24px rgba(0,0,0,.4);pointer-events:none;animation:tin .3s ease-out}#toast.gold{background:linear-gradient(180deg,#ffe48a,#d9a83a);color:#3f220f}@keyframes tin{from{transform:translate(-50%,-20px);opacity:0}}
 #mp,#hud,#bhud,#bctl,#log{zoom:var(--uiz,1)}
 .flagwrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;justify-content:center;margin-bottom:8px}.flagbig{width:264px;height:176px;border:3px solid #3f220f;border-radius:4px;box-shadow:0 6px 16px rgba(0,0,0,.3);max-width:100%;height:auto}.flagpre{display:flex;flex-wrap:wrap;gap:4px;max-width:330px}.sw.on{outline:3px solid #ffd45a;outline-offset:1px}
+#bubbles{position:fixed;inset:0;pointer-events:none;z-index:6}.bubble{position:absolute;transform:translate(-50%,-100%);max-width:220px;min-width:110px;background:#fff8e6;color:#2b1a0e;border:2px solid #3f220f;border-radius:12px;padding:5px 10px;font:600 13px/1.25 var(--f-body);box-shadow:0 3px 0 rgba(63,34,15,.5);transition:opacity .3s;text-align:center}.bubble::after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-6px;border:6px solid transparent;border-top-color:#3f220f}
+#log>div.news{border-left:4px solid #3a7ab8;font-style:italic}
 #bscene{position:fixed;inset:0;width:100%;height:100%;z-index:14;pointer-events:none;background:#2a86c8}
 #board{background:transparent!important}#board .deck{background:none!important}#board .blog{text-shadow:0 1px 2px #000;color:#fff4d8}
 #bfxu,#bfxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#bfxu{z-index:0}#bfxc{z-index:16}
@@ -684,7 +686,7 @@ function steer(x,y,want,obj){const offs=[0,.3,.6,.9,1.2,1.5,1.8,2.2,2.6,3];for(c
 function updateAI(days){
   for(const s of G.ships){
     const t=SHIPS[s.type];const dP=Math.hypot(G.x-s.x,G.y-s.y);
-    let tgt=s.target;
+    if(s.fight)continue;let tgt=s.target;
     if(hostileShip(s)&&(dP<200||s.rival||s.hunter)&&s.cool<=G.t&&!S.inPort){tgt={x:G.x,y:G.y}}
     else if(s.kind==='merchant'&&dP<120&&G.rep[s.faction]<-30){const a=Math.atan2(s.y-G.y,s.x-G.x);tgt={x:s.x+Math.cos(a)*100,y:s.y+Math.sin(a)*100}}
     if(!tgt){chooseTarget(s);continue}
@@ -738,7 +740,7 @@ function updateSailing(dt){
   if(S.wait>0)S.wait-=days;
   G.t+=days;
   if(G.target)movePlayer(days);
-  updateAI(days);
+  updateAI(days);skirmishTick(days);
   if(G.t>=G.day+1){G.day++;newDay()}
   if(!S.modal)checkEncounters();
   if(S.follow){cam.x=lerp(cam.x,G.x,.08);cam.y=lerp(cam.y,G.y,.08);clampCam()}
@@ -783,7 +785,7 @@ function newDay(){
   if(st.carp&&sh.hull<st.hull)sh.hull=Math.min(st.hull,sh.hull+st.carp);
   if(G.player.hp<G.player.maxhp)G.player.hp=Math.min(G.player.maxhp,G.player.hp+2);
   for(const o of G.officers)o.hp=Math.min(o.maxhp,o.hp+2);
-  G.wind+=rand(-.25,.25);colonyDay();ageTick();{const pw=G.weather;G.weather=rollWeather(G.weather,regionAt(G.x,G.y));if(G.weather!==pw){const m={storm:'Black clouds pile up. A storm is coming on.',rain:'Rain sweeps in over the water.',fog:'A thick sea fog rolls in.',cloudy:'The sky clouds over.',clear:'The skies clear.'}[G.weather];if(m)log(m,G.weather==='storm'?'bad':'')}}rivalTick();bountyTick();careerTick();
+  G.wind+=rand(-.25,.25);colonyDay();ageTick();{const pw=G.weather;G.weather=rollWeather(G.weather,regionAt(G.x,G.y));if(G.weather!==pw){const m={storm:'Black clouds pile up. A storm is coming on.',rain:'Rain sweeps in over the water.',fog:'A thick sea fog rolls in.',cloudy:'The sky clouds over.',clear:'The skies clear.'}[G.weather];if(m)log(m,G.weather==='storm'?'bad':'')}}rivalTick();bountyTick();careerTick();worldDay();
   for(const q of G.quests)if(q.deadline&&!q.done&&!q.failed&&G.day>q.deadline){q.failed=true;log(`Contract failed: ${q.title}.`,'bad');if(q.type==='deliver')repAdd(PS(q.to).faction,-5);if(q.type==='job')repAdd(q.f,-4)}
   if(sh.crew<=0){gameOver('The last of your crew is gone. The ship drifts on, a ghost among the cays.');return}
   if(G.morale<12&&Math.random()<.28){mutinyEvent();return}
@@ -986,7 +988,7 @@ ACT.openCaptain=()=>{const p=G.player;const it=s=>ITEMS[p.gear[s]].n;
   <div class="card"><div class="lbl">Gear</div><div class="stat"><span>Blade</span><b>${it('blade')}</b></div><div class="stat"><span>Firearm</span><b>${it('gun')}</b></div><div class="stat"><span>Coat</span><b>${it('coat')}</b></div><div class="stat"><span>Hat</span><b>${it('hat')}</b></div>
   <div class="lbl" style="margin-top:6px">Age &amp; scars</div><div class="stat"><span>Age</span><b>${Math.floor(G.player.age||28)} <span class="muted">${ageWord(G.player.age||28)}</span></b></div>${(()=>{const L=G.player.look,x=[];if(L.patch)x.push('Lost an eye');if(L.inj&1)x.push('Peg leg');if(L.inj&2)x.push('Hook hand');if(L.er===2)x.push('Torn ear');if((L.scars||[]).length)x.push((L.scars.length)+' battle scar'+(L.scars.length>1?'s':''));return `<div class="stat"><span>Wounds</span><b>${x.length?esc(x.join(', ')):'Unmarked, so far'}</b></div>`+((G.player.wounds||[]).slice(-3).reverse().map(w=>`<p class="muted" style="font-size:12px;margin:2px 0">Day ${w.d}: ${esc(w.m)}</p>`).join(''))})()}
   ${G.pet?`<div class="lbl" style="margin-top:6px">Companion</div><div class="stat"><span>${esc(G.pet.name)}</span><b>${PETS[G.pet.kind].n}</b></div>`:''}${Object.entries(G.bounty||{}).some(([k,v])=>v>0)?`<div class="lbl" style="margin-top:6px">Price on your head</div>${Object.entries(G.bounty).filter(([k,v])=>v>0).map(([k,v])=>`<div class="stat"><span>${flag(k)} ${FACTIONS[k].name}</span><b class="mono bad">${fmt(v)}</b></div>`).join('')}`:''}${G.rival?`<div class="lbl" style="margin-top:6px">Nemesis</div><div class="stat"><span>${esc(G.rival.full)}</span><b>${G.rival.alive?`Bested ${G.rival.beat} of 3`:esc(G.rival.fate)}</b></div>`:''}<div class="lbl" style="margin-top:6px">Record</div><div class="stat"><span>Prizes taken</span><b class="mono">${G.stats.prizes}</b></div><div class="stat"><span>Ships sunk</span><b class="mono">${G.stats.sunk}</b></div><div class="stat"><span>Towns raided</span><b class="mono">${G.stats.raids}</b></div><div class="stat"><span>Allegiance</span><b>${esc(allegianceLine())}</b></div></div></div>
-  <h3>Officers</h3><div class="cards">${G.officers.map((o,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="lbl">${CLASSES[o.cls].n}</span></div><canvas data-look="off:${o.id}" data-anim="1" width="78" height="108" style="width:78px;image-rendering:pixelated;align-self:center"></canvas>${bar(o.hp,o.maxhp)}<p>${o.hp}/${o.maxhp} hp. ${CLASSES[o.cls].perk}.</p><button class="btn sm red" data-a="dismiss" data-i="${i}">Dismiss</button></div>`).join('')||'<p class="muted">No officers. Hire them in taverns.</p>'}</div></div>`)};
+  ${armsChest()}<h3>Officers</h3><div class="cards">${G.officers.map((o,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(o.name)}</b><span class="lbl">${CLASSES[o.cls].n}</span></div><canvas data-look="off:${o.id}" data-anim="1" width="78" height="108" style="width:78px;image-rendering:pixelated;align-self:center"></canvas>${bar(o.hp,o.maxhp)}<p>${o.hp}/${o.maxhp} hp. ${CLASSES[o.cls].perk}.</p><button class="btn sm red" data-a="dismiss" data-i="${i}">Dismiss</button></div>`).join('')||'<p class="muted">No officers. Hire them in taverns.</p>'}</div></div>`)};
 ACT.pt=d=>{G.player.st[d.k]++;G.player.pts--;ACT.openCaptain()};
 ACT.dismiss=d=>{const o=G.officers.splice(+d.i,1)[0];log(`${o.name} goes ashore.`);ACT.openCaptain()};
 ACT.openShip=()=>{const sh=G.ship,ss=shipStats();
@@ -1138,11 +1140,11 @@ function finishShip(s){if(s.rival)rivalBeaten(!!s._sunk);questShip(s);if(s.bount
 // ================= loot =================
 let LOOT=null;
 function showLoot(s,boarded){enterMap();
-  if(!LOOT||LOOT.s!==s){LOOT={s,cargo:Object.assign({},s.cargo),gold:s.gold,prisoners:Math.round(s.crew*rand(.2,.45)),taken:false};{const k=Math.round(LOOT.gold*artOf().keep);LOOT.cut=LOOT.gold-k;LOOT.gold=k;G.gold+=k;if(G.pet&&G.pet.kind==='monkey'){const x=Math.round(k*.15)+ri(5,25);G.gold+=x;LOOT.gold+=x;log(`${G.pet.name} filches an extra purse from the prize: +${x} gold.`,'good')}}G.stats.prizes++;addXP(30*SHIPS[s.type].tier);G.morale=clamp(G.morale+artOf().pm,0,100);LOOT.cargo.shot=(LOOT.cargo.shot||0)+ri(5,25);LOOT.cargo.food=(LOOT.cargo.food||0)+ri(5,20);LOOT.cargo.water=(LOOT.cargo.water||0)+ri(5,20)}
+  if(!LOOT||LOOT.s!==s){LOOT={s,cargo:Object.assign({},s.cargo),gold:s.gold,prisoners:Math.round(s.crew*rand(.2,.45)),taken:false};{const k=Math.round(LOOT.gold*artOf().keep);LOOT.cut=LOOT.gold-k;LOOT.gold=k;G.gold+=k;if(G.pet&&G.pet.kind==='monkey'){const x=Math.round(k*.15)+ri(5,25);G.gold+=x;LOOT.gold+=x;log(`${G.pet.name} filches an extra purse from the prize: +${x} gold.`,'good')}}G.stats.prizes++;addXP(30*SHIPS[s.type].tier);G.morale=clamp(G.morale+artOf().pm,0,100);if(Math.random()<.55){LOOT.wpn=rollWeapon(SHIPS[s.type].tier+(s.rival?2:0));gainWeapon(LOOT.wpn,'Among her stores you find')}LOOT.cargo.shot=(LOOT.cargo.shot||0)+ri(5,25);LOOT.cargo.food=(LOOT.cargo.food||0)+ri(5,20);LOOT.cargo.water=(LOOT.cargo.water||0)+ri(5,20)}
   const L=LOOT,t=SHIPS[s.type];const ss=shipStats();
   const rows=Object.entries(L.cargo).filter(([g,n])=>n>=1).map(([g,n])=>`<tr><td>${GOODS[g].n}</td><td class="n">${Math.floor(n)}</td><td style="text-align:right"><div class="row" style="justify-content:flex-end;gap:4px;flex-wrap:nowrap"><button class="btn sm" data-a="ltake" data-g="${g}" data-n="10">Take 10</button><button class="btn sm" data-a="ltake" data-g="${g}" data-n="all">Take all</button></div></td></tr>`).join('');
   openModal(`<div class="mh"><div><div class="lbl">${flag(s.faction)} Prize taken</div><h2>${esc(s.name)}</h2></div><span class="mono">+${fmt(L.gold)} gold</span></div><div class="mb">
-   <p class="prose">${boarded?'Your boarders hold the deck.':'Her captain hands over his sword.'} The strongbox gives up ${fmt(L.gold+(L.cut||0))} pieces of eight${L.cut?`, and the crew take their shares: you keep ${fmt(L.gold)}`:''}. Your hold has ${Math.max(0,cargoFree())} free space.</p>${S.woundText?`<p class="prose bad" style="margin-top:4px">${esc(S.woundText)}</p>`:''}
+   <p class="prose">${boarded?'Your boarders hold the deck.':'Her captain hands over his sword.'} The strongbox gives up ${fmt(L.gold+(L.cut||0))} pieces of eight${L.cut?`, and the crew take their shares: you keep ${fmt(L.gold)}`:''}. Your hold has ${Math.max(0,cargoFree())} free space.${L.wpn?` In her arms locker: ${rarName(itemOf(L.wpn))}, now in your arms chest.`:''}</p>${S.woundText?`<p class="prose bad" style="margin-top:4px">${esc(S.woundText)}</p>`:''}
    <div class="tw"><table class="t"><thead><tr><th>Her cargo</th><th style="text-align:right">Qty</th><th></th></tr></thead><tbody>${rows||'<tr><td class="muted">Nothing left aboard.</td></tr>'}</tbody></table></div>
    <div class="cards"><div class="card"><h3>Prisoners</h3><p>${L.prisoners} of her crew would sign your articles rather than be set adrift.</p><button class="btn sm" data-a="lrecruit" ${L.prisoners&&G.ship.crew<ss.crew?'':'disabled'}>Take them on</button></div>
    <div class="card"><h3>The ship</h3><p>A ${t.n}: ${t.guns} guns, ${t.cargo} cargo, ${t.slots} slots, ${Math.round(s.hullPct*100)}% hull. Your current ship would be abandoned; modules move over where they fit.</p><button class="btn sm" data-a="lswap" ${s.type===G.ship.type?'disabled':''}>Make her my flagship</button></div></div>
@@ -1187,6 +1189,7 @@ function nextTurn(){
   if(!BD.foes.length)return boardEnd(true);if(!BD.allies.length)return boardEnd(false);
   while(BD.queue.length){const u=BD.queue.shift();if(u.hp>0&&(BD.allies.includes(u)||BD.foes.includes(u))){
       for(const k in u.cd)if(u.cd[k]>0)u.cd[k]--;u.guard=false;
+      if(u.bleed>0){u.bleed--;const bd=ri(2,4);u.hp-=bd;BD.floats=[{id:u.id,txt:'Bleeds '+bd,cls:''}];if(u.hp<=0){u.hp=0;const arr=u.side==='a'?BD.allies:BD.foes;arr.splice(arr.indexOf(u),1);BD.downed.push(u);BD.log=`${u.name} bleeds out on the deck.`;renderBoard();setTimeout(nextTurn,800);return}}
       if(u.stun){u.stun=false;BD.log=`${u.name} is stunned and loses the turn.`;BD.cur=u;renderBoard();setTimeout(nextTurn,800);return}
       BD.cur=u;BD.sel=null;
       if(u.side==='f'){renderBoard();setTimeout(()=>aiTurn(u),750)}else renderBoard();return}}
@@ -1207,8 +1210,8 @@ function perform(u,k,t){
   else{const opp=u.side==='a'?BD.foes:BD.allies;let targets=sk.aoe?opp.filter((o,i)=>sk.to.includes(i+1)):[t];
     if(k==='pistol'&&u.aoeGun){const i=opp.indexOf(t);if(opp[i+1])targets=[t,opp[i+1]]}
     const parts=[];BD._tg=targets;for(const tt of targets){const hitC=clamp(88+(u.acc||0)+(sk.acc||0)-(tt.dodge||0),15,97);if(Math.random()*100>hitC){fl(tt,'Miss','miss');setAnim(tt,'dodge',200,500,'smug',900);{const T=tt;setTimeout(()=>boardFX(T.id,{miss:true}),200)}parts.push(`${tt.name} dodges`);continue}
-      const[d,crit]=dmgRoll(u,sk,tt);tt.hp-=d;if(crit)tt._crit=true;const hd=sk.type==='gun'?420:260;setAnim(tt,'hit',hd,650,'hurt',1200);{const T=tt,dir=u.side==='a'?1:-1,cr=crit;setTimeout(()=>boardFX(T.id,{dir,mel:sk.type==='mel',crit:cr,kill:T.hp<=0,boom:!!sk.aoe}),hd)}if(crit)u.emo={e:'shout',until:performance.now()+1200};fl(tt,(crit?'Crit ':'')+d,'');tt.hit=true;parts.push(`${tt.name} takes ${d}${crit?' (critical)':''}`);
-      if(sk.stun&&Math.random()<sk.stun&&tt.hp>0){tt.stun=true;parts.push('stunned')}
+      const[d,crit]=dmgRoll(u,sk,tt);tt.hp-=d;if(crit)tt._crit=true;const hd=sk.type==='gun'?420:260;setAnim(tt,tt.guard?'parry':'hit',hd,650,tt.guard?'angry':'hurt',1200);{const T=tt,dir=u.side==='a'?1:-1,cr=crit;setTimeout(()=>boardFX(T.id,{dir,mel:sk.type==='mel',crit:cr,kill:T.hp<=0,boom:!!sk.aoe}),hd)}if(crit)u.emo={e:'shout',until:performance.now()+1200};fl(tt,(crit?'Crit ':'')+d,'');tt.hit=true;parts.push(`${tt.name} takes ${d}${crit?' (critical)':''}`);
+      if(sk.stun&&Math.random()<sk.stun&&tt.hp>0){tt.stun=true;parts.push('stunned')}{const wt=weaponTraits(u,sk,tt);if(wt)parts[parts.length-1]+=wt}
       if(tt.hp<=0){tt.hp=0;parts.push(`${tt.name} falls`);const arr=tt.side==='a'?BD.allies:BD.foes;arr.splice(arr.indexOf(tt),1);BD.downed.push(tt)}}
     msg=`${u.name}: ${sk.n}. ${parts.join(', ')}.`}
   BD.log=msg;BD.cur=null;renderBoard();boardAct(u,sk,BD._tg||[]);BD._tg=null;setTimeout(()=>{[...BD.allies,...BD.foes].forEach(x=>x.hit=false);nextTurn()},700)}
@@ -1364,7 +1367,7 @@ function renderMap(){
   for(const s of G.ships){const col=FACTIONS[s.faction].color;drawShip(ctx,s.x,s.y,s.h,sc,s.faction==='pirates'?'#111':col,{wake:true,flag:flagCv(s.faction),sail:s.kind==='pirate'?'#3a3a3a':undefined,ring:s.bounty||s.treasure||s.rival?'#e0402c':(hostileShip(s)?'rgba(224,64,44,.6)':null)})}
   // player
   drawShip(ctx,G.x,G.y,G.h,sc*1.25,'#f1d48b',{wake:!!G.target,ring:'#f1d48b',hullCol:'#4a2e16',flag:playerFlagCanvas(),fs:1.3});
-  mapAmbient(z);
+  drawMapLife(z);mapAmbient(z);
 }
 function renderTitle(){const t=performance.now()/1000;cam.z=Math.max(W/WW,H/WH)*1.25;cam.x=WW/2+Math.sin(t*.03)*WW*.15;cam.y=WH/2+Math.cos(t*.04)*WH*.08;clampCam();renderMap()}
 function renderBattle(dt){
@@ -1476,11 +1479,11 @@ const LK={
 const EMOS=[['neutral','Calm'],['happy','Happy'],['angry','Angry'],['shout','Roaring'],['hurt','Hurt'],['scared','Scared'],['smug','Smug'],['drunk','Drunk']];
 const POSES=[['idle','Idle'],['walk','Walk'],['attack','Slash'],['shoot','Shoot'],['brace','Guard'],['hit','Hit'],['cheer','Cheer'],['down','Down']];
 const SEQ={idle:[[0,620],[1,620]],walk:[[0,150],[1,150],[2,150],[3,150]],attack:[[0,260],[1,130],[2,300],['i',700]],shoot:[['i',500],[0,380],[1,110],[0,500]],
-  cheer:[[0,240],[1,240]],hit:[[0,650],['i',600]],brace:[[0,1000]],down:[[0,1000]],dodge:[[0,500]]};
+  cheer:[[0,240],[1,240]],hit:[[0,650],['i',600]],brace:[[0,1000]],down:[[0,1000]],dodge:[[0,500]],guard:[[0,700],[1,700]],parry:[[0,800]],taunt:[[0,380],[1,380]],wounded:[[0,850],[1,850]],fear:[[0,450],[1,450]],triumph:[[0,320],[1,320]]};
 const I=(L,k)=>L[k]|0;
 
 function drawPirate(L,o={}){
-  const view=o.view||'f',pose=o.pose||'idle',fr=o.f|0;let emo=o.emo||'neutral';
+  const view=o.view||'f',pose=o.pose||'idle',fr=o.f|0;let emo=o.emo||'neutral';const wsp=(o.weapon||'').split('/'),wBlade=wsp[0]||null,wGun=wsp[1]||'pistol';
   if(pose==='down'){const base=drawPirate(L,{view:'f',weapon:null,pose:'idle',f:0,emo:emo==='neutral'?'ko':emo,wd:o.wd});const c=mkCv(SPR_W,SPR_H),g=c.getContext('2d');g.imageSmoothingEnabled=false;
     g.translate(SPR_W/2+1,SPR_H-1.5);g.rotate(-Math.PI/2);g.scale(.84,.84);g.drawImage(base,-4,-19,SPR_W,SPR_H);return c}
   const c=mkCv(SPR_W,SPR_H),g=c.getContext('2d');g.translate(1,3);
@@ -1513,6 +1516,17 @@ function drawPirate(L,o={}){
   else if(pose==='hit'){ux=-1.2;uy=.4;armW=[[7,15.8],[4.6,18],[3,19.6]];bladeAng=-2.9;armO=[[17,15.8],[19,14.4],[20,12.4]];legs=[{x:-.6,lift:0},{x:.4,lift:1}]}
   else if(pose==='brace'){armW=[[7,15.6],[6.4,18.6],[9.6,17.8]];bladeAng=-.55;armO=[[17,15.6],[17.2,18.2],[13.8,17.6]];uy=.5}
   else if(pose==='dodge')ux=1.3;
+  else if(pose==='guard'){const ty=typeOf(wBlade||'cutlass');b=fr?.45:0;ux=.35;uy=.3;legs=[{x:-.8,lift:0},{x:.9,lift:0}];
+    if(ty==='pike'||ty==='halberd'){armW=[[7.4,15.6],[9.4,17.8],[12.2,17.4]];armO=[[17,15.6],[16.6,18.2],[14.8,17.2]];bladeAng=-.38-(fr?.05:0)}
+    else if(ty==='rapier'){armW=[[7.4,15.6],[9.6,16.6],[12.6,16]];bladeAng=-.55-(fr?.04:0);armO=[[17,15.4],[18.6,13.8],[18.4,11.8]]}
+    else if(ty==='dagger'){armW=[[7.4,15.8],[8.6,18.4],[10.6,17.8]];bladeAng=-.7;armO=[[17,15.6],[18.2,17.6],[16.6,18.6]];uy=.8}
+    else if(ty==='club'||ty==='axe'||ty==='tomahawk'||ty==='sword'){armW=[[7,15.4],[5.6,13.2],[7.2,11.2]];bladeAng=-1.25-(fr?.08:0);armO=[[17,15.6],[18.4,17.6],[16.8,19]]}
+    else{armW=[[7.4,15.6],[8.4,18.2],[10.8,17.4]];bladeAng=-1.15-(fr?.06:0);armO=[[17,15.6],[18.2,18],[16.6,19.4]]}}
+  else if(pose==='parry'){armW=[[7.4,15.4],[9,13.8],[11.8,12.6]];bladeAng=-.12;armO=[[17,15.6],[18.6,17.4],[17.4,19.2]];ux=-.5;uy=.4;legs=[{x:-1,lift:0},{x:.6,lift:0}]}
+  else if(pose==='taunt'){armW=[[7,15.6],[5.8,18.6],[6,21]];bladeAng=fr?2.0:1.9;armO=[[17,15.4],[19.4,14.8],[20.6+(fr?.6:0),12.8]];ux=-.3;b=fr?.3:0}
+  else if(pose==='wounded'){uy=1.1;ux=-.4;b=fr?.5:0;armO=[[17,15.8],[15.6,18.2],[13.4,19.2]];armW=[[7,15.8],[6.4,19],[7.4,21.4]];bladeAng=1.9;legs=[{x:-.5,lift:0},{x:.5,lift:0}]}
+  else if(pose==='fear'){ux=-1.1;uy=.5;armO=[[17,15.6],[18.4,13.4],[16.4,11.2]];armW=[[7,15.6],[6.6,18.6],[8.4,19.4]];bladeAng=-.4;legs=[{x:-1.1,lift:fr?1:0},{x:.3,lift:0}]}
+  else if(pose==='triumph'){jump=fr?-.6:0;armW=[[7,15.4],[6.2,12],[7.2,8.6]];bladeAng=-1.62;armO=[[17,15.6],[19.2,18.2],[17.6,20.2]]}
   if(!f){armW=[[7,15.6],[6.4,18.6],[6.6,21.3]];armO=[[17,15.6],[17.6,18.6],[17.4,21.3]];pistol=false}
   uy+=dh+jump;
   const hip=23.2+dh;
@@ -1616,8 +1630,10 @@ function drawPirate(L,o={}){
   const oH=arm(armO[0],armO[1],armO[2],f&&hook&&!pistol,LK.tatArm[I(L,'tLA')]);
   og.restore();
   g.save();g.globalCompositeOperation='source-atop';g.drawImage(ov,-1-ux,-3-uy-b,SPR_W,SPR_H);g.restore();
-  if(f&&o.weapon){drawBlade(g,o.weapon,wH[0],wH[1]+.6,bladeAng);EL(g,wH[0],wH[1]+.7,1.05*ar,.9*ar,handC);PH(g,wH[0]-.5,wH[1]+.4,shade(handC,.8))}
-  if(pistol){const x=oH[0],y=oH[1]+.5;PX(g,x+.2,y-.5,3,.7,'#4a4a48');PX(g,x+.2,y-.5,3,.3,'#8a8a84');PX(g,x-.4,y-.2,.9,1.4,'#5a3a1e');EL(g,x,y+.2,1,.9,handC);if(flash){EL(g,x+4.2,y-.2,1.4,1,'#ffd45a');EL(g,x+4,y-.2,.7,.5,'#fffbe8')}}
+  if(f&&wBlade){drawBlade(g,wBlade,wH[0],wH[1]+.6,bladeAng);EL(g,wH[0],wH[1]+.7,1.05*ar,.9*ar,handC);PH(g,wH[0]-.5,wH[1]+.4,shade(handC,.8))}
+  if(pistol&&['musket','rifle','blunder'].includes(wGun)){const x=oH[0],y=oH[1]+.5;PG(g,[[x-3.2,y+.9],[x-.2,y-.3],[x+.6,y+.5],[x-2.6,y+1.8]],'#6a4426');PX(g,x-.4,y-.6,wGun==='blunder'?6.2:8.4,.75,'#4a4a48');PX(g,x-.4,y-.6,wGun==='blunder'?6.2:8.4,.3,'#9a9a94');if(wGun==='blunder')EL(g,x+6,y-.25,.8,1.1,'#5a5a56');EL(g,x,y+.2,1,.9,handC);if(flash){const fx=x+(wGun==='blunder'?7.2:9.4);EL(g,fx,y-.2,1.9,1.3,'#ffd45a');EL(g,fx-.2,y-.2,.9,.6,'#fffbe8')}}
+  else if(pistol&&wGun==='grenade'){const x=oH[0],y=oH[1];EL(g,x+.6,y-.4,1.3,1.3,'#1e1e1e');PH(g,x+.2,y-1,'#6a6a6a');PX(g,x+1.4,y-2.2,.3,1,'#8a6a40');PH(g,x+1.4,y-2.7,'#ffd45a')}
+  else if(pistol){const x=oH[0],y=oH[1]+.5;PX(g,x+.2,y-.5,3,.7,'#4a4a48');PX(g,x+.2,y-.5,3,.3,'#8a8a84');PX(g,x-.4,y-.2,.9,1.4,'#5a3a1e');EL(g,x,y+.2,1,.9,handC);if(flash){EL(g,x+4.2,y-.2,1.4,1,'#ffd45a');EL(g,x+4,y-.2,.7,.5,'#fffbe8')}}
   if(I(L,'ex')===3&&f){LB(g,13.6,21.8,17.2,24.6,.5,.45,'#a37a32');PH(g,14.6,22.4,'#e8c870');PH(g,16.2,23.8,'#e8c870')}
   // neck, neckwear, head
   EL(g,12,13.6,fem?1.6:1.9+W*.3,1.3,skS);
@@ -3155,7 +3171,7 @@ function drawBoardScene(now,dt){const cv=document.getElementById('bscene');if(!c
   for(const f of BD.figs){const x=x0+uh*.8+f.x*(w-x0-uh*.6);if(x>w+40)continue;let pose='idle',fr=0,emo='angry';const cyc=(t*1.25+f.ph)%4;
     if(f.down>0){f.down-=dt;if(f.down<=0){f.L=randomLook(f.ally?'pirates':(BD.s.faction==='pirates'?'pirates':BD.s.faction),'crew');f.dt=0}}
     if(f.down>2.6){pose='hit';emo='hurt'}else if(f.down>0)continue;else if(f.gun&&cyc<.6){pose='shoot';fr=cyc<.25?0:1;if(fr===1&&!f.shot){f.shot=1;BD.smoke.push({x:x+(f.ally?1:-1)*fh*.42,y:oy-fh*.58,r:3,gr:20,a:.55,t:0,life:2.5,vx:(f.ally?1:-1)*8,flash:.1});if(Math.random()<.5)sfx('shot',.22,(x/w)*2-1,true)}}
-    else{f.shot=0;if(cyc<1.2){pose='attack';fr=Math.min(2,Math.floor(cyc/.4))}else if(cyc>2&&cyc<2.5){pose='hit';emo='hurt'}else{pose='idle';fr=Math.floor(t*2)%2}}
+    else{f.shot=0;if(cyc<1.2){pose='attack';fr=Math.min(2,Math.floor(cyc/.4))}else if(cyc>2&&cyc<2.5){pose='hit';emo='hurt'}else{pose='guard';fr=Math.floor(t*2)%2}}
     if(BD.duel){pose=Math.floor(t*1.8+f.ph)%3===0?'cheer':'idle';fr=Math.floor(t*3+f.ph)%2;emo='shout'}const sp=spriteFor(f.L,'f',f.wpn,pose,fr,emo,0),dh=fh,dw=dh*sp.width/sp.height;let dy=0,rot=0;if(f.down>2.6){const k=(3.2-f.down)/.6;dy=k*fh*.5;rot=(f.ally?-1:1)*k*1.2}
     g.save();g.translate(x,oy-dh*.95+dy+dh/2);if(rot)g.rotate(rot);if(!f.ally)g.scale(-1,1);g.imageSmoothingEnabled=false;g.drawImage(sp,-dw/2,-dh/2,dw,dh);g.restore()}
   if(t-(BD.lastFall||0)>3.5&&BD.figs.length){BD.lastFall=t;const f=pick(BD.figs.filter(x=>x.down<=0));if(f){f.down=3.2;if(Math.random()<.5)sfx('thud',.25,0,true)}}
@@ -3663,7 +3679,7 @@ function fieldPlayer(dt){const me=R.me;if(!me||me.hp<=0)return;me.cd-=dt;me.rl-=
 function fieldAfter(dt){const me=R.me;if(!me)return;if(me.hp<R.lastHp){const lost=R.lastHp-me.hp,prot=(ITEMS[G.player.gear.coat]||{}).prot||0;me.hp=R.lastHp-lost*(1-Math.min(.45,prot/30))*.8*DIFF();R.hurt=.5;sfx('hit',.5)}R.lastHp=me.hp;R.hurt=Math.max(0,(R.hurt||0)-dt);R.shake=Math.max(0,(R.shake||0)-dt*20);
   if(me.hp<=0&&!R.meDown){R.meDown=true;fieldMsg('You are cut down! The battle rages on without you…');sfx('thud',1)}}
 function drawFieldUnit(u){const id=u.me?null:u.side+(u.li||0),L=u.me?G.player.look:R.looks[u.side][u.li||0],t=R.t;let pose='idle',fr=0;
-  if(t-(u.mt??-9)<.34){pose='attack';fr=Math.min(2,Math.floor((t-u.mt)/.11))}else if(t-(u.stt??-9)<.4){pose='shoot';fr=t-u.stt<.14?1:0}else if(u.mv){pose='walk';fr=Math.floor(t*7+(u.ph||0))%4}else fr=Math.floor(t*1.4+(u.ph||0))%2;
+  if(t-(u.mt??-9)<.34){pose='attack';fr=Math.min(2,Math.floor((t-u.mt)/.11))}else if(t-(u.stt??-9)<.4){pose='shoot';fr=t-u.stt<.14?1:0}else if(u.mv){pose='walk';fr=Math.floor(t*7+(u.ph||0))%4}else{pose=u.me&&u.hp<u.maxhp*.3?'wounded':'guard';fr=Math.floor(t*1.4+(u.ph||0))%2}
   const emo=u.me?(u.hp<u.maxhp*.35?'hurt':'angry'):'angry',wpn=u.me?G.player.gear.blade:(u.side==='A'?'cutlass':'sabre');let sp;if(u.me)sp=spriteFor(L,'f',wpn,pose,fr,emo,0);else{const k=id+pose+fr;sp=FSPR.get(k);if(!sp){sp=spriteFor(L,'f',wpn,pose,fr,emo,0);FSPR.set(k,sp)}}
   const h=u.me?14:11.5,w=h*sp.width/sp.height,fl=u.fl!=null?u.fl:u.side==='D';ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.ellipse(u.x,u.y+.5,w*.32,1.6,0,0,6.3);ctx.fill();
   if(u.me){ctx.strokeStyle='#ffd45a';ctx.lineWidth=.8;ctx.beginPath();ctx.ellipse(u.x,u.y+.5,6,2.4,0,0,6.3);ctx.stroke()}
@@ -3686,7 +3702,7 @@ function fieldEnd(win){if(R.over)return;R.over=true;const q=R.campaign,f=q.f,me=
 ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
 
 // ================= settings =================
-const VERSION='1.19';
+const VERSION='1.20';
 const SET_DEF={vol:.8,musVol:.6,diff:'normal',autosave:true,view3d:true,shadows:true,shake:true,uiz:1};
 const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(localStorage.getItem('brethren-settings')||'{}')}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem('brethren-settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -3864,6 +3880,172 @@ function coloursCard(){const k=flyKey();return `<div class="card"><div class="lb
 function paintFlags(root){(root||document).querySelectorAll('canvas[data-flag]').forEach(cv=>{const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);g.drawImage(flagCv(cv.dataset.flag),0,0,cv.width,cv.height)})}
 {const _om=openModal;openModal=function(h,k){_om(h,k);paintFlags($('#mp'))}}
 
+// ================= the armoury: every blade and firearm of the age =================
+const RARITY=[{n:'Common',c:'#6a5a48'},{n:'Fine',c:'#2e7d3a'},{n:'Masterwork',c:'#2a5ab8'},{n:'Legendary',c:'#c06a10'}];
+const ARMS={
+  knife:{type:'dagger',spd:1},dirk:{n:'Sailor\'s Dirk',slot:'blade',type:'dagger',dmg:[3,6],spd:2,crit:10,c:60,d:'A short, wicked blade for close work.'},
+  stiletto:{n:'Stiletto',slot:'blade',type:'dagger',dmg:[3,7],spd:2,crit:18,trait:'pierce',c:240,d:'Slips between ribs and through armour.'},
+  belaying:{n:'Belaying Pin',slot:'blade',type:'club',dmg:[3,6],trait:'stun',c:8,d:'Every ship has dozens. Every one cracks a skull.'},
+  cudgel:{n:'Hardwood Cudgel',slot:'blade',type:'club',dmg:[4,8],trait:'stun',c:45,d:'Heavy, simple, effective.'},
+  cutlass:{type:'cutlass'},hanger:{n:'Hanger',slot:'blade',type:'cutlass',dmg:[4,8],spd:1,c:200,d:'A light hunting sword, quick in the hand.'},
+  machete:{n:'Cane Machete',slot:'blade',type:'cutlass',dmg:[4,8],trait:'bleed',c:90,d:'Made for sugar cane. Works on men.'},
+  axe:{type:'axe',trait:'bleed'},tomahawk:{n:'Tomahawk',slot:'blade',type:'tomahawk',dmg:[4,8],spd:1,trait:'bleed',c:260,d:'Light, fast, and it leaves them bleeding.'},
+  rapier:{type:'rapier',trait:'pierce'},smallsword:{n:'Smallsword',slot:'blade',type:'rapier',dmg:[4,8],acc:12,crit:12,trait:'pierce',c:600,d:'A gentleman\'s blade. Fast and precise.'},
+  espada:{n:'Espada Ropera',slot:'blade',type:'rapier',dmg:[6,10],acc:8,trait:'pierce',c:800,d:'A Toledo blade, long and deadly.'},
+  sabre:{type:'sabre'},scimitar:{n:'Shamshir',slot:'blade',type:'scimitar',dmg:[6,11],c:850,d:'A deeply curved blade from the East.'},
+  broadsword:{n:'Basket-hilt Broadsword',slot:'blade',type:'sword',dmg:[7,12],c:1000,d:'A Highlander\'s weapon. Hews through two at once.'},
+  pike:{n:'Boarding Pike',slot:'blade',type:'pike',dmg:[5,9],c:150,d:'Reaches over the front rank.'},
+  halberd:{n:'Halberd',slot:'blade',type:'halberd',dmg:[7,13],spd:-1,c:700,d:'An old soldier\'s polearm. Slow but terrible.'},
+  nogun:{type:'none'},matchlock:{n:'Old Matchlock Pistol',slot:'gun',type:'pistol',dmg:[4,7],acc:-8,c:60,d:'Unreliable. Better than nothing.'},
+  pistol:{type:'pistol'},pocket:{n:'Pocket Pistol',slot:'gun',type:'pistol',dmg:[3,6],acc:4,spd:1,c:120,d:'Small enough to hide in a coat.'},
+  duelling:{n:'Duelling Pistol',slot:'gun',type:'pistol',dmg:[6,10],acc:15,crit:10,c:650,d:'Rifled and balanced. It rarely misses.'},
+  brace:{type:'brace'},blunder:{type:'blunder'},musketoon:{n:'Musketoon',slot:'gun',type:'blunder',dmg:[7,10],aoe:1,c:900,d:'A short, flared musket. Clears a deck.'},
+  musket:{type:'musket'},fusil:{n:'Fusil',slot:'gun',type:'musket',dmg:[8,12],spd:1,c:700,d:'A light flintlock musket.'},
+  rifle:{n:'Jaeger Rifle',slot:'gun',type:'rifle',dmg:[11,17],acc:20,crit:12,c:1600,d:'German rifling. Kills at any range.'},
+  grenades:{n:'Bag of Grenadoes',slot:'gun',type:'grenade',dmg:[4,7],c:400,d:'Iron balls of powder. Hits every foe.'},
+  // legends: found, never bought
+  morgan:{n:'Morgan\'s Cutlass',slot:'blade',type:'cutlass',dmg:[9,14],crit:15,spd:1,tier:3,c:6000,d:'The old buccaneer\'s own. Lucky in every hand but his.'},
+  widow:{n:'The Widowmaker',slot:'blade',type:'sword',dmg:[11,17],trait:'bleed',tier:3,c:8000,d:'A black-hilted broadsword with a hundred notches.'},
+  matador:{n:'El Matador',slot:'blade',type:'rapier',dmg:[9,14],acc:15,crit:20,trait:'pierce',tier:3,c:8000,d:'Toledo steel, inlaid with gold. It has never lost a duel.'},
+  kraken:{n:'Kraken\'s Tooth',slot:'blade',type:'axe',dmg:[10,15],trait:'bleed',tier:3,c:7000,d:'An axe with a head of black iron, said to be pulled from a wreck.'},
+  bbrace:{n:'Blackbeard\'s Brace',slot:'gun',type:'brace',dmg:[10,15],acc:6,tier:3,c:7000,d:'Six pistols on a sling. Smoke and fire.'},
+  silent:{n:'The Silent Lady',slot:'gun',type:'rifle',dmg:[15,22],acc:25,crit:20,tier:3,c:9000,d:'A rifle so true they say it chooses its target.'}};
+for(const[k,a]of Object.entries(ARMS)){if(ITEMS[k])Object.assign(ITEMS[k],a,{n:ITEMS[k].n,dmg:ITEMS[k].dmg,c:ITEMS[k].c});else ITEMS[k]=Object.assign({},a)}
+Object.assign(ITEMS.knife,{d:'Rusted, nicked and barely sharp.'});Object.assign(ITEMS.cutlass,{d:'The sailor\'s sword. Short, broad and reliable.'});Object.assign(ITEMS.axe,{d:'Cuts rigging, doors and men.'});
+Object.assign(ITEMS.rapier,{d:'Long and thin, made for the thrust.'});Object.assign(ITEMS.sabre,{d:'An officer\'s curved blade.'});Object.assign(ITEMS.pistol,{d:'The standard flintlock.'});
+Object.assign(ITEMS.brace,{d:'Two pistols: two shots at two targets.'});Object.assign(ITEMS.blunder,{d:'Scatters shot across the front ranks.'});Object.assign(ITEMS.musket,{d:'Long reach and a heavy ball.'});
+// fine and masterwork pieces of every common weapon
+for(const[k,it]of Object.entries({...ITEMS})){if((it.slot!=='blade'&&it.slot!=='gun')||it.tier||k==='nogun'||k==='knife')continue;it.tier=0;
+  for(const r of[1,2]){const m=r===1?1.15:1.32;ITEMS[k+'@'+r]=Object.assign({},it,{n:(r===1?'Fine ':'Masterwork ')+it.n,base:k,tier:r,dmg:[Math.round(it.dmg[0]*m),Math.round(it.dmg[1]*m)],acc:(it.acc||0)+(r===1?3:7),crit:(it.crit||0)+(r===1?3:7),c:Math.round(it.c*(r===1?2.2:5))})}}
+const itemOf=k=>ITEMS[k]||ITEMS.knife;const baseOf=k=>(ITEMS[k]&&ITEMS[k].base)||k;const typeOf=k=>(ITEMS[k]&&ITEMS[k].type)||k;
+const rarName=it=>`<b style="color:${RARITY[it.tier||0].c}">${esc(it.n)}</b>`;
+function itemDesc(it){return [it.dmg&&it.slot!=='coat'?`${it.dmg[0]}–${it.dmg[1]} damage`:'',it.prot?`${it.prot}% protection`:'',it.lead?`+${it.lead} leadership`:'',it.acc?`${it.acc>0?'+':''}${it.acc} accuracy`:'',it.crit?`+${it.crit}% critical`:'',it.spd?`${it.spd>0?'+':''}${it.spd} speed`:'',it.dodge?`${it.dodge} dodge`:'',
+  {bleed:'causes bleeding',stun:'may stun',pierce:'pierces armour'}[it.trait]||'',it.aoe||['blunder','grenade','sword','scimitar'].includes(it.type)?'hits several foes':'',it.type==='pike'||it.type==='halberd'?'reach':''].filter(Boolean).join(' · ')||'No bonus'}
+// special moves by weapon type
+Object.assign(SKILLS,{backstab:{n:'Backstab',from:[1,2],to:[1],type:'mel',mult:1.1,crit:28,d:'Quick and vicious, often critical'},
+  bash:{n:'Skull Crack',from:[1,2],to:[1,2],type:'mel',mult:.85,stun:.45,d:'May stun'},heavycut:{n:'Heavy Cut',from:[1,2],to:[1],type:'mel',mult:1.45,acc:-10,d:'A slow, crushing blow'},
+  thrust:{n:'Thrust',from:[1,2,3],to:[1,2],type:'mel',mult:1.1,acc:12,pierce:1,d:'Ignores armour'},sweep:{n:'Sweep',from:[1,2],to:[1,2],aoe:true,type:'mel',mult:.72,d:'Cuts both front ranks'},
+  cleave:{n:'Cleave',from:[1],to:[1,2],aoe:true,type:'mel',mult:.95,d:'Hews through the front two'},hack:{n:'Hack',from:[1,2],to:[1,2],type:'mel',mult:1,bleed:3,d:'Leaves them bleeding'},
+  pikethrust:{n:'Pike Thrust',from:[1,2,3],to:[1,2,3],type:'mel',mult:1,d:'Reaches past the front rank'},blast:{n:'Blast',from:[1,2],to:[1,2],aoe:true,type:'gun',mult:.8,cd:2,d:'Scattershot into the front ranks'},
+  musketshot:{n:'Musket Shot',from:[1,2,3,4],to:[1,2,3,4],type:'gun',mult:1.3,cd:3,d:'A heavy ball, then a long reload'},snipe:{n:'Snipe',from:[1,2,3,4],to:[1,2,3,4],type:'gun',mult:1.7,acc:20,crit:20,cd:3,d:'Rarely misses, often kills'}});
+const MEL_SK={dagger:'backstab',club:'bash',cutlass:'lunge',sabre:'heavycut',rapier:'thrust',scimitar:'sweep',sword:'cleave',axe:'hack',tomahawk:'hack',pike:'pikethrust',halberd:'pikethrust'};
+const GUN_SK={pistol:'pistol',brace:'pistol',blunder:'blast',musket:'musketshot',rifle:'snipe',grenade:'grenado'};
+{const _uf=unitFromPlayer;unitFromPlayer=function(){const u=_uf(),p=G.player,b=itemOf(p.gear.blade),gn=itemOf(p.gear.gun);const ms=MEL_SK[b.type]||'lunge',gs=GUN_SK[gn.type];
+  u.skills=['slash',ms,...(gs?[gs]:[]),'rally','brace'];u.spd+=(b.spd||0)+(gn.spd||0);u.crit=(b.crit||0);u.gcrit=(gn.crit||0);u.wB=b;u.wG=gn;u.weapon=p.gear.blade+'/'+(gn.type||'pistol');if(gn.type==='brace')u.aoeGun=true;if(gn.acc)u.acc+=gn.acc;return u}}
+{const _dr2=dmgRoll;dmgRoll=function(u,sk,t){let[d,crit]=_dr2(u,sk,t);const cc=(sk.crit||0)+(sk.type==='gun'?(u.gcrit||0):(u.crit||0));if(!crit&&cc&&Math.random()*100<cc){d=Math.round(d*1.6);crit=true}
+  if((sk.pierce||(sk.type==='mel'&&u.wB&&u.wB.trait==='pierce'))&&t.prot)d=Math.round(d/Math.max(.3,1-(t.prot||0)/100));return[d,crit]}}
+// bleeding and stunning blades
+function weaponTraits(u,sk,tt){if(tt.hp<=0)return '';let out='';if(sk.bleed||(sk.type==='mel'&&u.wB&&u.wB.trait==='bleed'&&Math.random()<.35)){tt.bleed=Math.max(tt.bleed||0,sk.bleed||3);out+=', bleeding'}
+  if(sk.type==='mel'&&u.wB&&u.wB.trait==='stun'&&!sk.stun&&Math.random()<.22){tt.stun=true;out+=', stunned'}return out}
+// loot: weapons turn up in prizes and in the hands of the dead
+const LEGENDS=['morgan','widow','matador','kraken','bbrace','silent'];
+function rollWeapon(tier){const r=Math.random();if(r<.03*tier){const free=LEGENDS.filter(k=>!(G.player.inv||[]).includes(k)&&G.player.gear.blade!==k&&G.player.gear.gun!==k);if(free.length)return pick(free)}
+  const pool=Object.keys(ITEMS).filter(k=>{const it=ITEMS[k];return(it.slot==='blade'||it.slot==='gun')&&!it.base&&!it.tier&&!['knife','nogun'].includes(k)&&it.c<=400*tier+300});const k=pick(pool);const q=Math.random();return q<.12+tier*.04?k+'@2':q<.45?k+'@1':k}
+function gainWeapon(k,why){G.player.inv=G.player.inv||[];G.player.inv.push(k);const it=itemOf(k);log(`${why}: ${it.n}${it.tier?` (${RARITY[it.tier].n})`:''}. It goes in your arms chest.`,it.tier>=2?'good':'');if(it.tier===3){toast(`Legendary weapon: ${it.n}!`,true);sfx('clash',.8)}return it}
+// the arms chest
+function armsChest(){const inv=G.player.inv||[];return `<h3>Arms chest</h3>${inv.length?`<div class="cards">${inv.map((k,i)=>{const it=itemOf(k);return `<div class="card"><div class="row" style="justify-content:space-between">${rarName(it)}<span class="lbl" style="color:${RARITY[it.tier||0].c}">${RARITY[it.tier||0].n}</span></div><p style="font-size:13px">${itemDesc(it)}</p><p class="muted" style="font-size:12px;margin:0">${esc(it.d||'')}</p><button class="btn sm" data-a="equipInv" data-i="${i}">Equip (swap for your ${esc(itemOf(G.player.gear[it.slot]).n)})</button></div>`}).join('')}</div>`:'<p class="muted">Empty. Weapons taken from prizes, bought at outfitters and found on the dead go here.</p>'}`}
+ACT.equipInv=d=>{const inv=G.player.inv,k=inv[+d.i],it=itemOf(k),old=G.player.gear[it.slot];inv.splice(+d.i,1);if(old&&!['knife','nogun'].includes(old))inv.push(old);G.player.gear[it.slot]=k;SPR_CACHE.clear();log(`You take up the ${it.n}.`,'good');if(document.querySelector('#mp [data-a="sellInv"],#mp [data-a="buyItem"]'))renderPort();else ACT.openCaptain()};
+// the outfitter: a rotating stock, with fine pieces now and then
+outfitTab=function(id){const g=G.player.gear,v=S.visit||{};if(!v.arms){const rr=mulberry32(id.length*131+G.day);const commons=Object.keys(ITEMS).filter(k=>{const it=ITEMS[k];return(it.slot==='blade'||it.slot==='gun')&&!it.base&&!it.tier&&!['knife','nogun'].includes(k)});
+    v.arms=commons.filter(()=>rr()<.62);for(let i=0;i<3;i++){const k=commons[Math.floor(rr()*commons.length)];v.arms.push(k+(rr()<.25?'@2':'@1'))}S.visit=v}
+  const card=(k,it,slot)=>{const eq=g[slot]===k;const trade=slot==='coat'||slot==='hat'?Math.floor(itemOf(g[slot]).c*.4):0,cost=Math.max(0,it.c-trade);
+    return `<div class="card ${eq?'sel':''}"><div class="row" style="justify-content:space-between">${rarName(it)}<span class="mono">${eq?'Carried':fmt(cost)}</span></div><p style="font-size:13px">${itemDesc(it)}</p>${it.d?`<p class="muted" style="font-size:12px;margin:0">${esc(it.d)}</p>`:''}${eq?'':`<button class="btn sm" data-a="buyItem" data-k="${k}" ${G.gold<cost?'disabled':''}>Buy &amp; equip</button>`}</div>`};
+  const sec=(slot,lab,list)=>`<h3>${lab}</h3><div class="cards">${list.map(k=>card(k,itemOf(k),slot)).join('')}</div>`;
+  const inv=G.player.inv||[];
+  return `<p class="muted" style="margin:0 0 6px">Carrying ${rarName(itemOf(g.blade))} and ${rarName(itemOf(g.gun))}. Weapons you replace go to your arms chest.</p>`+
+    sec('blade','Blades',v.arms.filter(k=>itemOf(k).slot==='blade'))+sec('gun','Firearms',v.arms.filter(k=>itemOf(k).slot==='gun'))+
+    sec('coat','Coats & armour',Object.keys(ITEMS).filter(k=>ITEMS[k].slot==='coat'))+sec('hat','Hats',Object.keys(ITEMS).filter(k=>ITEMS[k].slot==='hat'))+
+    (inv.length?`<h3>Sell from your arms chest</h3><div class="cards">${inv.map((k,i)=>{const it=itemOf(k);return `<div class="card">${rarName(it)}<p style="font-size:13px">${itemDesc(it)}</p><button class="btn sm" data-a="sellInv" data-i="${i}">Sell for ${fmt(Math.round(it.c*.4))}</button></div>`}).join('')}</div>`:'')};
+ACT.buyItem=d=>{const it=itemOf(d.k),g=G.player.gear,weap=it.slot==='blade'||it.slot==='gun';const cost=weap?it.c:Math.max(0,it.c-Math.floor(itemOf(g[it.slot]).c*.4));if(G.gold<cost)return;G.gold-=cost;
+  if(weap){const old=g[it.slot];if(old&&!['knife','nogun'].includes(old)){G.player.inv=G.player.inv||[];G.player.inv.push(old)}const vv=S.visit&&S.visit.arms;if(vv&&it.tier){const i=vv.indexOf(d.k);if(i>=0)vv.splice(i,1)}}
+  g[it.slot]=d.k;SPR_CACHE.clear();log(`You buy ${/^[AEIOU]/.test(it.n)?'an':'a'} ${it.n}.`,'good');renderPort()};
+ACT.sellInv=d=>{const inv=G.player.inv,k=inv[+d.i],it=itemOf(k);inv.splice(+d.i,1);const n=Math.round(it.c*.4);G.gold+=n;log(`You sell the ${it.n} for ${fmt(n)} gold.`);renderPort()};
+// ---- weapon art: every type drawn in the hand
+{const _db=drawBlade;drawBlade=function(g,k,hx,hy,ang){const it=ITEMS[k],ty=(it&&it.type)||k,leg=it&&it.tier===3,mw=it&&it.tier===2;const st=leg?'#f2e6b8':mw?'#e8eef4':'#dfe5e8',gold=leg?'#ffcc40':'#c9a24a',wood='#6a4628';const dx=Math.cos(ang),dy=Math.sin(ang),nx=-dy,ny=dx;
+  if(ty==='dagger'){const L=k==='stiletto'?5:4.2;LB(g,hx+dx*.6,hy+dy*.6,hx+dx*L,hy+dy*L,.42,.12,st);PH(g,hx+dx*L*.8-nx*.1,hy+dy*L*.8-ny*.1,'#ffffff');LB(g,hx-nx*1,hy-ny*1,hx+nx*1,hy+ny*1,.2,.2,gold);PH(g,hx-dx*.8,hy-dy*.8,'#3a2416');return}
+  if(ty==='club'){const L=k==='belaying'?5.4:6.2;LB(g,hx-dx*.8,hy-dy*.8,hx+dx*L,hy+dy*L,.4,k==='belaying'?.55:.85,k==='belaying'?'#8a6a40':'#5a3a1e');PH(g,hx+dx*L*.7-nx*.3,hy+dy*L*.7-ny*.3,'#a88a5a');return}
+  if(ty==='scimitar'){const len=8,curve=2.5;for(let i=0;i<=12;i++){const t=i/12,bend=Math.sin(t*Math.PI*.8)*curve*t,x=hx+dx*(t*len+.6)-nx*bend,y=hy+dy*(t*len+.6)-ny*bend;EL(g,x,y,(.3+t*.45),.32,i>=11?'#8a949a':st)}EL(g,hx+dx*.5,hy+dy*.5,1.3,.55,gold);return}
+  if(ty==='sword'){const len=8.8;LB(g,hx+dx*.8,hy+dy*.8,hx+dx*len,hy+dy*len,.5,.35,st);LB(g,hx+dx*1.4,hy+dy*1.4,hx+dx*len*.95,hy+dy*len*.95,.12,.08,'#a8b2b8');EL(g,hx+dx*.2,hy+dy*.2,1.4,1.3,leg?'#2a2a2a':'#b8c0c6');EL(g,hx+dx*.2,hy+dy*.2,.8,.7,leg?'#c9a24a':'#7a848a');return}
+  if(ty==='tomahawk'){const L=5,x2=hx+dx*L,y2=hy+dy*L;LB(g,hx-dx*.6,hy-dy*.6,x2,y2,.3,.3,wood);PG(g,[[x2,y2],[x2-dx*1.4,y2-dy*1.4],[x2-dx*1.6-nx*1.9,y2-dy*1.6-ny*1.9],[x2+dx*.3-nx*2,y2+dy*.3-ny*2]],st);PH(g,x2+nx*.6,y2+ny*.6,'#b03020');return}
+  if(ty==='pike'||ty==='halberd'){const L=ty==='pike'?15:14,x2=hx+dx*L,y2=hy+dy*L;LB(g,hx-dx*3,hy-dy*3,x2,y2,.32,.3,wood);PG(g,[[x2+dx*2.4,y2+dy*2.4],[x2-nx*.7,y2-ny*.7],[x2+nx*.7,y2+ny*.7]],st);
+    if(ty==='halberd')PG(g,[[x2-dx*.4-nx*.3,y2-dy*.4-ny*.3],[x2-dx*2.6-nx*.3,y2-dy*2.6-ny*.3],[x2-dx*2.8-nx*2.8,y2-dy*2.8-ny*2.8],[x2-dx*.2-nx*2.6,y2-dy*.2-ny*2.6]],st);return}
+  _db(g,ty==='cutlass'?'cutlass':ty,hx,hy,ang);if(leg){PH(g,hx+dx*3,hy+dy*3,'#ffffff');EL(g,hx+dx*.5,hy+dy*.5,.9,.5,gold)}}}
+
+// ================= a living Caribbean: news, wars, sea fights, harbour life, town chatter =================
+const DEFAULT_WARS=WARS.map(w=>w.slice());
+function placeName(x,y){let best=null,bd=1e9;for(const p of PORTS){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p.name}}for(const i of ISLANDS){const d=Math.hypot(i.x-x,i.y-y)-i.r;if(d<bd-12){bd=d;best=i.name}}return bd<160?best:'the open sea'}
+function news(txt,cls){G.news=G.news||[];G.news.unshift({d:G.day,t:txt});if(G.news.length>40)G.news.pop();log(txt,cls||'news')}
+const shipDesc=s=>`${s.kind==='pirate'?'pirate':FACTIONS[s.faction].adj} ${SHIPS[s.type].n.toLowerCase()} ${s.name}`;
+function hostileAI(a,b){if(a.special||b.special||a.fight||b.fight)return false;const pa=a.kind==='pirate',pb=b.kind==='pirate';if(pa&&pb)return false;if(pa||pb)return true;if(a.kind==='merchant'&&b.kind==='merchant')return false;return atWar(a.faction,b.faction)}
+const MAPFX=[];
+function skirmishTick(days){if(!G||!G.ships)return;G._skT=(G._skT||0)+days;
+  for(const a of G.ships){if(!a.fight||!a.fight.lead)continue;const b=G.ships.find(x=>x.id===a.fight.w);if(!b){a.fight=null;continue}a.fight.t-=days;
+    if(Math.random()<days*90){const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;MAPFX.push({x:mx+rand(-5,5),y:my+rand(-5,5),t:0,life:rand(1.2,2.2),f:Math.random()<.5});if(Math.random()<.15&&Math.hypot(mx-cam.x,my-cam.y)<W/cam.z)sfx('boom',.12,0,true)}
+    if(a.fight.t<=0)resolveSkirmish(a,b)}
+  for(const s of G.ships)if(s.fight&&!G.ships.some(x=>x.id===s.fight.w))s.fight=null;
+  if(G._skT<.08)return;G._skT=0;const L=G.ships;for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length;j++){const a=L[i],b=L[j];if(Math.abs(a.x-b.x)>14||Math.abs(a.y-b.y)>14)continue;if(!hostileAI(a,b)||Math.random()<.5)continue;a.fight={w:b.id,t:rand(.35,.8),lead:true};b.fight={w:a.id,t:99}}}
+function resolveSkirmish(a,b){const pw=s=>(SHIPS[s.type].guns+4)*(s.hullPct||1)*(1+s.crew/120)*rand(.6,1.4);const A=pw(a),Bp=pw(b);const win=A>=Bp?a:b,lose=win===a?b:a;win.fight=null;lose.fight=null;
+  win.hullPct=Math.max(.25,(win.hullPct||1)-rand(.05,.25));win.crew=Math.max(5,Math.round(win.crew*rand(.75,.95)));const where=placeName(lose.x,lose.y);
+  if(win.kind==='pirate'&&lose.kind==='merchant'){win.gold+=lose.gold;for(const k in lose.cargo)win.cargo[k]=(win.cargo[k]||0)+lose.cargo[k];news(`Off ${where}, the ${shipDesc(win)} took the ${shipDesc(lose)} and all her cargo.`)}
+  else if(lose.kind==='pirate')news(`Near ${where}, the ${shipDesc(win)} ran down the pirate ${lose.name}. Her captain will hang.`);
+  else news(`Gunfire off ${where}: the ${shipDesc(win)} ${Math.random()<.5?'sank':'took'} the ${shipDesc(lose)}.`);
+  for(let i=0;i<6;i++)MAPFX.push({x:lose.x+rand(-4,4),y:lose.y+rand(-4,4),t:0,life:rand(2,3.5),f:i<2,big:1});removeShip(lose)}
+// diplomacy: wars break out and treaties are signed
+function worldDay(){if(!G)return;G.wars=WARS.map(w=>w.slice());const nat=NATIONS;
+  if(Math.random()<.018){const a=pick(nat),b=pick(nat.filter(n=>n!==a));if(atWar(a,b)){if(G.day-((G.warSince||{})[a+b]||0)>25){for(let i=WARS.length-1;i>=0;i--){const w=WARS[i];if((w[0]===a&&w[1]===b)||(w[0]===b&&w[1]===a))WARS.splice(i,1)}news(`Peace! ${FACTIONS[a].name} and ${FACTIONS[b].name} sign a treaty. Their guns fall silent.`,'good')}}
+    else if(WARS.length<3){WARS.push([a,b]);G.warSince=G.warSince||{};G.warSince[a+b]=G.warSince[b+a]=G.day;news(`War! ${FACTIONS[a].name} declares war on ${FACTIONS[b].name}.${G.allegiance===a||G.allegiance===b||G.careerF===a||G.careerF===b?' Your masters will expect you to fight.':''}`,'bad')}G.wars=WARS.map(w=>w.slice())}
+  if(WARS.length&&Math.random()<.012){const w=pick(WARS),[att,def]=Math.random()<.5?w:[w[1],w[0]];const targets=PORTS.filter(p=>PS(p.id).faction===def&&PS(p.id).owner!=='player'&&p.size<3);if(targets.length){const t=pick(targets);PS(t.id).faction=att;if(S.towns)delete S.towns[t.id];news(`${t.name} has fallen! A ${FACTIONS[att].adj} expedition took it from ${FACTIONS[def].name}.`)}}
+  if(Math.random()<.015){const t=pick(PORTS.filter(p=>PS(p.id).faction!=='pirates'));if(t&&!PS(t.id).sackedUntil){PS(t.id).sackedUntil=G.t+40;news(`Pirates fell on ${t.name} in the night and sacked the town.`,'bad')}}
+  if(Math.random()<.02){const P=pick(PORTS);news(pick([`A plague ship was turned away from ${P.name}. The harbourmaster burned her.`,`${P.name} celebrates its saint's day: three days of feasting and drunken duels.`,`A hurricane flattened half the warehouses at ${P.name}.`,`The governor of ${P.name} has been recalled in disgrace.`,`A treasure fleet is said to be gathering at ${pick(['Havana','Veracruz','Cartagena','Portobelo'])}.`,`A sea serpent was sighted off ${placeName(P.x+rand(-40,40),P.y+rand(-40,40))}. The witnesses were sober, they insist.`]))}}
+function newsCard(){const N=(G.news||[]).slice(0,8);return `<div class="card" style="margin-bottom:8px"><h3>News & gossip</h3>${N.length?N.map(n=>`<p style="margin:2px 0;font-size:13px"><span class="mono muted">Day ${n.d}</span> ${esc(n.t)}</p>`).join(''):'<p class="muted">Nothing worth repeating, yet.</p>'}</div>`}
+// the map comes alive: fishing boats, chimney smoke, lighthouses, distant sea fights
+function drawMapLife(z){const t=performance.now()/1000,x0=cam.x-W/2/z-40,x1=cam.x+W/2/z+40,y0=cam.y-H/2/z-40,y1=cam.y+H/2/z+40,night=G&&todOf(G.t)!=='day';
+  for(const p of PORTS){if(p.x<x0||p.x>x1||p.y<y0||p.y>y1)continue;const n=1+p.size;
+    for(let i=0;i<n;i++){const v=hh(i,p.x|0,p.y|0),a=(v%628)/100+t*.03*(i%2?1:-1),r=14+((v>>>9)%14);const bx=p.x+Math.cos(a)*r,by=p.y+Math.sin(a)*r;if(isLand(bx,by))continue;ctx.fillStyle='#5a3a1e';ctx.fillRect(bx-1.5,by-.5+Math.sin(t*2+i)*.2,3,1.2);ctx.fillStyle='#f2ece0';ctx.beginPath();ctx.moveTo(bx,by-.5);ctx.lineTo(bx,by-3.2);ctx.lineTo(bx+1.6,by-.6);ctx.fill()}
+    if(z>.7)for(let i=0;i<2+p.size;i++){const ph=(t*.12+i/(2+p.size))%1,sx=p.x-4+i*3+Math.cos(G?G.wind:0)*ph*10,sy=p.y-6-ph*12+Math.sin(G?G.wind:0)*ph*6;ctx.fillStyle=`rgba(225,225,220,${.35*(1-ph)})`;ctx.beginPath();ctx.arc(sx,sy,1.2+ph*3,0,6.3);ctx.fill()}
+    if(night&&p.size===3){const a=t*.9;ctx.fillStyle='rgba(255,236,170,.9)';ctx.beginPath();ctx.arc(p.x+9,p.y-9,1.4,0,6.3);ctx.fill();const gr=ctx.createRadialGradient(p.x+9,p.y-9,0,p.x+9,p.y-9,60);gr.addColorStop(0,'rgba(255,236,170,.35)');gr.addColorStop(1,'rgba(255,236,170,0)');ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(p.x+9,p.y-9);ctx.arc(p.x+9,p.y-9,60,a-.16,a+.16);ctx.fill()}}
+  for(const f of MAPFX){f.t+=1/60;const k=f.t/f.life;if(f.f&&k<.15){ctx.fillStyle='rgba(255,220,120,.9)';ctx.beginPath();ctx.arc(f.x,f.y,(f.big?3:1.6),0,6.3);ctx.fill()}ctx.fillStyle=`rgba(${f.big?'60,52,46':'230,228,220'},${.5*(1-k)})`;ctx.beginPath();ctx.arc(f.x,f.y,1.5+k*(f.big?9:5),0,6.3);ctx.fill()}
+  for(let i=MAPFX.length-1;i>=0;i--)if(MAPFX[i].t>MAPFX[i].life)MAPFX.splice(i,1)}
+// towns: people talk
+const CHAT={gen:['Fish! Fresh fish!','Mind your purse, sailor.','Have you seen my husband? Tall, drunk, owes money.','They say the rum here is watered.','Two reales for a song, captain?','My cousin sailed with Morgan, you know.','Lovely weather for a hanging.','The price of sugar is a scandal.','Keep your blade sheathed in town.','I heard the governor keeps a parrot that swears in Dutch.','Out of the way, I\'ve barrels to shift!','Repent! The sea will have us all!','Water! Clean water, one copper!','Another ship in. Good for trade.'],
+  night:['Shh. The watch is coming.','Spare a coin for an old salt?','Lanterns out by midnight, by order.','*hic* Which way is the tavern?','Strange lights on the water tonight.'],
+  rain:['Rain again. The roads are rivers.','Get under the awning, you fool!','Good for the cane, bad for my bones.'],
+  pirate:['No questions asked, that\'s the Tortuga way.','Drink, then fight, then drink again.','The Brethren look after their own.','If you\'re selling, I\'m buying. Don\'t ask what for.'],
+  famous:['That\'s the captain everyone talks about!','Look, it\'s the one from the stories.','They say that one took a frigate single-handed.'],
+  wanted:['Isn\'t that the face on the poster?','Don\'t look now, it\'s the wanted one.','That\'s a fortune walking past, that is.'],
+  storm:['Bar the shutters, there\'s a storm coming!','No ship leaves harbour in this.']};
+function chatterLine(s,n){const f=PS(S.port)?PS(S.port).faction:null,tod=G?todOf(G.t):'day',w=G?G.weather:'clear',r=Math.random();
+  if(G.news&&G.news.length&&r<.22){const t=G.news[Math.floor(Math.random()*Math.min(4,G.news.length))].t;return `Did you hear? ${t.length>90?t.slice(0,88)+'…':t}`}
+  if(f&&bountyOf(f)>=1500&&r<.35)return pick(CHAT.wanted);if(G.player.lvl>=6&&r<.32)return pick(CHAT.famous);
+  if(w==='storm'&&r<.5)return pick(CHAT.storm);if(w==='rain'&&r<.45)return pick(CHAT.rain);if(tod==='night'&&r<.6)return pick(CHAT.night);if(f==='pirates'&&r<.55)return pick(CHAT.pirate);return pick(CHAT.gen)}
+function chatterTick(dt){const host=document.getElementById('bubbles');if(S.screen!=='walk'||S.modal||!S.scene||!S.me){if(host&&!host.hidden){host.hidden=true;host.innerHTML=''}return}
+  const sc=S.scene,now=performance.now();if(['town','colony','interior','fortin','deck'].includes(sc.kind)){S.chatT=(S.chatT||1.5)-dt;if(S.chatT<=0){S.chatT=rand(2,4.2);const cand=sc.npcs.filter(n=>!n.animal&&!n.pet&&n.look&&Math.hypot(n.x-S.me.x,n.y-S.me.y)<11&&!(n.say&&n.say.until>now));if(cand.length){const n=pick(cand);n.say={txt:chatterLine(sc,n),until:now+4200};if(n._emo0===undefined)n._emo0=n.emo||'';n.emo=pick(['happy','smug','neutral','shout']);}}}
+  for(const n of sc.npcs)if(n.say&&n.say.until<=now&&n._emo0!==undefined){n.emo=n._emo0||undefined;n._emo0=undefined;n.say=null}
+  renderBubbles(sc,now)}
+function renderBubbles(sc,now){let host=document.getElementById('bubbles');if(!host){host=document.createElement('div');host.id='bubbles';document.body.appendChild(host)}host.hidden=false;const live=sc.npcs.filter(n=>n.say&&n.say.until>now);
+  const seen=new Set();for(const n of live){let el=host.querySelector(`[data-n="${n.id}"]`);if(!el){el=document.createElement('div');el.className='bubble';el.dataset.n=n.id;el.textContent=n.say.txt;host.appendChild(el)}seen.add(el);let sx,sy,vis=true;
+    if(S.use3d&&W3.cam){const v=new THREE.Vector3(n.x,1.85,n.y).project(W3.cam);vis=v.z<1&&Math.abs(v.x)<1.1&&Math.abs(v.y)<1.1;sx=(v.x+1)/2*innerWidth;sy=(1-v.y)/2*innerHeight}
+    else if(S.cam){sx=(n.x*TS-S.cam.x)*S.cam.z+innerWidth/2;sy=(n.y*TS-36-S.cam.y)*S.cam.z+innerHeight/2}else vis=false;
+    const left=(n.say.until-now)/1000;el.style.opacity=vis?Math.min(1,left*2):0;el.style.left=clamp(sx,120,innerWidth-120)+'px';el.style.top=Math.max(60,sy)+'px'}
+  for(const el of[...host.children])if(!seen.has(el))el.remove()}
+
+// ================= combat stances: how a fighter stands says how the fight is going =================
+unitView=function(u,now){if(BD.downed.includes(u))return{pose:'down',f:0,emo:'ko',wd:3};
+  let pose='guard',f=0,emo='angry';const ph=u._ph=u._ph??Math.random()*4000,hpf=u.hp/u.maxhp,a=u.anim;let st='guard';
+  if(a&&now>=a.t0&&now<a.end){[pose,f]=seqFrame(a.pose,now-a.t0);if(pose==='idle'){pose='guard';f=0}}
+  else{if(BD.victor)st=BD.victor===u.side?'triumph':'fear';else if(u.guard)st='parry';else if(u.stun||hpf<.3)st='wounded';
+    else{const winning=u.side==='a'?BD.crewA>BD.crewF*1.3:BD.crewF>BD.crewA*1.3,losing=u.side==='a'?BD.crewF>BD.crewA*2:BD.crewA>BD.crewF*2,cyc=(now+ph)%9000;
+      if(winning&&cyc<1300)st='taunt';else if(losing&&hpf<.6&&cyc<1600)st='fear'}
+    [pose,f]=seqFrame(st,now+ph)}
+  if(u.emo&&now<u.emo.until)emo=u.emo.e;else emo={guard:hpf<.6?'angry':((now+ph)%5000<2500?'angry':'neutral'),parry:'angry',taunt:'smug',wounded:u.stun?'dizzy':'hurt',fear:'scared',triumph:(now+ph)%1400<700?'shout':'happy'}[st]||'angry';
+  if(st==='guard'&&((now+ph)%3600)<130)emo='blink';
+  const wd=hpf<.25?3:hpf<.5?2:hpf<.8?1:0;return{pose,f,emo,wd}};
+{const _ng=newGame;newGame=function(o){WARS.length=0;DEFAULT_WARS.forEach(w=>WARS.push(w.slice()));_ng(o);G.wars=WARS.map(w=>w.slice());G.news=G.news||[]}}
+{const _co=ACT.continue;ACT.continue=()=>{_co();if(G&&G.wars){WARS.length=0;G.wars.forEach(w=>WARS.push(w.slice()))}else if(G){WARS.length=0;DEFAULT_WARS.forEach(w=>WARS.push(w.slice()))}}}
+{const _tt=tavernTab;tavernTab=function(id){return newsCard()+_tt(id)}}
+{const _lr=legendRival;legendRival=function(txt){_lr(txt);const free=LEGENDS.filter(k=>!(G.player.inv||[]).includes(k)&&G.player.gear.blade!==k&&G.player.gear.gun!==k);if(free.length)gainWeapon(pick(free),`Among ${G.rival.short}'s belongings`)}}
+{const _sk2=ACT.sack;ACT.sack=()=>{_sk2();if(Math.random()<.5)gainWeapon(rollWeapon(2),'From the governor\'s armoury')}}
+
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{
     if(S.screen==='title')renderTitle();
@@ -3872,7 +4054,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
     else if(S.screen==='raid'){updateRaid(dt);if(R&&R.field&&R.meDown&&!R.over){updateRaid(dt);updateRaid(dt)}renderRaid()}
     else if(S.screen==='walk'){updateWalk(dt);if(S.use3d)render3D(t);else renderWalk(t);if(!S._mm||t-S._mm>250){S._mm=t;drawMinimap()}}
     else if(S.screen==='board'){animBoard(t);boardFXTick(t)}
-    animLooks(t);syncAmb();musSync();if(G&&!G.over&&S.screen!=='title'){G.playMs=(G.playMs||0)+dt*1000;if(t-(S._ach||0)>2000){S._ach=t;checkAch()}}if(SET.shake===false){if(B)B.shake=0;if(BD)BD.shake=0;if(R)R.shake=0}{const bs=document.getElementById('bscene');if(bs&&bs.hidden!==(S.screen!=='board'))bs.hidden=S.screen!=='board'}
+    animLooks(t);syncAmb();musSync();chatterTick(dt);if(G&&!G.over&&S.screen!=='title'){G.playMs=(G.playMs||0)+dt*1000;if(t-(S._ach||0)>2000){S._ach=t;checkAch()}}if(SET.shake===false){if(B)B.shake=0;if(BD)BD.shake=0;if(R)R.shake=0}{const bs=document.getElementById('bscene');if(bs&&bs.hidden!==(S.screen!=='board'))bs.hidden=S.screen!=='board'}
   }catch(e){console.error(e)}
   requestAnimationFrame(loop)}
 resize();buildWorld();titleScreen();requestAnimationFrame(loop);
