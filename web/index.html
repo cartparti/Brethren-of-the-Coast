@@ -189,6 +189,9 @@ input.txt:focus{outline-color:var(--brass)}
 .unit{width:clamp(70px,13vw,150px)}
 .deck{min-height:300px}
 .unit canvas{width:100%;height:auto;image-rendering:pixelated}
+.unit:not(.dead) canvas{animation:bth 3.4s ease-in-out infinite;transform-origin:50% 100%}.unit:nth-child(2n) canvas{animation-duration:3.9s;animation-delay:-1.2s}.unit:nth-child(3n) canvas{animation-duration:3.1s;animation-delay:-2.1s}
+@keyframes bth{0%,100%{transform:scale(1,1) rotate(0)}30%{transform:scale(1.008,.988) rotate(.5deg)}60%{transform:scale(.996,1.012) rotate(-.4deg)}}
+@media (prefers-reduced-motion:reduce){.unit canvas{animation:none!important}}
 .unit.act{outline-color:var(--brass)}
 .skill small{font-family:var(--f-body);font-size:12px}
 .blog{font-family:var(--f-fell);font-size:14px;color:#d8ccb4}
@@ -1538,6 +1541,9 @@ function mouthHD(g,mode,sk,fem,bearded,hc){
     case 'shout':EL(g,12,y+.28,1.5,1.12,lo);EL(g,12,y+.28,1.3,.95,dk);teethRow(11,13,y-.62,.34);EL(g,12,y+.92,.82,.32,'#b5505a');PE(g,11.8,y+.82,'#d87880');break;
     case 'o':EL(g,12,y+.2,.72,.78,lo);EL(g,12,y+.2,.48,.54,dk);PE(g,11.75,y-.4,hi);break;
     case 'slack':EL(g,12,y+.3,.98,.56,lo);EL(g,12,y+.3,.72,.36,dk);break;
+    case 'talk':EL(g,12,y+.2,.66,.44,lo);EL(g,12,y+.22,.46,.27,dk);PX(g,11.62,y-.04,.76,.125,te);PE(g,12.2,y+.5,hi);break;
+    case 'talkh':PG(g,[[10.95,y-.22],[12,y-.12],[13.05,y-.22],[12.6,y+.5],[12,y+.62],[11.4,y+.5]],dk);teethRow(11.05,12.95,y-.16,.28);LN(g,thru([10.85,y-.26],[12,y-.36],[13.15,y-.26]),up,.125);LN(g,thru([11.35,y+.58],[12,y+.75],[12.65,y+.58]),lo,.25);break;
+    case 'talka':EL(g,12,y+.24,.9,.5,lo);EL(g,12,y+.24,.72,.36,dk);teethRow(11.35,12.65,y-.08,.22);break;
     default:closed(0,0)}
   if(!bearded&&mode!=='shout'&&mode!=='o'){LN(g,[[11.82,10.76],[11.8,11.14]],sh,.125,.5);LN(g,[[12.18,10.76],[12.2,11.14]],sh,.125,.5)}}
 function hairHD(g,hair,hc,hcH,hcD,f){if(hair==='Bald')return;const dk=shade(hc,.68),lt=shade(hc,1.45),sheen=shade(hc,1.8);
@@ -1595,7 +1601,7 @@ const LK={
 const EMOS=[['neutral','Calm'],['happy','Happy'],['angry','Angry'],['shout','Roaring'],['hurt','Hurt'],['scared','Scared'],['smug','Smug'],['drunk','Drunk']];
 const POSES=[['idle','Idle'],['walk','Walk'],['attack','Slash'],['shoot','Shoot'],['brace','Guard'],['hit','Hit'],['cheer','Cheer'],['down','Down']];
 const SEQ={idle:[[0,620],[1,620]],walk:[[0,150],[1,150],[2,150],[3,150]],attack:[[0,260],[1,130],[2,300],['i',700]],shoot:[['i',500],[0,380],[1,110],[0,500]],
-  cheer:[[0,240],[1,240]],hit:[[0,650],['i',600]],brace:[[0,1000]],down:[[0,1000]],dodge:[[0,500]],guard:[[0,700],[1,700]],parry:[[0,800]],taunt:[[0,380],[1,380]],wounded:[[0,850],[1,850]],fear:[[0,450],[1,450]],triumph:[[0,320],[1,320]]};
+  cheer:[[0,240],[1,240]],gesture:[[0,520],[1,480]],shrug:[[0,700],[1,500]],wave:[[0,240],[1,240]],scratch:[[0,260],[1,260]],hips:[[0,900],[1,900]],point:[[0,900]],laugh:[[0,170],[1,170]],think:[[0,1100],[1,1100]],hit:[[0,650],['i',600]],brace:[[0,1000]],down:[[0,1000]],dodge:[[0,500]],guard:[[0,700],[1,700]],parry:[[0,800]],taunt:[[0,380],[1,380]],wounded:[[0,850],[1,850]],fear:[[0,450],[1,450]],triumph:[[0,320],[1,320]]};
 const I=(L,k)=>L[k]|0;
 
 function drawPirate(L,o={}){
@@ -1622,7 +1628,7 @@ function drawPirate(L,o={}){
   let b=0,ux=0,uy=0,jump=0,bladeAng=-1.84,pistol=false,flash=false;
   let legs=[{x:0,lift:0},{x:0,lift:0}];
   let armW=[[7,15.6],[5.6,18.4],[5.9,20.4]],armO=[[17,15.6],[17.6,18.6],[17.4,21.3]];
-  if(pose==='idle')b=fr?.5:0;
+  if(pose==='idle'){b=fr?.5:0;if(fr){armW=[[7,15.6],[5.5,18.5],[5.75,20.6]];armO=[[17,15.6],[17.7,18.7],[17.55,21.45]]}}
   else if(pose==='walk'){const ph=[1,0,-1,0][fr%4];b=fr%2?0:.5;legs=[{x:ph*.7,lift:ph>0?1:0},{x:-ph*.7,lift:ph<0?1:0}];armW=[[7,15.6],[5.8-ph*.6,18.4],[6.2-ph,20.5]];armO=[[17,15.6],[17.6+ph*.6,18.6],[17.4+ph,21.3]]}
   else if(pose==='attack'){if(fr===0){armW=[[7,15.6],[4.8,13.6],[5.8,10.8]];bladeAng=-2.55;ux=-.5}
     else if(fr===1){armW=[[7.4,15.6],[9.4,17.4],[12.8,16.8]];bladeAng=-.1;ux=1;legs=[{x:-.8,lift:0},{x:1.4,lift:0}]}
@@ -1643,6 +1649,14 @@ function drawPirate(L,o={}){
   else if(pose==='wounded'){uy=1.1;ux=-.4;b=fr?.5:0;armO=[[17,15.8],[15.6,18.2],[13.4,19.2]];armW=[[7,15.8],[6.4,19],[7.4,21.4]];bladeAng=1.9;legs=[{x:-.5,lift:0},{x:.5,lift:0}]}
   else if(pose==='fear'){ux=-1.1;uy=.5;armO=[[17,15.6],[18.4,13.4],[16.4,11.2]];armW=[[7,15.6],[6.6,18.6],[8.4,19.4]];bladeAng=-.4;legs=[{x:-1.1,lift:fr?1:0},{x:.3,lift:0}]}
   else if(pose==='triumph'){jump=fr?-.6:0;armW=[[7,15.4],[6.2,12],[7.2,8.6]];bladeAng=-1.62;armO=[[17,15.6],[19.2,18.2],[17.6,20.2]]}
+  if(pose==='gesture'){b=fr?.4:0;armO=fr?[[17,15.6],[19.3,17.4],[20.9,15.9]]:[[17,15.6],[19.4,17.9],[21,17.1]];ux=.15}
+  else if(pose==='shrug'){uy-=.35;armW=[[7,15.2],[4.7,17.4],[3.5,fr?15.6:15.9]];armO=[[17,15.2],[19.3,17.4],[20.5,fr?15.6:15.9]]}
+  else if(pose==='wave'){armO=[[17,15.4],[19.5,13],[fr?20.4:18.9,9.9]]}
+  else if(pose==='scratch'){b=fr?.3:0;armO=[[17,15.6],[19.3,13.6],[17.4,fr?10.3:10.7]]}
+  else if(pose==='hips'){b=fr?.45:0;armW=[[7,15.6],[4.5,18.3],[7.5,21.5]];armO=[[17,15.6],[19.5,18.3],[16.5,21.5]]}
+  else if(pose==='point'){armO=[[17,15.5],[19.8,15.4],[22.3,14.9]];ux=.2}
+  else if(pose==='laugh'){b=fr?.7:-.1;uy+=fr?.2:0;armO=[[17,15.6],[18.6,18.6],[14.8,20.3]];armW=[[7,15.6],[5.4,18.6],[5.9,20.8]]}
+  else if(pose==='think'){b=fr?.4:0;armO=[[17,15.6],[18.4,19.2],[13.7,12.5]];armW=[[7,15.6],[8.2,19],[12.4,19.6]]}
   if(!f){armW=[[7,15.6],[6.4,18.6],[6.6,21.3]];armO=[[17,15.6],[17.6,18.6],[17.4,21.3]];pistol=false}
   uy+=dh+jump;
   const hip=23.2+dh;
@@ -1808,6 +1822,7 @@ function drawHead(g,L,P,emo){const{f,sk,skS,skD,hc,hcH,hcD,fem,W,hair,hasHat,hat
   if(hasHat)drawHat(g,hat,C(L.hatC),trimC,f);
   if(emo==='dizzy'){for(let k=0;k<3;k++){const a=performance.now()/300+k*2.1;PH(g,12+Math.cos(a)*5,0+Math.sin(a)*1.2,'#ffe060')}}}
 function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
+  let TK=false,BL=false;if(emo&&emo.indexOf('|')>0){const sp=emo.split('|');emo=sp[0];TK=sp.includes('t');BL=sp.includes('b')}
   const ag=I(L,'ag'),ck=I(L,'ck');
   g.globalAlpha=.5;EL(g,9.2,9.6,1.6,1,shade(sk,1.08));EL(g,11.4,5.4,2.4,.9,shade(sk,1.07));g.globalAlpha=.4;PG(g,[[16.2,8.4],[16.8,9.4],[16.2,11.4],[14.6,12.9],[15.6,11]],skS);PX(g,10.25,12.75,3.5,.25,skS);g.globalAlpha=1;skinHD(g,sk,skS,skD,fem,ag,fsh);
   if(L.mk===5)PX(g,7,7.6,10,1.7,'#24120c');
@@ -1827,9 +1842,10 @@ function drawFace(g,L,sk,skS,skD,hc,hcH,hcD,fem,emo,ink,fsh,jy){
   // eyes, brows and mouth follow the emotion; the look's own shapes are the calm face
   const E={neutral:null,happy:['happy','raised','smile'],angry:['narrow','angry','snarl'],shout:['narrow','angry','shout'],hurt:['squint','worried','grimace'],scared:['wide','raised','o'],
     smug:['half','oneup','smirk'],drunk:['half','normal','crooked'],ko:['x','normal','slack'],blink:['closed',null,null],dizzy:['spiral','worried','o']}[emo]||null;
-  const eyeMode=E?E[0]:['normal','narrow','wide','heavy'][I(L,'es')];
+  let eyeMode=E?E[0]:['normal','narrow','wide','heavy'][I(L,'es')];
   const browMode=E&&E[1]?E[1]:['normal','thick','thin','stern','arched'][I(L,'br')];
-  const mouthMode=E&&E[2]?E[2]:['neutral','smirk','grin','frown','grim'][I(L,'mo')];
+  let mouthMode=E&&E[2]?E[2]:['neutral','smirk','grin','frown','grim'][I(L,'mo')];
+  if(BL&&eyeMode!=='x'&&eyeMode!=='spiral'&&eyeMode!=='happy')eyeMode='closed';if(TK)mouthMode=['happy','smug','drunk'].includes(emo)?'talkh':(emo==='angry'||emo==='shout')?'talka':'talk';
   const eyeC=LK.eyes[L.ey]||LK.eyes[0],ey=8.1;
   for(let ex of[8.9,13.6]){const left=ex<12;if((L.mk===6||L.patch)&&left){EL(g,9.7,8.4,1.5,1.25,'#141210');PH(g,9.2,8,'#3a3430');continue}
     let m=eyeMode;if(m==='squint'&&left)m='closed';else if(m==='squint')m='narrow';
@@ -1917,8 +1933,8 @@ function outlined(c){const w=c.width,h=c.height,k=Q/4;
   for(const[dx,dy]of[[-2,0],[2,0],[0,-2],[0,2],[-1,-1],[1,-1],[-1,1],[1,1],[-2,-1],[2,-1],[-2,1],[2,1],[-1,-2],[1,-2],[-1,2],[1,2]])g.drawImage(t,dx*k,dy*k);
   g.drawImage(lit,0,0);return o}
 const SPR_CACHE=new Map();
-function spriteFor(L,view='f',weapon=null,pose='idle',f=0,emo='neutral',wd=0){const k=JSON.stringify(L)+'|'+view+weapon+pose+f+emo+wd;let c=SPR_CACHE.get(k);
-  if(!c){CRISP=true;try{c=outlined(drawPirate(L,{view,weapon,pose,f,emo,wd}))}finally{CRISP=false}if(SPR_CACHE.size>320)SPR_CACHE.clear();SPR_CACHE.set(k,c)}return c}
+function spriteFor(L,view='f',weapon=null,pose='idle',f=0,emo='neutral',wd=0){const k=JSON.stringify(L)+'|'+view+weapon+pose+f+emo+wd;let c=SPR_CACHE.get(k);if(c){SPR_CACHE.delete(k);SPR_CACHE.set(k,c);return c}
+  if(!c){CRISP=true;try{c=outlined(drawPirate(L,{view,weapon,pose,f,emo,wd}))}finally{CRISP=false}while(SPR_CACHE.size>=340)SPR_CACHE.delete(SPR_CACHE.keys().next().value);SPR_CACHE.set(k,c)}return c}
 function hdCv(cv,sw,sh){if(cv._hd)return;cv._hd=1;const css=parseFloat(cv.style.width)||cv.getBoundingClientRect().width||cv.width;const dpr=Math.min(3,window.devicePixelRatio||1);const k=Math.max(1,Math.round(css*Math.max(2,dpr)/sw));const r=cv.height/cv.width;cv.width=sw*k;cv.height=Math.round(sw*k*r)}
 function putSprite(cv,L,view,weapon,flip,pose,f,emo,wd){if(!L)return;hdCv(cv,SPR_W*Q,SPR_H*Q);const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);g.imageSmoothingEnabled=false;
   const s=spriteFor(L,view||'f',weapon,pose||'idle',f|0,emo||'neutral',wd|0);const sc=Math.min(cv.width/s.width,cv.height/s.height);const w=s.width*sc,h=s.height*sc;
@@ -2744,9 +2760,16 @@ function drawAnimal(n,now,g){g=g||ctx;const x=n.x*TS,y=n.y*TS,f=n.flip?-1:1,bob=
   else if(n.animal==='goat'){PX(g,-5,-8,8,5,'#e8e0d0');PX(g,2,-11,4,4,'#e8e0d0');PX(g,3,-13,1,2,'#8a7a5a');PX(g,5,-13,1,2,'#8a7a5a');PX(g,5,-8,1,2,'#c8c0b0');PX(g,-4,-3,1,3,'#8a7a5a');PX(g,1,-3,1,3,'#8a7a5a')}
   else if(n.animal==='monkey'){const sw=Math.sin(now/200)*1;PX(g,-6,-9+sw,1,3,'#5a3a20');PX(g,-5,-10+sw,2,1,'#5a3a20');PX(g,-5,-6,2,1,'#5a3a20');PX(g,-3,-8,5,5,'#7a5232');PX(g,1,-12,4,4,'#7a5232');PX(g,2,-11,3,2,'#d8b088');PH(g,3,-11,'#000');PX(g,0,-11,1,1,'#d8b088');PX(g,-2,-3,1,3,'#5a3a20');PX(g,1,-3,1,3,'#5a3a20');PX(g,2,-7,2,1,'#5a3a20')}
   g.restore()}
+function liveWalker(c,now,isMe,pose,f,emo){if(c.animal||pose!=='idle')return[pose,f,emo];if(c.moving){c._still=now;return[pose,f,emo]}const ph=c.ph||0,blink=((now+ph)%3600)<130&&emo!=='happy',B=blink?'|b':'';
+  if(c.say&&c.say.until>now){c.say.g=c.say.g||pick(['gesture','gesture','gesture','shrug','point','laugh']);if(c.say.g==='laugh'&&emo!=='happy')c.say.g='gesture';const[p2,f2]=seqFrame(Math.floor((now+ph)/1500)%3===2?'idle':c.say.g,now+ph);return[p2,f2,emo+(Math.floor((now+ph)/115)%3!==2?'|t':'')+B]}
+  if(!isMe&&S.me&&!c.greeted&&Math.hypot(c.x-S.me.x,c.y-S.me.y)<2.6&&c.look){c.greeted=true;c.flip=S.me.x<c.x;c.view='f';c.fid={pose:pick(['wave','wave','hips','gesture']),until:now+1700}}
+  if(isMe&&now-(c._still||0)<5000)return[pose,f,emo+B];
+  c.fid=c.fid||{pose:null,until:now+rand(1500,7000)};
+  if(now>c.fid.until){if(c.fid.pose)c.fid={pose:null,until:now+rand(3500,9000)};else c.fid={pose:pick(isMe?['hips','scratch','think','hips']:['hips','scratch','think','gesture','shrug','hips','wave']),until:now+rand(1600,3200)}}
+  if(c.fid.pose){const[p2,f2]=seqFrame(c.fid.pose,now+ph);return[p2,f2,emo+B]}return[pose,f,emo+B]}
 function drawWalker(c,now,isMe){if(c.animal)return drawAnimal(c,now);const x=c.x*TS,y=c.y*TS;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y,6,2.2,0,0,6.3);ctx.fill();
   let pose='idle',f=0;if(c.pose==='down')pose='down';else if(c.moving){pose='walk';f=Math.floor(c.dist*2.6)%4}else{c.ph=c.ph??Math.random()*3000;f=Math.floor((now+c.ph)/620)%2}
-  let emo=c.emo||'neutral';if(isMe)emo=G.player.hp<G.player.maxhp*.35?'hurt':'neutral';if(pose==='idle'&&emo==='neutral'&&((now+(c.ph||0))%3600)<130)emo='blink';
+  let emo=c.emo||'neutral';if(isMe)emo=G.player.hp<G.player.maxhp*.35?'hurt':'neutral';[pose,f,emo]=liveWalker(c,now,isMe,pose,f,emo);
   const spr=spriteFor(isMe?G.player.look:c.look,pose==='down'?'f':(c.view||'f'),null,pose,f,emo);ctx.save();if(c.flip&&c.view!=='b'){ctx.translate(x*2,0);ctx.scale(-1,1)}ctx.drawImage(spr,x-SPR_W/2,y-33.6+(pose==='down'?2:0),SPR_W,SPR_H);ctx.restore()}
 function renderWalk(now){const s=S.scene,me=S.me;if(!s)return;const Z=W<560?2:W<1100?2.6:3;S.cam=S.cam||{};
   const vw=W/Z,vh=H/Z,LW=s.w*TS,LH=s.h*TS;let cx=me.x*TS,cy=me.y*TS-12;cx=LW<vw?LW/2:clamp(cx,vw/2,LW-vw/2);cy=LH<vh?LH/2:clamp(cy,vh/2,LH-vh/2);Object.assign(S.cam,{x:cx,y:cy,z:Z});
@@ -2943,7 +2966,7 @@ function render3D(now){const s=S.scene,me=S.me;if(!s)return;if(!s.three)s.three=
   for(const f of X.fires){drawFire(f.c,now+f.sp.position.x*400);f.t.needsUpdate=true;if(f.light)f.light.intensity=1+Math.sin(now/80+f.sp.position.x)*.15}
   for(const b of X.fade){const inFront=b.z1>me.y-.3&&b.z0<me.y+5.5&&me.x>b.x0-1.2&&me.x<b.x1+1.2&&b.z0>me.y-b.h;const o=inFront?.28:1;for(const m of b.mats)m.opacity=lerp(m.opacity,o,.2)}
   const seen=new Set(),now2=now;const put=(key,c,L,isMe)=>{seen.add(key);const ch=charFor(X,key);let pose='idle',f=0;if(c.pose==='down')pose='down';else if(c.moving){pose='walk';f=Math.floor(c.dist*2.6)%4}else{c.ph=c.ph??Math.random()*3000;f=Math.floor((now2+c.ph)/620)%2}
-    let emo=c.emo||'neutral';if(isMe)emo=G.player.hp<G.player.maxhp*.35?'hurt':'neutral';if(pose==='idle'&&emo==='neutral'&&((now2+(c.ph||0))%3600)<130)emo='blink';
+    let emo=c.emo||'neutral';if(isMe)emo=G.player.hp<G.player.maxhp*.35?'hurt':'neutral';[pose,f,emo]=liveWalker(c,now2,isMe,pose,f,emo);
     const view=pose==='down'?'f':(c.view||'f'),flip=!!c.flip&&view!=='b';const k=JSON.stringify(L).length+view+pose+f+emo+flip+(c.animal||'');if(ch.key!==k||ch.L!==L){ch.key=k;ch.L=L;if(c.animal){const g=ch.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ch.cv.width,ch.cv.height);g.setTransform(Q,0,0,Q,13*Q,33*Q);const sv={x:0,y:0,flip:c.flip,moving:c.moving,dist:c.dist,animal:c.animal};drawAnimal(sv,now2,g)}else putSprite(ch.cv,L,view,null,flip,pose,f,emo);ch.t.needsUpdate=true}
     ch.sp.position.set(c.x,pose==='down'?.05:0,c.y);ch.sh.position.set(c.x,.02,c.y);ch.sh.visible=pose!=='down'};
   put('me',me,G.player.look,true);for(const n of s.npcs)put(n.id,n,n.look,false);
@@ -3790,7 +3813,7 @@ function fieldEnd(win){if(R.over)return;if(R.campaign&&R.campaign.kind==='libera
 ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
 
 // ================= settings =================
-const VERSION='1.24';
+const VERSION='1.25';
 const SET_DEF={vol:.8,musVol:.6,diff:'normal',autosave:true,view3d:true,shadows:true,shake:true,uiz:1};
 const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(localStorage.getItem('brethren-settings')||'{}')}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem('brethren-settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -3824,7 +3847,7 @@ const ACH=[['prize','First Prize','Take your first prize ship.',g=>g.stats.prize
   ['scars','Scarred','Carry three battle scars.',g=>(g.player.look.scars||[]).length>=3],['peg','Peg & Patch','Lose an eye and a leg, and keep sailing.',g=>g.player.look.patch&&(g.player.look.inj&1)],
   ['old','Old Sea Dog','Live to 60.',g=>(g.player.age||0)>=60],['wanted','Most Wanted','Have 5,000 gold on your head.',g=>Object.values(g.bounty||{}).some(v=>v>=5000)],
   ['pet','Best Friend','Take on a companion.',g=>!!g.pet],['dice','Card Sharp','Win a game of Liar\'s Dice.',g=>!!g.flags&&g.flags.dice],['storm','Conqueror','Win a town for your nation in a land battle.',g=>!!g.flags&&g.flags.conquer],
-  ['level10','Legend','Reach level 10.',g=>g.player.lvl>=10],['treasure','X Marks the Spot','Dig up buried treasure.',g=>!!(g.flags&&g.flags.treasure)],['wed','Wedding Bells','Marry in port.',g=>!!g.family],['fleet','A Squadron of Your Own','Sail with three consorts.',g=>(g.fleet||[]).length>=3],['dynasty','Dynasty','Carry on as your heir.',g=>(g.dynasty||1)>1],['liberator','Liberator','Free 200 people from slave ships.',g=>(g.stats.freed||0)>=200],['unchained','Unchained','Break the Iron Ring and end the slave trade.',g=>!!(g.flags&&g.flags.unchained)],['eventful','Never a Dull Day','Live through 20 events at sea and ashore.',g=>(g.evCount||0)>=20],['errands','Friend of the Coast','Finish 5 errands for strangers.',g=>(g.sideDone||0)>=5]];
+  ['level10','Legend','Reach level 10.',g=>g.player.lvl>=10],['treasure','X Marks the Spot','Dig up buried treasure.',g=>!!(g.flags&&g.flags.treasure)],['wed','Wedding Bells','Marry in port.',g=>!!g.family],['fleet','A Squadron of Your Own','Sail with three consorts.',g=>(g.fleet||[]).length>=3],['dynasty','Dynasty','Carry on as your heir.',g=>(g.dynasty||1)>1],['liberator','Liberator','Free 200 people from slave ships.',g=>(g.stats.freed||0)>=200],['unchained','Unchained','Break the Iron Ring and end the slave trade.',g=>!!(g.flags&&g.flags.unchained)],['eventful','Never a Dull Day','Live through 20 events at sea and ashore.',g=>(g.evCount||0)>=20],['errands','Friend of the Coast','Finish 5 errands for strangers.',g=>(g.sideDone||0)>=5],['tycoon','Merchant Prince','Own five businesses at once.',g=>(g.biz||[]).length>=5],['landlord','Rich as Croesus','Earn 10,000 gold from your businesses.',g=>(g.bizEarned||0)>=10000]];
 const ACHS=(()=>{try{return JSON.parse(localStorage.getItem('brethren-ach')||'{}')}catch(e){return{}}})();
 function checkAch(){if(!G||G.over)return;for(const[id,n,d,f]of ACH){if(ACHS[id])continue;let ok=false;try{ok=f(G)}catch(e){}if(ok){ACHS[id]={at:Date.now(),by:G.player.name};try{localStorage.setItem('brethren-ach',JSON.stringify(ACHS))}catch(e){}toast(`Achievement: ${n}`,true);sfx('clash',.6)}}}
 function achModal(){const back=G&&S.screen!=='title'?'pause':'mainMenu',n=Object.keys(ACHS).length;openModal(`<div class="mh"><div><div class="lbl">${n} of ${ACH.length} unlocked</div><h2>Achievements</h2></div><button class="btn" data-a="${back}">Back</button></div><div class="mb">${bar(n,ACH.length,'var(--gold)')}<div class="achs">${ACH.map(([id,nm,d])=>{const a=ACHS[id];return `<div class="ach ${a?'got':''}"><div class="achi">${a?'★':'☆'}</div><div><b>${nm}</b><p>${d}</p>${a?`<span class="muted" style="font-size:11px">${esc(a.by||'')} · ${new Date(a.at).toLocaleDateString()}</span>`:''}</div></div>`}).join('')}</div></div>`)}
@@ -4271,12 +4294,21 @@ addEventListener('pointerdown',e=>{if(!CUT||e.target.closest('.cutskip'))return;
 addEventListener('keydown',e=>{if(!CUT)return;if(e.key===' '||e.key==='Enter'){e.preventDefault();cutNext()}else if(e.key==='Escape')cutEnd()});
 function cutTick(now){if(!CUT)return;const cv=$('#cutc'),w=innerWidth,h=innerHeight;if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
   const s=CUT.shots[CUT.i],t=(now-CUT.t0)/1000,T=(now-CUT.start)/1000;g.save();const z=1+(s.zoom||.04)*Math.min(1,t/8);g.translate(w/2,h/2);g.scale(z,z);g.translate(-w/2,-h/2);cutBG(g,w,h,s,T);
-  for(const c of s.chars||[]){const L=c.L;if(!L)continue;const fr=Math.floor(T*1.6+(c.x||0)*5)%2,sp=spriteFor(L,'f',c.weapon||null,c.pose||'idle',fr,c.emo||'neutral',0),hh2=h*(c.s||.5),ww=hh2*sp.width/sp.height;
-    g.save();g.translate(w*(c.x||.5),h*.86);if(c.flip)g.scale(-1,1);g.imageSmoothingEnabled=false;g.globalAlpha=Math.min(1,t*3);g.drawImage(sp,-ww/2,-hh2,ww,hh2);g.restore()}
+  (s.chars||[]).forEach((c,i)=>{if(c)cutChar(g,w,h,s,c,i,t,T)});
   g.restore();
   if(s.title){g.fillStyle=`rgba(0,0,0,${.35})`;g.fillRect(0,0,w,h);g.globalAlpha=Math.min(1,t*1.5);g.textAlign='center';g.fillStyle='#e8c870';g.font=`400 ${Math.min(28,w*.05)}px 'IM Fell English SC', Georgia, serif`;g.fillText(s.title,w/2,h*.42);g.fillStyle='#fff3d0';g.font=`400 ${Math.min(64,w*.09)}px 'Pirata One', Georgia, serif`;g.fillText(s.sub||'',w/2,h*.42+Math.min(70,w*.1));g.globalAlpha=1}
   const ft=Math.max(0,1-t*2.5);if(ft>0){g.fillStyle=`rgba(0,0,0,${ft})`;g.fillRect(0,0,w,h)}
   if(s.text&&!s.title){const n=Math.min(s.text.length,Math.floor(t*48));if(n>CUT.typed){CUT.typed=n;$('#cut .cuttext').textContent=s.text.slice(0,n);if(n%6===0)sfx('creak',.15)}}}
+function cutChar(g,w,h,s,c,i,t,T){const L=c.L;if(!L)return;const ph=i*1.37+(c.x||.5)*4.1,chars=s.chars||[];
+  let spk=s.spk;if(spk==null&&s.name&&!s.title)spk=s.name===G.player.name?chars.findIndex(x=>x&&x.L===G.player.look):chars.findIndex(x=>x&&x.L!==G.player.look);
+  const speaker=spk===i,talking=speaker&&CUT&&CUT.typed<(s.text||'').length;let pose=c.pose||'idle',emo=c.emo||'neutral';
+  if(!c.pose){if(speaker){const q=s.text||'',g0=q.includes('?')?'shrug':q.includes('!')?(emo==='happy'?'laugh':emo==='angry'||emo==='shout'?'point':'gesture'):'gesture',cyc=Math.floor((T+ph)/1.7)%3;pose=talking&&cyc!==2?(cyc===1&&g0!=='gesture'?g0:'gesture'):'idle';if(emo==='scared'||emo==='hurt')pose=talking&&cyc===0?'gesture':'idle'}
+    else{const win=Math.floor((T+ph*2)/4.5),v=hh(win,i,9)%8;pose=['idle','idle','hips','think','scratch','idle','hips','idle'][v];if(emo==='scared'||emo==='hurt'||emo==='drunk')pose='idle';if(emo==='happy'&&v===5)pose='laugh'}}
+  const[p2,fr]=seqFrame(pose,T*1000+ph*1000),blink=((T+ph)%3.7)<.13,open=talking&&Math.floor(T*8.5+i)%3!==2;
+  const em=emo+(open?'|t':'')+(blink&&emo!=='happy'?'|b':'');
+  const sp=spriteFor(L,'f',c.weapon||null,p2,fr,em,0),hh2=h*(c.s||.5),ww=hh2*sp.width/sp.height,br=Math.sin(T*2.1+ph),en=Math.min(1,t*3.2);
+  g.save();g.translate(w*(c.x||.5)+(1-en)*w*.035*(c.flip?1:-1),h*.86);g.rotate(Math.sin(T*.9+ph)*.012+(talking?Math.sin(T*3.3)*.008:0));if(c.flip)g.scale(-1,1);g.scale(1-br*.005,1+br*.011);
+  g.imageSmoothingEnabled=false;g.globalAlpha=en;g.drawImage(sp,-ww/2,-hh2,ww,hh2);g.restore()}
 // painted backdrops
 function cutBG(g,w,h,s,T){const bg=s.bg||'sea',gr=(a,b,c)=>{const q=g.createLinearGradient(0,0,0,h);q.addColorStop(0,a);q.addColorStop(.55,b);q.addColorStop(1,c);return q};const hy=h*.58;
   const sea=(c1,c2)=>{const q=g.createLinearGradient(0,hy,0,h);q.addColorStop(0,c1);q.addColorStop(1,c2);g.fillStyle=q;g.fillRect(0,hy,w,h-hy);g.strokeStyle='rgba(255,255,255,.18)';g.beginPath();for(let j=1;j<14;j++){const k=j/14,y=hy+(h-hy)*k*k;for(let i=0;i<10;i++){const x=((i*173+j*91+T*(10+k*40))%(w*1.2))-w*.1;g.moveTo(x,y);g.quadraticCurveTo(x+10+k*20,y-2,x+20+k*40,y)}}g.stroke()};
@@ -4665,6 +4697,107 @@ function hundredDays(){const F=(G.fallen||[]).slice(-5);playCut([{bg:'night',tit
   setTimeout(()=>{if(!G||G.over||S.modal||CUT||(G.story&&G.story.ch!==ch))return;const had=G.quests.some(q=>q.type==='side'&&!q.done&&!q.failed&&q.to===id);if(had){sidePort(id);return}if(das>=25){G.ms=G.ms||{};if((G.day-(G.ms.land||-99))>30){G.ms.land=G.day;landfall(id,das);return}}portEvent(id)},650)}}
 {const _os=ACT.openShip;ACT.openShip=function(){_os();const mb=$('#mp .mb');if(mb)mb.insertAdjacentHTML('beforeend',handsCard())}}
 {const _dsm=drawStoryMarks;drawStoryMarks=function(z){_dsm(z);if(!G)return;const t=performance.now()/1000;for(const q of G.quests){if(q.type!=='side'||q.done||q.failed)continue;let x,y;if(q.to&&(q.back||q.mx==null)){const p=PORTMAP[q.to];if(!p)continue;x=p.x;y=p.y}else if(q.mx!=null){x=q.mx;y=q.my}else continue;const r=5+Math.sin(t*3+q.id)*1.5;ctx.save();ctx.translate(x,y-(q.to&&(q.back||q.mx==null)?12:0));ctx.fillStyle='#cfe4ff';ctx.strokeStyle='#1a2a4a';ctx.lineWidth=1.2/z+.4;ctx.beginPath();ctx.moveTo(0,-r-2);ctx.lineTo(r,0);ctx.lineTo(0,r+2);ctx.lineTo(-r,0);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()}}}
+
+// ================= property and enterprise: taverns, farms, houses and more =================
+const BIZ={
+ tavern:{n:'Tavern',cost:2400,base:26,bg:'tavern',desc:'Ale, rum, gossip and a roof for sailors.',perk:'Sailors gather here: more recruits in this port, a free rumour and +6 morale each time you dock.',up:['Rooms upstairs','A proper cellar','Fiddlers every night'],names:['The Drowned Rat','The Mermaid\'s Purse','The Salty Dog','The Gilded Anchor','The Kraken\'s Arms','The Jolly Widow','The Hanged Man','The Three Barrels']},
+ farm:{n:'Farm & plantation',cost:3000,base:6,bg:'plantation',desc:'Fields, orchards and pens, worked by free hands for honest wages.',perk:'Grows provisions and the local crop. Goes to your warehouse here if you own one, otherwise it is sold for you.',up:['More acreage','A sugar mill and drying barns','Irrigation and a cattle herd'],names:['Greenvale','Mango Hill','Sweetwater','Cedar Run','Highfield','Bellevue','Palm Reach']},
+ brothel:{n:'Brothel',cost:2000,base:44,bg:'street',desc:'A discreet house by the harbour, kept by a sharp-eyed madam. The women keep a fair share and the door is always open to leave.',perk:'Very profitable. Shore leave here gives +10 morale. Governors and priests in lawful ports may fine or close it.',up:['Velvet and candlelight','Hired bruisers on the door','A gaming room in the back'],names:['The Velvet Lantern','Madame Rose\'s','The Pearl House','The Painted Shutter','The Silk Purse','The Golden Garter']},
+ distillery:{n:'Rum distillery',cost:3200,base:14,bg:'galley',desc:'Copper stills, molasses and a smell you can taste from the quay.',perk:'Makes rum from local sugar every day. The rum goes to your warehouse here, or is sold for you.',up:['A second still','Oak barrels for aging','Your own label'],names:['Blackstrap Works','Kill-Devil Still','Old Copper','Molasses & Sons','Barbados Gold']},
+ shipyard:{n:'Dry dock',cost:4500,base:18,bg:'deck',desc:'Slipways, sawpits and shipwrights who owe you their wages.',perk:'Repairs and ship work here cost half. Your ship is patched free when you dock.',up:['A second slipway','A ropewalk and sail loft','A master shipwright'],names:['Harbour Slip','King\'s Dock','Careening Cove','Tar & Timber Yard']},
+ den:{n:'Gaming den',cost:1800,base:32,bg:'tavern',desc:'Dice, cards and cockfights in a smoky cellar.',perk:'Strong income, but brawls and cheats are common, and some governors object.',up:['Honest dice (mostly)','A faro table','Private rooms for big gamblers'],names:['The Lucky Bone','Snake Eyes','The Crooked Card','The Pit']},
+ warehouse:{n:'Warehouse',cost:1500,base:0,bg:'street',desc:'Stone walls, iron doors and a watchman with a blunderbuss.',perk:'Store up to 150 cargo here and fetch it any time. Collects the output of your farms and stills in this port. Each upgrade adds 100 space.',up:['A second floor','A private wharf','Bonded storage'],names:['Stone Warehouse','Quay Store','The Counting House']},
+ fishery:{n:'Fishing fleet',cost:1400,base:8,bg:'sea',desc:'Six boats, nets and smoking racks on the beach.',perk:'Lands provisions every day and a little income. Steady and safe.',up:['Two more boats','A salting house','A whaleboat'],names:['Silver Nets','The Dawn Fleet','Smokehouse Point']},
+};
+const BIZ_LIM=8;
+function bizAt(id){return(G.biz||[]).filter(b=>b.port===id)}
+function bizOf(id,t){return(G.biz||[]).find(b=>b.port===id&&b.type===t)}
+function bizCost(t,id){return Math.round(BIZ[t].cost*(.7+PORTMAP[id].size*.2))}
+function bizOK(t,id){const p=PORTMAP[id],f=PS(id).faction;if(t==='shipyard'&&p.size<2)return false;if(t==='farm'&&!p.prod.some(g=>TRADE_GOODS.includes(g))&&p.size>2)return false;if(t==='distillery'&&!p.prod.includes('sugar')&&!p.prod.includes('rum'))return false;return true}
+function canBuyHere(id){const st=PS(id);if(st.owner==='player')return true;return st.faction==='pirates'?G.rep.pirates>=10:G.rep[st.faction]>=5}
+function whCap(b){return 150+(b.lvl-1)*100}
+function whUsed(b){return Object.values(b.stock||{}).reduce((a,v)=>a+v,0)}
+function bizName(b){return b.name}
+function bizStore(id,g,n){const w=bizOf(id,'warehouse');if(w){const room=whCap(w)-whUsed(w),k=Math.min(n,room);w.stock[g]=(w.stock[g]||0)+k;n-=k}return n}
+function bizDay(){if(!G.biz||!G.biz.length)return;for(const b of G.biz){const p=PORTMAP[b.port],st=PS(b.port),T=BIZ[b.type];if(!p)continue;if(b.closed>G.day)continue;
+  const lv=1+(b.lvl-1)*.45,sz=.6+p.size*.3,mg=b.mgr?1.2:1,sack=st.sackedUntil>G.t?.4:1,war=(G.wars||[]).some(w=>w.includes(st.faction))?.85:1;let inc=T.base*lv*sz*mg*sack*war*rand(.75,1.25);
+  if(b.type==='farm'){const crop=p.prod.find(g=>TRADE_GOODS.includes(g))||'sugar',food=Math.round(rand(2,4)*lv),cr=+(rand(.8,1.6)*lv).toFixed(1);let left=bizStore(b.port,'food',food);inc+=left*GOODS.food.p*.8;b.acc=(b.acc||0)+cr;if(b.acc>=1){const n=Math.floor(b.acc);b.acc-=n;left=bizStore(b.port,crop,n);inc+=left*GOODS[crop].p*.85}}
+  if(b.type==='distillery'){b.acc=(b.acc||0)+rand(1,2)*lv;if(b.acc>=1){const n=Math.floor(b.acc);b.acc-=n;const left=bizStore(b.port,'rum',n);inc+=left*GOODS.rum.p*.9}}
+  if(b.type==='fishery'){const n=Math.round(rand(2,4)*lv);const left=bizStore(b.port,'food',n);inc+=left*GOODS.food.p*.8}
+  if(b.type==='tavern')st.recruits=Math.min(p.size*16,st.recruits+.4);
+  const wages=(b.mgr?6:0)+(b.type==='farm'?4*lv:0);inc-=wages;b.till=Math.max(0,(b.till||0)+inc);b.earned=(b.earned||0)+Math.max(0,inc);G.bizEarned=(G.bizEarned||0)+Math.max(0,inc);
+  if(G.steward){const cut=b.till*.9;if(cut>=1){G.gold+=Math.floor(cut);b.till-=Math.floor(cut)/.9}}
+  if(Math.random()<.012)bizEvent(b)}
+  // a port that changes hands may take your property with it
+  for(const b of G.biz){const f=PS(b.port).faction;if(b.f&&b.f!==f){b.f=f;const ok=f==='pirates'?G.rep.pirates>=0:G.rep[f]>=0;if(!ok&&Math.random()<.6){b.seized=true;news(`The new masters of ${PORTMAP[b.port].name} have seized ${b.name}.`,'bad')}else news(`${PORTMAP[b.port].name} changed hands, but ${b.name} still flies your colours. The new governor wants his cut.`)}}
+  G.biz=G.biz.filter(b=>!b.seized)}
+function bizEvent(b){const T=BIZ[b.type],p=PORTMAP[b.port],lawful=PS(b.port).faction!=='pirates',r=Math.random();let m;
+  if(b.type==='warehouse'){const ks=Object.keys(b.stock).filter(g=>b.stock[g]>=4);if(!ks.length)return;const g=pick(ks),n=Math.ceil(b.stock[g]*rand(.2,.5));b.stock[g]-=n;news(`Thieves tunnelled into ${b.name} in ${p.name} and carried off ${n} ${GOODS[g].n.toLowerCase()}. The watchman swears he was awake.`);return}
+  if((b.type==='brothel'||b.type==='den')&&lawful&&r<.4){const fine=Math.round(80+p.size*60);if(b.till>=fine){b.till-=fine;m=`The governor's men fined ${b.name} in ${p.name} ${fine} gold for "disorderly conduct". The madam paid from the till.`}else{b.closed=G.day+10;m=`The magistrates have shut ${b.name} in ${p.name} for ten days. The priest preached about it on Sunday, at length.`}}
+  else if(r<.55&&b.till>40){const n=Math.round(b.till*rand(.3,.7));b.till-=n;m=`Thieves broke into ${b.name} in ${p.name} and made off with ${n} gold from the strongbox.`}
+  else if(r<.7){b.till+=Math.round(T.base*6);m=pick([`A rich merchant fleet put in at ${p.name}. ${b.name} had its best week in years.`,`A governor's ball at ${p.name} sent the gentry slumming to ${b.name}. The till overflows.`,`${b.name} in ${p.name} is the talk of the islands this month.`])}
+  else if(r<.82&&b.lvl>1){b.lvl--;m=`Fire at ${b.name} in ${p.name}! The neighbours formed a bucket chain, but part of it is ash.`}
+  else{b.racket=true;m=`A gang calling itself the Harbour Boys wants "protection" money from ${b.name} in ${p.name}. Deal with it when you next put in.`}
+  news(m,'')}
+
+// ---------- the Property tab ----------
+function bizTab(id){const p=PORTMAP[id],own=bizAt(id),can=canBuyHere(id);G.bizOffer=G.bizOffer||{};
+  let h=`<p class="prose">Property in ${esc(p.name)}. Businesses earn every day into their till, which you collect when you put in${G.steward?', or your steward sends it on':''}. You own ${(G.biz||[]).length} of a possible ${BIZ_LIM}.</p>`;
+  if(own.length){h+=`<h3>Your holdings here</h3><div class="cards">${own.map(b=>{const T=BIZ[b.type],up=b.lvl<4?Math.round(bizCost(b.type,id)*.55*b.lvl):0;const wh=b.type==='warehouse';
+    return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(b.name)}</b><span class="lbl">${T.n} · level ${b.lvl}</span></div>
+     <p class="muted" style="margin:4px 0">${b.lvl>1?T.up.slice(0,b.lvl-1).join(', ')+'. ':''}${b.mgr?`Run by ${esc(b.mgr)}. `:'No manager. '}${b.closed>G.day?`<span class="bad">Closed until day ${b.closed}.</span> `:''}${b.racket?'<span class="bad">The Harbour Boys want paying.</span> ':''}Earned ${fmt(Math.round(b.earned||0))} so far.</p>
+     ${wh?`<p style="margin:4px 0">Stored ${whUsed(b)} / ${whCap(b)}: ${Object.entries(b.stock).filter(e=>e[1]>=1).map(([g,n])=>`${Math.floor(n)} ${GOODS[g].n.toLowerCase()}`).join(', ')||'empty'}.</p><div class="row"><button class="btn sm" data-a="whIn">Store cargo</button><button class="btn sm" data-a="whOut" ${whUsed(b)?'':'disabled'}>Take it all</button></div>`:`<div class="stat"><span>In the till</span><b class="mono">${fmt(Math.floor(b.till||0))} gold</b></div>`}
+     <div class="row" style="margin-top:6px">${wh?'':`<button class="btn sm pri" data-a="bizCollect" data-b="${b.id}" ${b.till>=1?'':'disabled'}>Collect</button>`}<button class="btn sm" data-a="bizVisit" data-b="${b.id}">Look in</button>${b.racket?`<button class="btn sm red" data-a="bizRacket" data-b="${b.id}">Deal with the gang</button>`:''}${up?`<button class="btn sm" data-a="bizUp" data-b="${b.id}" ${G.gold>=up?'':'disabled'}>${esc(T.up[b.lvl-1])} (${fmt(up)})</button>`:''}${!b.mgr&&!wh?`<button class="btn sm" data-a="bizMgr" data-b="${b.id}" ${G.gold>=300?'':'disabled'}>Hire a manager (300)</button>`:''}<button class="btn sm" data-a="bizSell" data-b="${b.id}">Sell</button></div></div>`}).join('')}</div>`}
+  if(!G.bizOffer[id]){const ks=Object.keys(BIZ).filter(t=>bizOK(t,id));G.bizOffer[id]=ks.sort(()=>Math.random()-.5).slice(0,Math.min(ks.length,2+p.size))}
+  const offers=G.bizOffer[id].filter(t=>!bizOf(id,t));
+  h+=`<h3>For sale</h3>${can?'':`<p class="bad">No one in ${esc(p.name)} will sell to you yet. Raise your standing here first.</p>`}<div class="cards">${offers.map(t=>{const T=BIZ[t],c=bizCost(t,id);return `<div class="card"><h3>${T.n}</h3><p>${T.desc}</p><p class="muted">${T.perk}</p><div class="row" style="justify-content:space-between"><span class="mono">${fmt(c)} gold</span><button class="btn sm pri" data-a="bizBuy" data-t="${t}" ${can&&G.gold>=c&&(G.biz||[]).length<BIZ_LIM?'':'disabled'}>Buy the deeds</button></div></div>`}).join('')||'<p class="muted">Nothing else for sale here right now.</p>'}</div>`;
+  const all=(G.biz||[]).filter(b=>b.port!==id);
+  if(all.length)h+=`<h3>Elsewhere</h3><div class="tw"><table class="t"><tbody>${all.map(b=>`<tr><td>${esc(b.name)} <span class="lbl">${BIZ[b.type].n}</span></td><td>${esc(PORTMAP[b.port].name)}</td><td class="n">${b.type==='warehouse'?`${whUsed(b)}/${whCap(b)} stored`:fmt(Math.floor(b.till||0))+' gold'}</td></tr>`).join('')}</tbody></table></div>`;
+  if((G.biz||[]).length>=2)h+=`<div class="card" style="margin-top:8px"><h3>A steward</h3><p>${G.steward?'Your steward sends you nine-tenths of every till, wherever you are.':'A steward rides the packet boats between your properties and sends the takings to you, wherever you sail, for a tenth of everything.'}</p><div class="row"><button class="btn sm" data-a="bizSteward">${G.steward?'Dismiss the steward':'Engage a steward (500)'}</button></div></div>`;
+  return h}
+ACT.bizBuy=d=>{const id=S.port,t=d.t,T=BIZ[t],c=bizCost(t,id);if(G.gold<c||!canBuyHere(id)||(G.biz||[]).length>=BIZ_LIM)return;G.gold-=c;G.biz=G.biz||[];const used=G.biz.map(b=>b.name);const nm=pick(T.names.filter(n=>!used.includes(n)))||T.names[0];
+  const b={id:G.nextId++,type:t,port:id,name:nm,lvl:1,till:0,earned:0,stock:{},f:PS(id).faction,day:G.day};G.biz.push(b);repAdd(PS(id).faction==='pirates'?'pirates':PS(id).faction,1);log(`You own ${nm} in ${PORTMAP[id].name}.`,'good');sfx('coin',.5);closeModal();bizOpening(b,()=>{if(S.inPort&&S.port)renderPort()})};
+ACT.bizCollect=d=>{const b=G.biz.find(x=>x.id===+d.b);if(!b)return;const n=Math.floor(b.till);G.gold+=n;b.till-=n;log(`You collect ${fmt(n)} gold from ${b.name}.`,'good');renderPort(true)};
+ACT.bizUp=d=>{const b=G.biz.find(x=>x.id===+d.b);if(!b||b.lvl>=4)return;const c=Math.round(bizCost(b.type,b.port)*.55*b.lvl);if(G.gold<c)return;G.gold-=c;log(`${b.name}: ${BIZ[b.type].up[b.lvl-1]}.`,'good');b.lvl++;renderPort(true)};
+ACT.bizMgr=d=>{const b=G.biz.find(x=>x.id===+d.b);if(!b||G.gold<300)return;G.gold-=300;const fem=b.type==='brothel'||Math.random()<.35;b.mgr=(b.type==='brothel'?'Madame ':fem?'Mistress ':'Master ')+pick(LAST);log(`${b.mgr} will run ${b.name}. Takings should rise.`,'good');renderPort(true)};
+ACT.bizSell=d=>{const b=G.biz.find(x=>x.id===+d.b);if(!b)return;const v=Math.round(bizCost(b.type,b.port)*(.55+.25*(b.lvl-1)));showEvent(`Sell ${b.name}?`,`A buyer offers ${fmt(v)} gold for ${b.name}, plus whatever is in the till.`,[{l:`Sell for ${fmt(v)}`,f:()=>{G.gold+=v+Math.floor(b.till||0);if(b.type==='warehouse'){for(const g in b.stock)G.cargo[g]+=Math.min(b.stock[g],Math.max(0,cargoFree()))}G.biz=G.biz.filter(x=>x!==b);setTimeout(()=>{if(S.inPort&&S.port)renderPort()},30);return ''}},{l:'Keep it',f:()=>{setTimeout(()=>{if(S.inPort&&S.port)renderPort()},30);return ''}}])};
+ACT.bizSteward=()=>{if(G.steward){G.steward=false;log('You dismiss the steward.')}else{if(G.gold<500)return log('Not enough gold.','bad');G.gold-=500;G.steward=true;log('A steward will send on your takings, less a tenth.','good')}renderPort(true)};
+ACT.whIn=()=>{const w=bizOf(S.port,'warehouse');if(!w)return;let room=whCap(w)-whUsed(w),n=0;for(const g of TRADE_GOODS.concat(['rum','medicine'])){const k=Math.min(Math.floor(G.cargo[g]),room);if(k>0){G.cargo[g]-=k;w.stock[g]=(w.stock[g]||0)+k;room-=k;n+=k}}log(n?`${n} cargo goes into the warehouse.`:'Nothing to store, or no room.');renderPort(true)};
+ACT.whOut=()=>{const w=bizOf(S.port,'warehouse');if(!w)return;let n=0;for(const g in w.stock){const k=Math.min(Math.floor(w.stock[g]),Math.max(0,cargoFree()));if(k>0){G.cargo[g]+=k;w.stock[g]-=k;n+=k}}log(n?`${n} cargo is swung aboard from the warehouse.`:'No room in the hold.');renderPort(true)};
+ACT.bizRacket=d=>{const b=G.biz.find(x=>x.id===+d.b);if(!b)return;const L=randomLook('pirates','crew');L.sc=1;const P=G.player.look,fee=Math.round(100+PORTMAP[b.port].size*80);closeModal();
+  vig('The Harbour Boys',[{bg:'street',dusk:true,chars:[CH(L,.35,{emo:'smug',weapon:'cutlass'}),CH(randomLook('pirates','crew'),.18,{emo:'smug'}),CH(P,.72,{flip:true})],name:'The gang boss',text:`Nice place, this ${BIZ[b.type].n.toLowerCase()}. Be a shame if something happened to it. ${fee} gold a month, and nothing does.`}],`Their boss picks his teeth with a knife.`,[
+   {l:`Pay them (${fee})`,f:()=>{if(G.gold<fee)return 'You cannot pay. They promise to come back.';G.gold-=fee;b.racket=false;b.paid=G.day;return 'They take the money and touch their hats. You suspect you will see them again.'}},
+   {l:'Run them off',f:()=>{b.racket=false;if(Math.random()<.45+lead()*.05+G.player.lvl*.02){mor(5);addXP(25);return `You and the crew go round to their warehouse after dark. The Harbour Boys leave ${PORTMAP[b.port].name} on the morning tide, minus a few teeth.`}if(b.lvl>1)b.lvl--;b.till=0;return `They are waiting for you. You beat them, but that night someone sets a fire at ${b.name}. The till is gone and the damage will take work to fix.`}}])};
+ACT.bizVisit=d=>{const b=G.biz.find(x=>x.id===+d.b);if(!b)return;closeModal();bizScene(b,()=>{if(S.inPort&&S.port)renderPort()})};
+
+// ---------- cutscenes ----------
+function bizStaff(b){if(!b.looks){const L=randomLook(PS(b.port).faction==='pirates'?'pirates':PS(b.port).faction,'crew');if(b.type==='brothel'){L.g=1;L.fh=0;L.ag=1;L.ct=4;L.ctC=13;L.nk=4}b.looks={m:L,a:townsfolkLook(PS(b.port).faction),c:townsfolkLook(PS(b.port).faction)}}return b.looks}
+function bizOpening(b,done){const T=BIZ[b.type],S2=bizStaff(b),P=G.player.look,lines={
+   tavern:[`The first barrel is tapped at sundown. By midnight half the harbour is inside, singing.`,`Best ale on the island, captain. Well. Best ale in this street. Well. It's ale.`],
+   farm:[`You ride out to the fields at dawn. The workers come to the edge of the cane to see their new landlord. You pay them on the first day, in full. Word spreads.`,`Good soil, captain, and good hands. Pay us fair and you'll eat well and sell better.`],
+   brothel:[`Red lanterns are lit along the shutters. The madam counts the takings in a ledger as neat as any bank's.`,`My girls keep half of what they earn and nobody touches them without paying and asking nicely. Those are the rules, captain. Even for you.`],
+   distillery:[`The stills are fired for the first time. Within an hour every dog in the street is sitting outside, hopeful.`,`Kill-devil, they call it. One glass makes you brave. Two makes you sing. Three makes you Spanish.`],
+   shipyard:[`Hammers and saws start at first light. The smell of hot pitch fills the harbour.`,`Bring her in whenever she's hurt, captain. We'll have her tight in a tide.`],
+   den:[`Dice rattle in the smoky dark. Somebody wins a goat. Somebody else loses his boots.`,`House always wins, captain. Except when it doesn't, and then the bruisers win.`],
+   warehouse:[`Iron doors swing shut on cool stone. The watchman loads his blunderbuss, looks at it lovingly, and sits down by the gate.`,`Nobody gets in here but you, captain. Nobody. Not even me, most nights.`],
+   fishery:[`Six boats push off into the dawn. By noon the smoking racks are full of silver.`,`The fish don't care whose boats they are, captain. But the men do. Thank you.`]}[b.type];
+  playCut([{bg:T.bg,title:'Your property',sub:b.name},{bg:T.bg,night:true,dusk:true,props:b.type==='tavern'||b.type==='distillery'?[{k:'barrel',x:.18,y:.86,s:1.4}]:b.type==='warehouse'?[{k:'crate',x:.2,y:.86,s:1.4},{k:'barrel',x:.28,y:.86,s:1.2}]:[],chars:[CH(S2.a,.15,{emo:'happy',pose:'cheer'}),CH(P,.55,{emo:'smug'}),CH(S2.c,.85,{flip:true,emo:'happy'})],text:lines[0]},{bg:T.bg,night:true,dusk:true,chars:[CH(S2.m,.4,{emo:'happy'}),CH(P,.7,{flip:true})],name:b.type==='brothel'?'The madam':'Your manager',text:lines[1]}],done)}
+function bizScene(b,done){const T=BIZ[b.type],S2=bizStaff(b),P=G.player.look,till=Math.floor(b.till||0);
+  const talk=b.closed>G.day?`The shutters are closed by order of the magistrate. We'll open again on day ${b.closed}. The priest has a lot to answer for.`:b.racket?`There's men been round asking for money, captain. Hard men. I told them you'd see to it.`:till>500?`Business is roaring, captain. ${fmt(till)} in the strongbox and more every night. I've had to buy a bigger strongbox.`:till>100?`Steady trade. ${fmt(till)} in the till. Nobody's complaining, apart from the usual complainers.`:`Quiet times. We're getting by. A bit of money spent on the place would bring them in.`;
+  const extra={tavern:'A one-legged sailor is telling the story of how he lost it. It is a different story every night.',farm:'The cane stands taller than a man. Children run between the rows with baskets of mangoes.',brothel:'Laughter and a harpsichord behind the shutters. A judge leaves by the back door, very fast, hat over his face.',distillery:'Copper stills hiss and tick. A cooper hammers hoops on new barrels.',shipyard:'A sloop sits on the slip with her ribs bare, shipwrights crawling over her like ants.',den:'Two sailors argue over a pair of dice. A third quietly takes both their stakes.',warehouse:'Bales and barrels in neat rows. The watchman salutes with his blunderbuss.',fishery:'The boats are drawn up on the sand. The catch shines in baskets.'}[b.type];
+  playCut([{bg:T.bg,night:true,dusk:true,props:b.type==='fishery'?[{k:'jolly',x:.3,y:.7,s:1.4}]:[],chars:[CH(S2.a,.2,{emo:'happy'}),CH(S2.c,.8,{flip:true,emo:b.type==='den'?'drunk':'happy'})],text:extra},{bg:T.bg,night:true,dusk:true,chars:[CH(S2.m,.38,{emo:b.racket||b.closed>G.day?'hurt':'happy'}),CH(P,.7,{flip:true})],name:b.mgr||(b.type==='brothel'?'The madam':'Your foreman'),text:talk}],done)}
+
+// ---------- wiring ----------
+{const _rp=renderPort;renderPort=function(keep){_rp(keep);const tabs=document.querySelector('#mp .tabs');if(!tabs||tabs.querySelector('[data-t="biz"]'))return;const btn=document.createElement('button');btn.className='tab'+(S.tab==='biz'?' on':'');btn.dataset.a='ptab';btn.dataset.t='biz';btn.textContent='Property';const raid=tabs.querySelector('[data-t="raid"]');tabs.insertBefore(btn,raid);
+  if(S.tab==='biz'){tabs.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t==='biz'));const mb=document.querySelector('#mp .mb');if(mb){mb.innerHTML=bizTab(S.port);paintLooks(mb)}}}}
+{const _yd=yardDisc;yardDisc=function(id){return _yd(id)*(bizOf(id,'shipyard')?.5:1)}}
+{const _nd2=newDay;newDay=function(){_nd2();if(G&&!G.over)bizDay()}}
+{const _op4=openPort;openPort=function(id){_op4(id);if(!G||G.over||S.modal&&!S.inPort)return;const own=bizAt(id);if(!own.length)return;G.bizDock=G.bizDock||{};if(G.bizDock[id]===G.day)return;G.bizDock[id]=G.day;
+  const msgs=[];if(bizOf(id,'tavern')){mor(6);msgs.push('Your tavern stands the crew a round')}if(bizOf(id,'brothel')&&!(bizOf(id,'brothel').closed>G.day)){mor(10);msgs.push('the crew enjoy shore leave')}
+  const yd=bizOf(id,'shipyard');if(yd){const ss=shipStats();G.ship.hull=Math.min(ss.hull,G.ship.hull+ss.hull*.25);G.ship.sails=Math.min(100,G.ship.sails+25);msgs.push('your shipwrights patch the ship')}
+  const till=own.reduce((a,b)=>a+(b.till||0),0);if(msgs.length||till>=1)log(`${PORTMAP[id].name}: ${msgs.join(', ')}${msgs.length?'. ':''}${till>=1?`${fmt(Math.floor(till))} gold waits in your tills (Property tab).`:''}`,'good');
+  if(bizOf(id,'tavern')&&S.visit&&!S.visit.rumor){S.visit.rumorBought=true;S.visit.rumor=makeRumor()}}}
+{const _dsm2=drawStoryMarks;drawStoryMarks=function(z){_dsm2(z);if(!G||!G.biz||!G.biz.length)return;const seen={};for(const b of G.biz){if(seen[b.port])continue;seen[b.port]=1;const p=PORTMAP[b.port];if(!p)continue;const x=p.x+10,y=p.y+6;ctx.save();ctx.translate(x,y);const s=1/Math.max(.6,z)*1.2;ctx.scale(s,s);ctx.fillStyle='#f0d890';ctx.strokeStyle='#3a2410';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3.5,0);ctx.lineTo(0,-3.5);ctx.lineTo(3.5,0);ctx.lineTo(3.5,3.5);ctx.lineTo(-3.5,3.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#3a2410';ctx.fillRect(-.8,1.2,1.6,2.3);ctx.restore()}}}
 
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{if(CUT){cutTick(t);requestAnimationFrame(loop);return}
