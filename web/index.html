@@ -2463,7 +2463,7 @@ function paintObj(g,o,s){const X=o.x*TS,Y=o.y*TS,Wd=o.w*TS,Ht=o.h*TS,k=o.k,c=o.c
   else if(k==='sails'){for(let i=0;i<3;i++)EL(g,X+4+i*4,Y+9,3,5,'#efe6cf')}
   else if(k==='workbench'){shadow();PX(g,X,Y+4,Wd,8,'#8a5a2e');PX(g,X,Y+4,Wd,2,'#a87444');PX(g,X+3,Y+2,6,2,'#9a9a94');PX(g,X+Wd-8,Y+5,5,1,'#3a3a3a')}
   else if(k==='chart'){shadow();PX(g,X,Y+2,Wd,Ht-2,'#5a3418');PX(g,X+2,Y+3,Wd-4,Ht-6,'#e8dcc0');for(let i=0;i<4;i++)EL(g,X+5+i*((Wd-10)/3),Y+Ht/2+(i%2)*2-1,2,1.5,'#7ab06a');PX(g,X+Wd/2,Y+Ht/2-2,1,4,'#b8322a')}
-  else if(k==='label'){g.fillStyle='rgba(255,236,190,.75)';g.font="bold 7px 'Pirata One', Georgia, serif";g.textAlign='center';g.fillText(o.text,X+Wd/2,Y+Ht/2+3)}}
+  else if(k==='label'){g.font="bold 7px 'Pirata One', Georgia, serif";g.textAlign='center';g.fillStyle='rgba(30,16,6,.8)';for(const[dx,dy]of[[-.6,0],[.6,0],[0,-.6],[0,.6]])g.fillText(o.text,X+Wd/2+dx,Y+Ht/2+3+dy);g.fillStyle='rgba(255,236,190,.95)';g.fillText(o.text,X+Wd/2,Y+Ht/2+3)}}
 // tall objects are depth sorted with characters
 function drawTall(g,o,now){const X=o.x*TS,Y=o.y*TS,k=o.k;
   if(k==='palm'){g.fillStyle='rgba(0,0,0,.2)';g.beginPath();g.ellipse(X+8,Y+14,7,2.5,0,0,6.3);g.fill();const l=o.lean||1;for(let i=0;i<28;i++)PX(g,X+7+Math.round(l*i*i*.012),Y+13-i,3,1,i%3?'#9a6a35':'#7a4f26');const tx=X+8+l*9.4,ty=Y-15,sw=Math.sin(now/900+o.x)*1;
@@ -2762,6 +2762,7 @@ function drawAnimal(n,now,g){g=g||ctx;const x=n.x*TS,y=n.y*TS,f=n.flip?-1:1,bob=
   g.restore()}
 function liveWalker(c,now,isMe,pose,f,emo){if(c.animal||pose!=='idle')return[pose,f,emo];if(c.moving){c._still=now;return[pose,f,emo]}const ph=c.ph||0,blink=((now+ph)%3600)<130&&emo!=='happy',B=blink?'|b':'';
   if(c.say&&c.say.until>now){c.say.g=c.say.g||pick(['gesture','gesture','gesture','shrug','point','laugh']);if(c.say.g==='laugh'&&emo!=='happy')c.say.g='gesture';const[p2,f2]=seqFrame(Math.floor((now+ph)/1500)%3===2?'idle':c.say.g,now+ph);return[p2,f2,emo+(Math.floor((now+ph)/115)%3!==2?'|t':'')+B]}
+  if(c.act2){const[p2,f2]=seqFrame(c.act2,now+ph);return[p2,f2,emo+B]}
   if(!isMe&&S.me&&!c.greeted&&Math.hypot(c.x-S.me.x,c.y-S.me.y)<2.6&&c.look){c.greeted=true;c.flip=S.me.x<c.x;c.view='f';c.fid={pose:pick(['wave','wave','hips','gesture']),until:now+1700}}
   if(isMe&&now-(c._still||0)<5000)return[pose,f,emo+B];
   c.fid=c.fid||{pose:null,until:now+rand(1500,7000)};
@@ -2770,7 +2771,7 @@ function liveWalker(c,now,isMe,pose,f,emo){if(c.animal||pose!=='idle')return[pos
 function drawWalker(c,now,isMe){if(c.animal)return drawAnimal(c,now);const x=c.x*TS,y=c.y*TS;ctx.fillStyle='rgba(0,0,0,.25)';ctx.beginPath();ctx.ellipse(x,y,6,2.2,0,0,6.3);ctx.fill();
   let pose='idle',f=0;if(c.pose==='down')pose='down';else if(c.moving){pose='walk';f=Math.floor(c.dist*2.6)%4}else{c.ph=c.ph??Math.random()*3000;f=Math.floor((now+c.ph)/620)%2}
   let emo=c.emo||'neutral';if(isMe)emo=G.player.hp<G.player.maxhp*.35?'hurt':'neutral';[pose,f,emo]=liveWalker(c,now,isMe,pose,f,emo);
-  const spr=spriteFor(isMe?G.player.look:c.look,pose==='down'?'f':(c.view||'f'),null,pose,f,emo);ctx.save();if(c.flip&&c.view!=='b'){ctx.translate(x*2,0);ctx.scale(-1,1)}ctx.drawImage(spr,x-SPR_W/2,y-33.6+(pose==='down'?2:0),SPR_W,SPR_H);ctx.restore()}
+  const spr=spriteFor(isMe?G.player.look:c.look,pose==='down'?'f':(c.view||'f'),isMe?null:(c.tool||null),pose,f,emo);ctx.save();if(c.flip&&c.view!=='b'){ctx.translate(x*2,0);ctx.scale(-1,1)}ctx.drawImage(spr,x-SPR_W/2,y-33.6+(pose==='down'?2:0),SPR_W,SPR_H);ctx.restore()}
 function renderWalk(now){const s=S.scene,me=S.me;if(!s)return;const Z=W<560?2:W<1100?2.6:3;S.cam=S.cam||{};
   const vw=W/Z,vh=H/Z,LW=s.w*TS,LH=s.h*TS;let cx=me.x*TS,cy=me.y*TS-12;cx=LW<vw?LW/2:clamp(cx,vw/2,LW-vw/2);cy=LH<vh?LH/2:clamp(cy,vh/2,LH-vh/2);Object.assign(S.cam,{x:cx,y:cy,z:Z});
   ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=s.bg;ctx.fillRect(0,0,W,H);ctx.setTransform(dpr*Z,0,0,dpr*Z,Math.round(dpr*(W/2-cx*Z)),Math.round(dpr*(H/2-cy*Z)));ctx.imageSmoothingEnabled=false;ctx.drawImage(s.layer,0,0);
@@ -2967,7 +2968,7 @@ function render3D(now){const s=S.scene,me=S.me;if(!s)return;if(!s.three)s.three=
   for(const b of X.fade){const inFront=b.z1>me.y-.3&&b.z0<me.y+5.5&&me.x>b.x0-1.2&&me.x<b.x1+1.2&&b.z0>me.y-b.h;const o=inFront?.28:1;for(const m of b.mats)m.opacity=lerp(m.opacity,o,.2)}
   const seen=new Set(),now2=now;const put=(key,c,L,isMe)=>{seen.add(key);const ch=charFor(X,key);let pose='idle',f=0;if(c.pose==='down')pose='down';else if(c.moving){pose='walk';f=Math.floor(c.dist*2.6)%4}else{c.ph=c.ph??Math.random()*3000;f=Math.floor((now2+c.ph)/620)%2}
     let emo=c.emo||'neutral';if(isMe)emo=G.player.hp<G.player.maxhp*.35?'hurt':'neutral';[pose,f,emo]=liveWalker(c,now2,isMe,pose,f,emo);
-    const view=pose==='down'?'f':(c.view||'f'),flip=!!c.flip&&view!=='b';const k=JSON.stringify(L).length+view+pose+f+emo+flip+(c.animal||'');if(ch.key!==k||ch.L!==L){ch.key=k;ch.L=L;if(c.animal){const g=ch.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ch.cv.width,ch.cv.height);g.setTransform(Q,0,0,Q,13*Q,33*Q);const sv={x:0,y:0,flip:c.flip,moving:c.moving,dist:c.dist,animal:c.animal};drawAnimal(sv,now2,g)}else putSprite(ch.cv,L,view,null,flip,pose,f,emo);ch.t.needsUpdate=true}
+    const view=pose==='down'?'f':(c.view||'f'),flip=!!c.flip&&view!=='b';const k=JSON.stringify(L).length+view+pose+f+emo+flip+(c.animal||'');if(ch.key!==k||ch.L!==L){ch.key=k;ch.L=L;if(c.animal){const g=ch.cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,ch.cv.width,ch.cv.height);g.setTransform(Q,0,0,Q,13*Q,33*Q);const sv={x:0,y:0,flip:c.flip,moving:c.moving,dist:c.dist,animal:c.animal};drawAnimal(sv,now2,g)}else putSprite(ch.cv,L,view,isMe?null:(c.tool||null),flip,pose,f,emo);ch.t.needsUpdate=true}
     ch.sp.position.set(c.x,pose==='down'?.05:0,c.y);ch.sh.position.set(c.x,.02,c.y);ch.sh.visible=pose!=='down'};
   put('me',me,G.player.look,true);for(const n of s.npcs)put(n.id,n,n.look,false);
   for(const[k,c]of X.chars)if(!seen.has(k)){c.sp.visible=false;c.sh.visible=false}else{c.sp.visible=true}
@@ -3813,7 +3814,7 @@ function fieldEnd(win){if(R.over)return;if(R.campaign&&R.campaign.kind==='libera
 ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
 
 // ================= settings =================
-const VERSION='1.25';
+const VERSION='1.26';
 const SET_DEF={vol:.8,musVol:.6,diff:'normal',autosave:true,view3d:true,shadows:true,shake:true,uiz:1};
 const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(localStorage.getItem('brethren-settings')||'{}')}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem('brethren-settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -4130,7 +4131,7 @@ function chatterLine(s,n){const f=PS(S.port)?PS(S.port).faction:null,tod=G?todOf
   if(f&&bountyOf(f)>=1500&&r<.35)return pick(CHAT.wanted);if(G.player.lvl>=6&&r<.32)return pick(CHAT.famous);
   if(w==='storm'&&r<.5)return pick(CHAT.storm);if(w==='rain'&&r<.45)return pick(CHAT.rain);if(tod==='night'&&r<.6)return pick(CHAT.night);if(f==='pirates'&&r<.55)return pick(CHAT.pirate);return pick(CHAT.gen)}
 function chatterTick(dt){const host=document.getElementById('bubbles');if(S.screen!=='walk'||S.modal||!S.scene||!S.me){if(host&&!host.hidden){host.hidden=true;host.innerHTML=''}return}
-  const sc=S.scene,now=performance.now();if(['town','colony','interior','fortin','deck'].includes(sc.kind)){S.chatT=(S.chatT||1.5)-dt;if(S.chatT<=0){S.chatT=rand(2,4.2);const cand=sc.npcs.filter(n=>!n.animal&&!n.pet&&n.look&&Math.hypot(n.x-S.me.x,n.y-S.me.y)<11&&!(n.say&&n.say.until>now));if(cand.length){const n=pick(cand);n.say={txt:chatterLine(sc,n),until:now+4200};if(n._emo0===undefined)n._emo0=n.emo||'';n.emo=pick(['happy','smug','neutral','shout']);}}}
+  const sc=S.scene,now=performance.now();if(['town','colony','interior','fortin','deck','bizout'].includes(sc.kind)){S.chatT=(S.chatT||1.5)-dt;if(S.chatT<=0){S.chatT=rand(2,4.2);const cand=sc.npcs.filter(n=>!n.animal&&!n.pet&&n.look&&Math.hypot(n.x-S.me.x,n.y-S.me.y)<11&&!(n.say&&n.say.until>now));if(cand.length){const n=pick(cand);n.say={txt:chatterLine(sc,n),until:now+4200};if(n._emo0===undefined)n._emo0=n.emo||'';n.emo=pick(['happy','smug','neutral','shout']);}}}
   for(const n of sc.npcs)if(n.say&&n.say.until<=now&&n._emo0!==undefined){n.emo=n._emo0||undefined;n._emo0=undefined;n.say=null}
   renderBubbles(sc,now)}
 function renderBubbles(sc,now){let host=document.getElementById('bubbles');if(!host){host=document.createElement('div');host.id='bubbles';document.body.appendChild(host)}host.hidden=false;const live=sc.npcs.filter(n=>n.say&&n.say.until>now);
@@ -4747,7 +4748,7 @@ function bizTab(id){const p=PORTMAP[id],own=bizAt(id),can=canBuyHere(id);G.bizOf
     return `<div class="card"><div class="row" style="justify-content:space-between"><b>${esc(b.name)}</b><span class="lbl">${T.n} · level ${b.lvl}</span></div>
      <p class="muted" style="margin:4px 0">${b.lvl>1?T.up.slice(0,b.lvl-1).join(', ')+'. ':''}${b.mgr?`Run by ${esc(b.mgr)}. `:'No manager. '}${b.closed>G.day?`<span class="bad">Closed until day ${b.closed}.</span> `:''}${b.racket?'<span class="bad">The Harbour Boys want paying.</span> ':''}Earned ${fmt(Math.round(b.earned||0))} so far.</p>
      ${wh?`<p style="margin:4px 0">Stored ${whUsed(b)} / ${whCap(b)}: ${Object.entries(b.stock).filter(e=>e[1]>=1).map(([g,n])=>`${Math.floor(n)} ${GOODS[g].n.toLowerCase()}`).join(', ')||'empty'}.</p><div class="row"><button class="btn sm" data-a="whIn">Store cargo</button><button class="btn sm" data-a="whOut" ${whUsed(b)?'':'disabled'}>Take it all</button></div>`:`<div class="stat"><span>In the till</span><b class="mono">${fmt(Math.floor(b.till||0))} gold</b></div>`}
-     <div class="row" style="margin-top:6px">${wh?'':`<button class="btn sm pri" data-a="bizCollect" data-b="${b.id}" ${b.till>=1?'':'disabled'}>Collect</button>`}<button class="btn sm" data-a="bizVisit" data-b="${b.id}">Look in</button>${b.racket?`<button class="btn sm red" data-a="bizRacket" data-b="${b.id}">Deal with the gang</button>`:''}${up?`<button class="btn sm" data-a="bizUp" data-b="${b.id}" ${G.gold>=up?'':'disabled'}>${esc(T.up[b.lvl-1])} (${fmt(up)})</button>`:''}${!b.mgr&&!wh?`<button class="btn sm" data-a="bizMgr" data-b="${b.id}" ${G.gold>=300?'':'disabled'}>Hire a manager (300)</button>`:''}<button class="btn sm" data-a="bizSell" data-b="${b.id}">Sell</button></div></div>`}).join('')}</div>`}
+     <div class="row" style="margin-top:6px">${wh?'':`<button class="btn sm pri" data-a="bizCollect" data-b="${b.id}" ${b.till>=1?'':'disabled'}>Collect</button>`}<button class="btn sm pri" data-a="bizIn" data-b="${b.id}">Go inside</button><button class="btn sm" data-a="bizVisit" data-b="${b.id}">Look in</button>${b.racket?`<button class="btn sm red" data-a="bizRacket" data-b="${b.id}">Deal with the gang</button>`:''}${up?`<button class="btn sm" data-a="bizUp" data-b="${b.id}" ${G.gold>=up?'':'disabled'}>${esc(T.up[b.lvl-1])} (${fmt(up)})</button>`:''}${!b.mgr&&!wh?`<button class="btn sm" data-a="bizMgr" data-b="${b.id}" ${G.gold>=300?'':'disabled'}>Hire a manager (300)</button>`:''}<button class="btn sm" data-a="bizSell" data-b="${b.id}">Sell</button></div></div>`}).join('')}</div>`}
   if(!G.bizOffer[id]){const ks=Object.keys(BIZ).filter(t=>bizOK(t,id));G.bizOffer[id]=ks.sort(()=>Math.random()-.5).slice(0,Math.min(ks.length,2+p.size))}
   const offers=G.bizOffer[id].filter(t=>!bizOf(id,t));
   h+=`<h3>For sale</h3>${can?'':`<p class="bad">No one in ${esc(p.name)} will sell to you yet. Raise your standing here first.</p>`}<div class="cards">${offers.map(t=>{const T=BIZ[t],c=bizCost(t,id);return `<div class="card"><h3>${T.n}</h3><p>${T.desc}</p><p class="muted">${T.perk}</p><div class="row" style="justify-content:space-between"><span class="mono">${fmt(c)} gold</span><button class="btn sm pri" data-a="bizBuy" data-t="${t}" ${can&&G.gold>=c&&(G.biz||[]).length<BIZ_LIM?'':'disabled'}>Buy the deeds</button></div></div>`}).join('')||'<p class="muted">Nothing else for sale here right now.</p>'}</div>`;
@@ -4798,6 +4799,112 @@ function bizScene(b,done){const T=BIZ[b.type],S2=bizStaff(b),P=G.player.look,til
   const till=own.reduce((a,b)=>a+(b.till||0),0);if(msgs.length||till>=1)log(`${PORTMAP[id].name}: ${msgs.join(', ')}${msgs.length?'. ':''}${till>=1?`${fmt(Math.floor(till))} gold waits in your tills (Property tab).`:''}`,'good');
   if(bizOf(id,'tavern')&&S.visit&&!S.visit.rumor){S.visit.rumorBought=true;S.visit.rumor=makeRumor()}}}
 {const _dsm2=drawStoryMarks;drawStoryMarks=function(z){_dsm2(z);if(!G||!G.biz||!G.biz.length)return;const seen={};for(const b of G.biz){if(seen[b.port])continue;seen[b.port]=1;const p=PORTMAP[b.port];if(!p)continue;const x=p.x+10,y=p.y+6;ctx.save();ctx.translate(x,y);const s=1/Math.max(.6,z)*1.2;ctx.scale(s,s);ctx.fillStyle='#f0d890';ctx.strokeStyle='#3a2410';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(-3.5,0);ctx.lineTo(0,-3.5);ctx.lineTo(3.5,0);ctx.lineTo(3.5,3.5);ctx.lineTo(-3.5,3.5);ctx.closePath();ctx.fill();ctx.stroke();ctx.fillStyle='#3a2410';ctx.fillRect(-.8,1.2,1.6,2.3);ctx.restore()}}}
+
+// ================= walk inside your businesses: they grow from the ground up =================
+function bizStyle(b){const c=S.towns&&S.towns[b.port];return(c&&c.scene&&c.scene.style)||{}}
+function bizExit(b){return()=>{if(S.port===b.port)enterTown(b.port);else{closeWalk()}}}
+function bizUpCost(b){return Math.round(bizCost(b.type,b.port)*.55*b.lvl)}
+const BIZ_OUT={farm:1,shipyard:1,fishery:1};
+function bizIn(b,w,h,floor,wall){const s=interiorBase(w,h,floor,wall,b.name,`${BIZ[b.type].n} · level ${b.lvl}`,bizExit(b));s.biz=b.id;s.style=bizStyle(b);return s}
+function bizOut(b,w,h,ground,bg){const s=mkScene({kind:'bizout',w,h,title:b.name,sub:`${BIZ[b.type].n} · level ${b.lvl}`,bg:bg||'#3a7a32',style:bizStyle(b)});fillT(s,0,0,w,h,ground,0);s.biz=b.id;
+  const dx=Math.floor(w/2);act(s,dx+.5,h-1.2,'Back to town',bizExit(b),1.2);s.spawn={x:dx+.5,y:h-2};for(let x=0;x<w;x++){blockR(s,x,h-1,1,1)}setT(s,dx,h-1,ground,0);return s}
+function bizF(b){const f=PS(b.port).faction;return f==='pirates'?'pirates':f}
+function folk(b,o){const L=townsfolkLook(bizF(b));if(o&&o.g!=null){L.g=o.g;if(o.g)L.fh=0}return L}
+function stakeAt(s,b,x,y){if(b.lvl>=4)return;const T=BIZ[b.type],c=bizUpCost(b);obj(s,'stake',x,y,1,1,{act:`Build ${T.up[b.lvl-1].toLowerCase()} here (${fmt(c)})`,fn:()=>bizBuildHere(b)});obj(s,'timber',x+1,y,2,1);obj(s,'label',x-1,y-1,4,1,{text:T.up[b.lvl-1],block:false})}
+function worker(s,b,x,y,o){return addNPC(s,Object.assign({x,y,wander:false,name:name(),role:'Hand',look:folk(b),emo:'neutral',line:()=>pick(['Hard work, but the pay is fair.','Good to see you, captain.','Mind your feet, captain.','We\'re doing well, aren\'t we? Everybody says so.'])},o))}
+function customer(s,b,x,y,o){return addNPC(s,Object.assign({x,y,r:3,name:name(),role:'Customer',look:folk(b),emo:pick(['happy','neutral','smug','drunk']),line:()=>pick(['Fine place, this.','I come here every night. My wife thinks I\'m at church.','Is it true you own this place? Drinks on you, then!','Best in the islands. Well. Best in this street.'])},o))}
+function bizTalk(b){const till=Math.floor(b.till||0);if(b.closed>G.day)return `We're shut by order of the magistrate until day ${b.closed}. The priest has a lot to answer for.`;if(b.racket)return `There's men been round wanting "protection", captain. They're outside now. I told them you'd see to it.`;
+  if(b.type==='warehouse')return `${whUsed(b)} of ${whCap(b)} spaces filled, captain. Nothing in or out without my mark.`;
+  return till>500?`Business is roaring. ${fmt(till)} in the strongbox and more every night.`:till>100?`Steady trade. ${fmt(till)} in the till. Nobody's complaining, apart from the usual complainers.`:`Quiet times. ${b.lvl<4?'A bit of money spent on the place would bring them in.':'We just need a good season.'}`}
+function bizOpts(b){const o=[];if(b.type!=='warehouse'&&b.till>=1)o.push({l:`Collect the till (${fmt(Math.floor(b.till))})`,f:()=>{const n=Math.floor(b.till);G.gold+=n;b.till-=n;log(`You collect ${fmt(n)} gold from ${b.name}.`,'good')}});
+  if(b.type==='warehouse'){o.push({l:'Store cargo',f:()=>{S.port=b.port;ACT.whIn()}});o.push({l:'Take it all',f:()=>{S.port=b.port;ACT.whOut()}})}
+  if(b.lvl<4)o.push({l:`${BIZ[b.type].up[b.lvl-1]} (${fmt(bizUpCost(b))})`,f:()=>bizBuildHere(b)});
+  if(!b.mgr&&b.type!=='warehouse')o.push({l:'Hire a manager (300)',f:()=>{if(G.gold<300)return log('Not enough gold.','bad');G.gold-=300;b.mgr=(b.type==='brothel'?'Madame ':Math.random()<.35?'Mistress ':'Master ')+pick(LAST);log(`${b.mgr} will run ${b.name}.`,'good');bizEnter(b,true)}});
+  if(b.racket)o.push({l:'Deal with the gang',f:()=>ACT.bizRacket({b:b.id})});
+  o.push({l:'Open the ledger',f:()=>openService('biz')});return o}
+function boss(s,b,x,y,role){const S2=bizStaff(b);return addNPC(s,{x,y,wander:false,name:b.mgr||role,short:b.mgr?b.mgr.split(' ').pop():role.toLowerCase(),role:`${b.mgr?'Manager':role} of ${b.name}`,look:S2.m,emo:b.closed>G.day||b.racket?'hurt':'happy',line:()=>bizTalk(b),opts:()=>bizOpts(b)})}
+function trouble(s,b,x,y){if(b.closed>G.day)obj(s,'label',x-2,y-1,5,1,{text:'CLOSED BY ORDER',block:false});
+  if(b.racket)for(let i=0;i<2;i++){const L=randomLook('pirates','crew');L.bd=1;addNPC(s,{x:x+i*1.4,y,wander:false,name:i?'A Harbour Boy':'The gang boss',role:'Harbour Boys',look:L,emo:'smug',act2:'hips',line:()=>'Nice place. Be a shame if something happened to it.',opts:()=>[{l:'Deal with them',f:()=>ACT.bizRacket({b:b.id})}]})}}
+const busy=b=>b.closed>G.day?0:b.lvl;
+
+function genBiz(b){const lv=b.lvl,n=busy(b);let s;
+ if(b.type==='tavern'){s=bizIn(b,18,13,T.PLANK,lv>1?'#8a6a48':'#5e4630');
+  obj(s,'shelf',2,0,lv>=3?7:4,2,{ware:['#2a6a3a','#8a2a1a','#c9a24a','#5a3a1a','#e8dfc8']});obj(s,'counter',1,3,lv>=2?8:5,1,{items:lv>1});boss(s,b,3.5,2.6,'Barkeep');
+  const tables=[[3,6],[8,6],[12,7],[3,9],[8,9],[13,10]].slice(0,lv>=2?6:lv>=1?2:2);tables.forEach(([tx,ty],i)=>{obj(s,'table',tx,ty,2,1,{mugs:1+((i+lv)%3)});for(const sx of[tx-1,tx+2])if(!isBlk(s,sx,ty))obj(s,'stool',sx,ty,1,1,{block:false});if(i<1+n*1.3)customer(s,b,tx-.5+(i%2?3:0),ty+.6,{wander:false,emo:pick(['drunk','happy','neutral'])})});
+  if(lv===1){obj(s,'crate',14,8);obj(s,'crate',15,8);obj(s,'barrel',16,9);stakeAt(s,b,14,4)}
+  if(lv>=2){obj(s,'ladder',16,2,1,2,{block:false});obj(s,'label',14,1,3,1,{text:'Rooms',block:false});addNPC(s,{x:15,y:4,r:2,name:name(),role:'Guest upstairs',look:folk(b),emo:'neutral',line:()=>'The beds are clean and the fleas are friendly. Good rooms.'});if(lv===2)stakeAt(s,b,12,3)}
+  if(lv>=3){obj(s,'hatch',12,3,1,1,{block:false,act:'Look down into the cellar',fn:()=>talkFlavor('The cellar',`Cool stone, rows of rum casks, a barrel of pickled eggs nobody is brave enough to open, and ${b.mgr||'the barkeep'}'s private stock behind a padlock.`)});for(const y of[5,6,7])obj(s,'barrel',16,y);obj(s,'kegs',9,0,3,2);if(lv===3)stakeAt(s,b,10,9)}
+  if(lv>=4){obj(s,'fireplace',14,0,3,2);obj(s,'rug',8,8,4,3,{block:false,c:'#7a2a1c'});for(let i=0;i<2;i++)addNPC(s,{x:10.5+i*1.2,y:3.6,wander:false,name:name(),role:'Fiddler',look:folk(b),emo:'happy',act2:'cheer',line:()=>'Any requests? Not "Drunken Sailor". Anything but that.'});
+   for(let i=0;i<3;i++)customer(s,b,8.6+i*1.2,9.2+(i%2)*.8,{wander:false,act2:'cheer',emo:'happy',role:'Dancer'});diceNPC(s,5.5,4.6)}
+  for(let i=0;i<n;i++)customer(s,b,4+i*3,11,{emo:'drunk'});trouble(s,b,8,4.5)}
+ else if(b.type==='brothel'){s=bizIn(b,16,12,T.PARQ,lv>1?'#7a2a3a':'#5e4a3c');obj(s,'desk',2,3,3,1);boss(s,b,3.5,4.6,'Madam');obj(s,'plant',1,6);
+  obj(s,'bench',7,5,3,1,{block:false});obj(s,'bench',11,7,3,1,{block:false});
+  const hosts=Math.min(5,1+n);for(let i=0;i<hosts;i++){const L=folk(b,{g:1});L.ct=pick([0,4]);L.ctC=pick([11,13,12,5]);L.nk=pick([2,4]);addNPC(s,{x:7.5+(i%3)*2,y:6+Math.floor(i/3)*2,r:2,name:pick(FEMN)+' '+pick(['Rose','Belle','Pearl','Silk','Jade']),role:'Lady of the house',look:L,emo:pick(['smug','happy']),line:()=>pick(['Evening, captain. Madame says you\'re the owner. We like the new paint.','Half of what I earn is mine, and nobody touches me without asking nicely. Best house in the islands.','A judge, a priest and a harbourmaster, all on the same night. Discretion, captain. That\'s the trade.'])})}
+  for(let i=0;i<Math.max(0,n-1);i++)customer(s,b,8+i*2,8.6,{role:'Gentleman caller',emo:'smug'});
+  if(lv===1)stakeAt(s,b,12,3);
+  if(lv>=2){obj(s,'rug',6,4,6,5,{block:false,c:'#7a1a2a'});obj(s,'mirror',6,0,1,2);obj(s,'portrait',9,0,2,2,{c:'#5a1a2a'});for(const x of[5,13])obj(s,'candles',x,3);obj(s,'plant',14,9);if(lv===2)stakeAt(s,b,2,8)}
+  if(lv>=3){for(const x of[6.6,9.4]){const L=randomLook('pirates','crew');L.bd=1;L.g=0;addNPC(s,{x,y:9.8,wander:false,name:pick(['Big Jacques','Ox','Tiny','Hammer Bill']),role:'Doorman',look:L,emo:'smug',act2:'hips',line:()=>'Nobody makes trouble here. Not twice.'})}if(lv===3)stakeAt(s,b,12,9)}
+  if(lv>=4){obj(s,'table',12,9,2,1,{mugs:2});diceNPC(s,12.5,10.4);customer(s,b,14.5,9.6,{wander:false,look:randomLook(bizF(b),'officer'),role:'A gentleman of means',emo:'smug'})}
+  trouble(s,b,7,10)}
+ else if(b.type==='distillery'){s=bizIn(b,18,12,T.STONE,'#5a4a3a');boss(s,b,9,3.6,'Master distiller');
+  obj(s,'stove',3,3,2,2);obj(s,'kegs',6,3,2,1);obj(s,'barrel',1,6);obj(s,'barrel',1,7);worker(s,b,4.5,5.6,{act2:'gesture',role:'Stillman',line:()=>'Keep the fire even and the copper clean, and she sings.'});
+  if(lv===1)stakeAt(s,b,12,3);
+  if(lv>=2){obj(s,'stove',12,3,2,2);obj(s,'kegs',15,3,2,1);worker(s,b,13.5,5.6,{act2:'gesture',role:'Stillman'});if(lv===2)stakeAt(s,b,12,8)}
+  if(lv>=3){for(let x=12;x<17;x++){obj(s,'barrel',x,8);if(x%2)obj(s,'barrel',x,9)}obj(s,'workbench',4,8,3,1);worker(s,b,5.5,9.6,{act2:'attack',tool:'axe',role:'Cooper',line:()=>'Oak from the Carolinas. Three years in the cask and it tastes like gold.'});if(lv===3)stakeAt(s,b,8,8)}
+  if(lv>=4){obj(s,'shelf',1,0,6,2,{ware:['#7a4a1a','#c9a24a','#7a4a1a','#e8dfc8']});obj(s,'counter',8,7,3,1,{items:true});obj(s,'desk',14,0,3,2);worker(s,b,9.5,8.6,{act2:'gesture',role:'Bottler',line:()=>`${b.name}. The label's on every bottle in the islands now.`});customer(s,b,10.5,9.8,{role:'Taster',emo:'drunk'})}
+  trouble(s,b,8,10)}
+ else if(b.type==='den'){s=bizIn(b,16,12,T.PLANK,lv>1?'#3e2e22':'#2e2218');boss(s,b,2.5,3,'Houseman');
+  obj(s,'table',4,5,2,1,{mugs:1});diceNPC(s,4.5,6.4);for(let i=0;i<Math.min(3,1+n);i++)customer(s,b,3+i*1.4,4.4,{wander:false,act2:i%2?'think':'laugh',emo:i%2?'neutral':'happy',role:'Gambler'});obj(s,'crate',1,9);obj(s,'lamp',7,3);
+  if(lv===1)stakeAt(s,b,11,4);
+  if(lv>=2){obj(s,'table',10,5,2,1,{mugs:2});diceNPC(s,10.5,6.4);customer(s,b,12.5,5.4,{wander:false,act2:'think',role:'Gambler'});if(lv===2)stakeAt(s,b,10,8)}
+  if(lv>=3){obj(s,'table',9,8,3,1,{mugs:0});worker(s,b,10.5,7.4,{act2:'gesture',role:'Faro dealer',look:randomLook('pirates','captain'),line:()=>'Faro, captain. The odds are nearly fair.'});for(let i=0;i<3;i++)customer(s,b,9+i*1.2,9.6,{wander:false,act2:pick(['think','laugh','think']),role:'Punter'});if(lv===3)stakeAt(s,b,2,8)}
+  if(lv>=4){obj(s,'rug',1,7,4,3,{block:false,c:'#3a1a4a'});obj(s,'chair',2,8,1,1,{block:false});obj(s,'chair',4,8,1,1,{block:false});customer(s,b,2.5,8.6,{wander:false,look:randomLook(bizF(b),'officer'),act2:'think',role:'A rich gambler',emo:'smug'})}
+  trouble(s,b,7,9.5)}
+ else if(b.type==='warehouse'){s=bizIn(b,20,14,T.STONE,'#6a6a62');obj(s,'desk',2,3,2,1);boss(s,b,3,4.6,'Clerk');
+  const nC=Math.min(48,Math.ceil(whUsed(b)/4));let k=0;for(let y=4;y<11&&k<nC;y+=2)for(let x=6;x<18&&k<nC;x++){if(x===12)continue;obj(s,k%3?'crate':'barrel',x,y);k++}
+  const L=randomLook(bizF(b),'marine');addNPC(s,{x:9.5,y:12,wander:false,name:name(),role:'Watchman',look:L,emo:'smug',act2:'hips',line:()=>'Nobody gets in here but you, captain. Not even me, most nights.'});
+  if(lv===1)stakeAt(s,b,2,8);
+  if(lv>=2){obj(s,'ladder',1,2,1,2,{block:false});obj(s,'label',0,1,4,1,{text:'Second floor',block:false});if(lv===2)stakeAt(s,b,16,2)}
+  if(lv>=3){obj(s,'hatch',18,3,1,1,{block:false,act:'Look out of the wharf door',fn:()=>talkFlavor('The private wharf','Lighters tie up below the door. Your cargo can be swung straight from the boats into the store, out of the customs men\'s sight.')});obj(s,'cart',15,11,2,1);if(lv===3)stakeAt(s,b,2,11)}
+  if(lv>=4){obj(s,'net',1,9,3,3,{block:false});obj(s,'chest',2,10);obj(s,'label',0,8,5,1,{text:'Bonded store',block:false})}
+  trouble(s,b,10,12.5)}
+ else if(b.type==='farm'){s=bizOut(b,30,22,T.GRASS);for(let x=0;x<30;x+=3)obj(s,'tree',x,0,1,1,{tall:true});
+  const p=PORTMAP[b.port],crop=p.prod.find(g=>TRADE_GOODS.includes(g))||'sugar',plant=crop==='sugar'?'cane':'crop';
+  const field=(x0,y0,w,h,k)=>{fillT(s,x0,y0,w,h,T.DIRT,0);for(let y=y0;y<y0+h;y+=2)for(let x=x0;x<x0+w;x+=2)obj(s,k,x,y,1,1,{block:false})};
+  field(3,3,8,6,'crop');fillT(s,13,17,4,3,T.PLANK,0);obj(s,'workbench',13,17,2,1);obj(s,'barrel',16,17);boss(s,b,15,19.4,'Foreman');
+  for(let i=0;i<1+Math.min(1,n);i++)worker(s,b,4.5+i*3,5.5,{act2:'attack',tool:'axe',role:'Field hand',line:()=>pick(['Paid on Saturday, every Saturday. That\'s rare round here.','Good soil. The rain\'s been kind.'])});
+  for(let i=0;i<3;i++)addNPC(s,{x:8+i,y:12,animal:'chicken',name:'Chicken',role:'Chicken',r:3,speed:.8,line:()=>'Bawk.'});
+  if(lv===1)stakeAt(s,b,16,5);
+  if(lv>=2){field(14,3,9,6,plant);for(let i=0;i<2;i++)worker(s,b,15.5+i*3,5.5,{act2:'attack',tool:'axe',role:'Field hand'});if(lv===2)stakeAt(s,b,24,10)}
+  if(lv>=3){fillT(s,22,10,7,5,T.STONE,0);obj(s,'stove',23,10,2,2);obj(s,'kegs',26,10,2,1);obj(s,'cart',23,13,2,1);obj(s,'hay',27,13);obj(s,'hay',28,12);worker(s,b,25.5,12.6,{act2:'gesture',role:'Mill boss',line:()=>`The mill grinds ${GOODS[crop].n.toLowerCase()} day and night now.`});if(lv===3)stakeAt(s,b,4,12)}
+  if(lv>=4){fillT(s,1,10,14,1,T.WATER,1);setT(s,7,10,T.PLANK,0);for(let i=0;i<2;i++)addNPC(s,{x:4+i*3,y:14,animal:'pig',name:'Pig',role:'Pig',r:3,speed:.6,line:()=>'Oink.'});for(let i=0;i<2;i++)addNPC(s,{x:9+i*2,y:15,animal:'goat',name:'Goat',role:'Goat',r:3,speed:.7,line:()=>'The goat eats your sleeve.'});worker(s,b,8,16,{role:'Herdsman',r:3,wander:true})}
+  trouble(s,b,10,18)}
+ else if(b.type==='shipyard'){s=bizOut(b,30,20,T.SAND,'#1f9fca');fillT(s,0,0,30,5,T.WATER,1);boss(s,b,15,16,'Master builder');
+  const slip=(x,w)=>{fillT(s,x,2,w,10,T.PLANK,0);for(let y=2;y<5;y++)for(let xx=x;xx<x+w;xx++)setT(s,xx,y,T.PLANK,1)};
+  slip(3,7);obj(s,'hull',4,6,5,2);for(let i=0;i<2;i++)worker(s,b,3.5+i*6,8.6,{act2:'attack',tool:'axe',role:'Shipwright',line:()=>pick(['Oak for the ribs, pine for the planks, and pitch for everything.','She\'ll be in the water by the new moon.'])});obj(s,'timber',2,14,3,1);obj(s,'workbench',7,14,3,1);
+  if(lv===1)stakeAt(s,b,17,7);
+  if(lv>=2){slip(15,9);obj(s,'hull',16,6,lv>=4?8:6,lv>=4?3:2);for(let i=0;i<2;i++)worker(s,b,15.5+i*7,9.6,{act2:'attack',tool:'axe',role:'Shipwright'});if(lv===2)stakeAt(s,b,22,15)}
+  if(lv>=3){obj(s,'net',2,17,12,1,{block:false});obj(s,'label',4,16,6,1,{text:'Ropewalk',block:false});addNPC(s,{x:5,y:17.5,r:5,name:name(),role:'Ropemaker',look:folk(b),line:()=>'A thousand feet of rope in a sloop. All of it walked by me.'});obj(s,'stall',24,13,4,2);obj(s,'label',24,12,4,1,{text:'Sail loft',block:false});if(lv===3)stakeAt(s,b,26,9)}
+  if(lv>=4){obj(s,'desk',26,8,2,1);worker(s,b,27,9.6,{act2:'think',look:randomLook('pirates','captain'),name:'Master '+pick(LAST),role:'Master shipwright',line:()=>'Give me two months and enough oak, and I\'ll build you a frigate that outruns the wind.'})}
+  trouble(s,b,12,17)}
+ else if(b.type==='fishery'){s=bizOut(b,28,18,T.SAND,'#1f9fca');fillT(s,0,0,28,7,T.WATER,1);fillT(s,12,1,2,6,T.PLANK,0);for(let y=1;y<7;y++){setT(s,12,y,T.PLANK,0);setT(s,13,y,T.PLANK,0)}boss(s,b,14,14,'Fleet master');
+  const boats=lv>=2?4:2;for(let i=0;i<boats;i++)obj(s,'rowboat',[3,7,16,21][i],3,3,2);
+  obj(s,'net',2,9,3,2,{block:false});obj(s,'stall',6,10,4,2);worker(s,b,8,12.6,{act2:'gesture',look:folk(b,{g:1}),role:'Fishwife',line:()=>'Snapper, grouper, lobster! Fresh this morning!'});worker(s,b,3.5,11.6,{act2:'attack',tool:'knife',role:'Gutter',line:()=>'Don\'t stand downwind, captain.'});
+  if(lv===1)stakeAt(s,b,19,10);
+  if(lv>=2){for(let i=0;i<2;i++)worker(s,b,13,2+i*2,{act2:'gesture',role:'Fisherman'});if(lv===2)stakeAt(s,b,20,10)}
+  if(lv>=3){fillT(s,18,9,6,4,T.STONE,0);for(let x=18;x<24;x+=1)obj(s,x%2?'barrel':'kegs',x,9);worker(s,b,21,11.6,{act2:'attack',tool:'knife',role:'Salter',line:()=>'Salted, it keeps a year. Sells in Boston for twice the price.'});if(lv===3)stakeAt(s,b,24,4)}
+  if(lv>=4){obj(s,'rowboat',23,2,5,2);obj(s,'label',22,1,6,1,{text:'Whaleboat',block:false})}
+  trouble(s,b,10,15)}
+ return s}
+function bizEnter(b,keepPos){const s=genBiz(b);const pos=keepPos&&S.me&&S.scene&&S.scene.biz===b.id?{x:S.me.x,y:S.me.y}:s.spawn;startWalk(s,pos)}
+function bizBuildHere(b){if(b.lvl>=4)return;const c=bizUpCost(b),T=BIZ[b.type],what=T.up[b.lvl-1];if(G.gold<c){talkFlavor('Not enough gold',`${what} would cost ${fmt(c)} gold. You have ${fmt(G.gold)}.`);return}
+  G.gold-=c;b.lvl++;log(`${b.name}: ${what}.`,'good');const out=BIZ_OUT[b.type],bg=out?(b.type==='farm'?'plantation':'beach'):T.bg==='street'?'street':'tavern';
+  const W1=randomLook('pirates','crew'),W2=randomLook('pirates','crew'),W3=randomLook('pirates','crew');
+  playCut([{bg,title:what,sub:b.name},{bg,props:[{k:'crate',x:.12,y:.86,s:1.3},{k:'barrel',x:.88,y:.86,s:1.2}],chars:[CH(W1,.28,{pose:'attack',weapon:'axe',emo:'shout'}),CH(W2,.5,{pose:'cheer',emo:'happy'}),CH(W3,.72,{flip:true,pose:'attack',weapon:'axe'})],text:pick([`Builders swarm over ${b.name}. Saws rasp, hammers ring, and the foreman shouts at everyone, including a dog.`,`Carts of timber, stone and paint arrive at dawn. By dusk, ${b.name} is hardly recognisable.`,`For a week ${b.name} is all sawdust and swearing. Then the scaffolding comes down.`])},{bg,chars:[CH(bizStaff(b).m,.4,{emo:'happy'}),CH(G.player.look,.7,{flip:true,emo:'smug'})],name:b.mgr||(b.type==='brothel'?'The madam':'Your foreman'),text:pick(['Look at it, captain. Just look at it. They\'ll be talking about this place from here to Cartagena.','Worth every coin. You\'ll see it in the till by the end of the month.','I told my mother I work in the finest establishment in the islands. Now it\'s true.'])}],()=>bizEnter(b))}
+ACT.bizIn=d=>{const b=G.biz.find(x=>x.id===+d.b);if(!b)return;closeModal();bizEnter(b)};
+ACT.bizLedger=()=>openService('biz');
+{const _rw=renderWHud;renderWHud=function(){_rw();const s=S.scene;if(!s||!s.biz)return;const w=document.querySelector('#whud .wbtns');if(!w)return;w.insertAdjacentHTML('afterbegin',`<button class="btn" data-a="bizLedger">Ledger</button>`);if(s.kind==='bizout'){const b=G.biz.find(x=>x.id===s.biz);if(b)w.insertAdjacentHTML('afterbegin',`<button class="btn pri" data-a="bizBack">Back to town</button>`)}}}
+ACT.bizBack=()=>{const b=G.biz.find(x=>x.id===S.scene.biz);if(b)bizExit(b)()};
 
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{if(CUT){cutTick(t);requestAnimationFrame(loop);return}
