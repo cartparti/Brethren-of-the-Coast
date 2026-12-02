@@ -3830,7 +3830,7 @@ function fieldEnd(win){if(R.over)return;if(R.campaign&&R.campaign.kind==='libera
 ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
 
 // ================= settings =================
-const VERSION='1.29';
+const VERSION='1.30';
 const SET_DEF={vol:.8,musVol:.6,diff:'normal',autosave:true,view3d:true,shadows:true,shake:true,uiz:1};
 const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(localStorage.getItem('brethren-settings')||'{}')}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem('brethren-settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -4432,7 +4432,7 @@ function storyTick(){const st=G.story;if(!st||!st.ch)return;const k={1:'benevole
 function drawStoryMarks(z){if(!G)return;const t=performance.now()/1000;const q=G.quests.find(q=>q.type==='story'&&!q.done&&q.mx!=null);if(q){const r=8+Math.sin(t*3)*2;ctx.strokeStyle='#ffd45a';ctx.lineWidth=2/z+1;ctx.beginPath();ctx.arc(q.mx,q.my,r+6,0,6.3);ctx.stroke();ctx.fillStyle='#ffd45a';ctx.beginPath();for(let i=0;i<10;i++){const rr=i%2?3:7,a=-Math.PI/2+i*Math.PI/5;ctx.lineTo(q.mx+Math.cos(a)*rr,q.my-16+Math.sin(a)*rr)}ctx.fill()}
   if(G.story&&G.story.coveKnown){const c=coveXY();ctx.fillStyle='#2a6a3a';ctx.strokeStyle='#ffe7a8';ctx.lineWidth=1.5/z+.5;ctx.beginPath();ctx.moveTo(c.x,c.y-7);ctx.lineTo(c.x+6,c.y+4);ctx.lineTo(c.x-6,c.y+4);ctx.closePath();ctx.fill();ctx.stroke();if(z>.7){ctx.font=`700 ${11/Math.min(z,1.3)}px Rajdhani, sans-serif`;ctx.textAlign='center';ctx.lineWidth=3/z;ctx.strokeStyle='rgba(5,12,17,.85)';ctx.strokeText('Maroon cove',c.x,c.y-11);ctx.fillStyle='#bfe8b0';ctx.fillText('Maroon cove',c.x,c.y-11)}}}
 
-{const _ngS=newGame;newGame=function(o){_ngS(o);G.story={};setTimeout(()=>playCut(PROLOGUE(),()=>tutStart()),400)}}
+{const _ngS=newGame;newGame=function(o){_ngS(o);G.story={};setTimeout(()=>{const pr=PROLOGUE();playCut(pr.slice(0,4).concat(backstoryShots(),pr.slice(4)),()=>tutStart())},400)}}
 {const _op=openPort;openPort=function(id){_op(id);storyCheckPort(id)}}
 // ================= a lived-in world: named hands, sea events, port scenes, side quests =================
 const HAND_ROLES={cook:'cook',fiddler:'fiddler',boy:'ship\'s boy',old:'old hand',gunner:'gunner',bosun:'bosun'};
@@ -5399,6 +5399,64 @@ setInterval(()=>{if(G)tutTick()},700);
 {const _oq=ACT.openQuests;ACT.openQuests=function(){if(G&&G.tut)G.tut.log=true;return _oq()}}
 {const _enc4=encounter;encounter=function(s){if(G&&G.tut)G.tut.hail=true;return _enc4(s)}}
 {const _op6=openPort;openPort=function(id){if(G&&G.tut&&G.tut.i>=3&&id!==G.tut.first)G.tut.port2=true;if(G&&G.tut&&!G.tut.first)G.tut.first=id;return _op6(id)}}
+
+// ================= your own life story, told from the choices at creation =================
+const BIRTH_TALE={
+  london:['street','You were born in London, in a room above a gin shop by the Thames, where the masts of a thousand ships made a forest at the end of the street.'],
+  bristol:['street','You grew up on the quays of Bristol, where sugar and tobacco came in, fortunes went out, and every child knew the tide tables by heart.'],
+  galway:['street','You were born in Galway, among fishing boats and Spanish wine casks, where the grey Atlantic was the only road out of town.'],
+  seville:['street','You were born in Seville, in the shadow of the cathedral, where the silver of the Indies was counted in great echoing halls.'],
+  saintmalo:['street','You grew up behind the granite walls of Saint-Malo, a corsair town, where old men told stories of prizes taken under the King\'s flag.'],
+  larochelle:['street','You were born in La Rochelle, a town that remembered its sieges, where ships left every week for the Caribbean and seldom came back the same.'],
+  amsterdam:['street','You grew up on the canals of Amsterdam, among warehouses and counting houses, where every merchant\'s child learned sums before prayers.'],
+  lisbon:['street','You were born in Lisbon, on a hill above the Tagus, watching ships set out for Brazil, Africa and the Indies.'],
+  boston:['street','You grew up in Boston, among shipwrights, smugglers and long Sunday sermons, and you always liked the shipwrights best.'],
+  portroyal:['street','You were born in Port Royal, in what was left of it after the great earthquake swallowed half the town. They say the church bells still ring beneath the waves.'],
+  bridgetown:['fest','You grew up in Bridgetown on Barbados, where the cane grew to the water\'s edge and everything had a price.'],
+  havana:['fest','You were born in Havana, under the guns of the Morro, where the treasure fleets gathered every year in a forest of masts.'],
+  cartagena:['street','You grew up in Cartagena de Indias, behind walls so thick no pirate had breached them in a generation. You always wondered what lay beyond them.'],
+  saintdomingue:['fest','You were born in Saint-Domingue, where French planters grew rich and the hills belonged to anyone brave enough to live in them.'],
+  curacao:['street','You grew up in Willemstad on Curaçao, a free port where you heard six languages before breakfast and learned to haggle in all of them.'],
+  bluemountains:['cove','You were born free in the Blue Mountains of Jamaica, in a Maroon town no redcoat had ever reached, where drums carried the news from valley to valley.'],
+  dominica:['jungle','You grew up on Dominica, among the Kalinago, in mountains and rainforest that no European power had ever managed to take.'],
+  mosquito:['beach','You were born on the Mosquito Coast, among the Miskito people, where logwood cutters came and went and the sea provided everything.'],
+  goldcoast:['beach','You were born on the Gold Coast of Africa, beside an ocean that took more than it ever gave back. You crossed it once, and made your own way after that.'],
+  madagascar:['cove','You grew up on Saint Mary\'s Island off Madagascar, among rovers from every nation on earth, who taught you to swear in nine languages.'],
+  sea:['night','You were born at sea, in a hammock slung between two cannon, during a storm off the Azores. The sea has been your home ever since.'],
+};
+const FAITH_TALE={anglican:'Your mother made sure you knew your prayer book, if not much else.',catholic:'Every Sunday you lit a candle for the sailors lost at sea.',huguenot:'Your family had fled persecution once, and taught you never to bow to a tyrant.',reformed:'Your father read the Bible at supper every night, slowly, in a voice like a foghorn.',presbyterian:'The kirk taught you hard work and a harder conscience.',quaker:'Your family preached peace and honest dealing. You have tried to keep at least the second.',jewish:'Your grandmother kept the Sabbath candles lit, and the family\'s books in perfect order.',muslim:'Your father prayed at dawn facing the sea, and taught you to do the same.',ancestral:'Your grandmother taught you the old ways, and the names of the spirits of the sea.',freethinker:'Early on, you stopped believing in anything you could not see for yourself.'};
+const BG_TALE={
+  sailor:['deck','crew','At twelve you went to sea as a ship\'s boy. You learned every rope and every knot, and how to sleep through a gale.','cheer'],
+  duelist:['street','officer','You learned the sword from a disgraced fencing master who drank more than he taught. By eighteen you had fought five duels and lost none.','guard'],
+  gunner:['deck','marine','You started as a powder monkey on a man-of-war, running cartridges through the smoke. You grew up to be the best gunner in the fleet.','cheer'],
+  merchant:['street','merchant','You kept the books for a trading house, and learned that a quill can make a fortune faster than a cutlass.','gesture'],
+  surgeon:['galley','old','You were apprenticed to a barber-surgeon, setting bones and sewing wounds below decks, and learned that most men can be saved if you are quick.','think'],
+  navigator:['night','old','An old pilot taught you to read the stars, the currents and the colour of the water. You have never been lost since.','point'],
+  smuggler:['night','crew','You ran brandy and tobacco past the customs men on moonless nights, and learned exactly which officials could be bought.','hips'],
+  maroon:['jungle','crew','You lived free in the hills, fighting off the patrols that came hunting, and learned to strike fast and vanish faster.','guard'],
+  officer:['deck','officer','You held a commission once, until an admiral\'s nephew wanted your post. A court martial and your temper did the rest.','hips'],
+};
+function backstoryShots(){const p=G.player,L=p.look,b=BIRTH_TALE[p.birth]||BIRTH_TALE.portroyal,h=HER_BY[p.heritage]||HERITAGES[0],hf=(h.langs&&h.langs[0])||'pirates';
+  const kid=Object.assign({},L,{ag:0,fh:0,hat:0,scars:[],patch:0,inj:0,mk:0,ht:0,wd:0,ct:0,vs:0,nk:0,bl:0,sd:0,gl:0,ex:0});
+  const par=Object.assign(townsfolkLook(hf),{s:L.s,ag:2});par.g=Math.random()<.5?1:0;if(par.g)par.fh=0;
+  const bt=BG_TALE[p.bg]||BG_TALE.sailor,mt=bt[1]==='officer'?randomLook(hf==='pirates'?'england':hf,'officer'):bt[1]==='marine'?randomLook(hf==='pirates'?'england':hf,'marine'):bt[1]==='merchant'?Object.assign(townsfolkLook(hf),{ct:4,ag:1}):Object.assign(randomLook('pirates','crew'),bt[1]==='old'?{ag:2}:{});
+  const teen=Object.assign({},L,{ag:0,scars:[],patch:0,inj:0,hat:0});const age=p.age||22,c=careerOf(),nf=G.careerF||G.allegiance||'england',nat=FACTIONS[nf]||FACTIONS.england;
+  const turn=age<=24?`Now, barely grown, you have scraped together enough for a leaky ${SHIPS[G.ship.type].n.toLowerCase()} called the ${G.ship.name} and a dozen hungry sailors.`:age<40?`Years of hard work and harder luck have left you with little: the ${G.ship.name}, a leaky ${SHIPS[G.ship.type].n.toLowerCase()}, a dozen hungry sailors, and a name that is yours to make.`:`Most captains are dead or rich by your age. You are neither. One last chance, then: the ${G.ship.name}, a dozen sailors, and the hard-won sense to use them.`;
+  const path={pirate:['tavern','In a smoky tavern you signed the articles of the Brethren: a share for every hand, a vote for every soul aboard, and the black flag over all.'],
+    privateer:['court',`The ${nat.adj} governor handed you a letter of marque, sealed in red wax. Their enemies' ships are now your lawful prizes.`],
+    navy:['deck',`The ${nat.adj} admiralty gave you a commission and a small command: hunt pirates, guard the trade, and earn your promotion.`],
+    merchant:['street',`A ${nat.adj} trading company gave you a charter and a cargo on credit. Deliver on time, and they will trust you with more.`],
+    hunter:['court',`The ${nat.adj} governor licensed you to hunt pirates for the bounties on their heads. Bring them in alive, if you can.`],
+    army:['street',`You took the King's shilling and enlisted with the ${nat.adj} garrison in the islands. The drill sergeant has not stopped shouting since.`]}[c]||['sea','You answer to no king and no council. Trade, fight or explore: for once in your life, the choice is entirely yours.'];
+  const C2=randomLook('pirates','crew'),C3=randomLook('pirates','crew');
+  return[{bg:b[0],title:'Your Story',sub:p.name},
+    {bg:b[0],dusk:b[0]==='street',chars:[CH(par,.38,{emo:'happy'}),CH(kid,.62,{s:.34,emo:'happy',flip:true})],text:`${b[1]} ${FAITH_TALE[p.faith]||''}`},
+    {bg:bt[0],chars:[CH(mt,.35,{emo:'smug',pose:bt[3]==='guard'?'guard':'idle',weapon:bt[3]==='guard'?'cutlass':null}),CH(teen,.66,{s:.44,flip:true,emo:'neutral',pose:bt[3],weapon:bt[3]==='guard'?'cutlass':null})],text:bt[2]},
+    {bg:path[0],chars:[CH(L,.5,{emo:'neutral'})],text:path[1]},
+    {bg:'deck',chars:[CH(C2,.22,{emo:'drunk'}),CH(L,.5,{emo:'smug'}),CH(C3,.8,{flip:true,emo:'neutral'})],text:turn}]}
+ACT.replayStory=()=>{if(!G)return;closeModal();const pr=PROLOGUE();playCut(pr.slice(0,4).concat(backstoryShots(),pr.slice(4)))};
+
+{const _oc2=ACT.openCaptain;ACT.openCaptain=function(){_oc2.apply(this,arguments);const mh=document.querySelector('#mp .mh');if(mh&&!mh.querySelector('[data-a="replayStory"]')){const btn=mh.querySelector('[data-a="close"]');const h='<button class="btn" data-a="replayStory">Your story</button>';if(btn)btn.insertAdjacentHTML('beforebegin',h);else mh.insertAdjacentHTML('beforeend',h)}}}
 
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{if(CUT){cutTick(t);requestAnimationFrame(loop);return}
