@@ -3828,7 +3828,7 @@ function fieldEnd(win){if(R.over)return;if(R.campaign&&R.campaign.kind==='libera
 ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
 
 // ================= settings =================
-const VERSION='1.32';
+const VERSION='1.33';
 const SET_DEF={vol:.8,musVol:.6,diff:'normal',autosave:true,view3d:true,shadows:true,shake:true,uiz:1};
 const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(localStorage.getItem('brethren-settings')||'{}')}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem('brethren-settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -5694,6 +5694,83 @@ function questBtns(q){const here=S.port&&questsHere(S.port).find(e=>e.q===q);if(
 ACT.logHandIn=d=>{const q=G.quests.find(x=>x.id===+d.q);const L=questsHere(S.port);const i=L.findIndex(e=>e.q===q);if(i<0)return;S.handIn={id:S.port,L};ACT.handIn({i:String(i)})};
 ACT.logGo=d=>{const q=G.quests.find(x=>x.id===+d.q),w=q&&questWhere(q);if(!w)return;closeModal();if(S.inPort||S.screen==='walk')ACT.leavePort();setCourse(w.x,w.y,w.port?{port:w.port}:{});log(`Course set for ${w.n}.`)};
 
+// ================= phones and tablets: layout, touch targets, battery saver =================
+{const st=document.createElement('style');st.textContent=`
+html,body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
+#toast{max-width:calc(100vw - 32px);white-space:normal;text-align:center}
+#bmsg{font-size:clamp(26px,7.5vw,44px);white-space:normal;max-width:92vw}
+#whud{--wbh:58px}
+@media (pointer:coarse){
+  .btn{min-height:44px;min-width:44px}.btn.sm{min-height:40px;min-width:40px}.tab{min-height:44px}
+  .keys{display:none!important}
+  #wjoy{bottom:calc(env(safe-area-inset-bottom,0px) + var(--wjo,0px) + 18px)}
+  #wprompt{bottom:calc(env(safe-area-inset-bottom,0px) + var(--wbh) + 22px);left:auto;right:max(12px,env(safe-area-inset-right,0px));transform:none;max-width:calc(100vw - 180px);white-space:normal;text-align:center}
+  #log div{padding-top:5px;padding-bottom:5px}
+}
+@media (max-width:640px){
+  #hud{flex-wrap:wrap;overflow:visible;gap:4px;padding-bottom:6px;pointer-events:none}
+  #hud .chip{flex:1 0 auto;min-width:48px;padding:3px 5px 4px}
+  #hud .chip .lbl{font-size:8.5px;letter-spacing:.03em}#hud .chip .v{font-size:12px}
+  #hud .chip.por canvas{width:34px;height:34px}
+  #hud #wind svg{width:16px;height:16px}
+  #whud .wclk{left:auto;right:max(10px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 10px);transform:none}
+  #whud .wtitle{max-width:calc(100vw - 150px)}
+  #whud .wbtns{max-width:calc(100% - 20px);justify-content:center;left:max(10px,env(safe-area-inset-left,0px))}
+  #whud .wbtns .btn{flex:1 1 auto;padding-left:10px;padding-right:10px}
+  #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);font-size:16px;padding:8px 14px}
+  #bhud{gap:6px}
+  #bhud .sbox{width:calc(50% - 34px);padding:5px 7px;gap:2px;font-size:12px}
+  #bhud .sbox .nm{font-size:15px;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #bhud .sbox:nth-child(2){width:58px!important;padding:3px 4px;position:absolute;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top,0px) + 8px);overflow:hidden;font-size:10px;align-items:center;text-align:center}#bhud .sbox:nth-child(2) .lbl{font-size:8px}
+  #bhud .sbox:nth-child(3){margin-left:auto}
+  #bctl{gap:6px}#bctl .grp{padding:5px;gap:5px}#bctl .btn{padding:9px 8px;font-size:15px}
+  .unit .un{white-space:normal;overflow:visible;font-size:10.5px;word-break:break-word}
+}
+@media (max-height:500px) and (orientation:landscape){
+  #hud{flex-wrap:nowrap;overflow-x:auto;gap:4px;padding-top:calc(env(safe-area-inset-top,0px) + 4px);padding-bottom:4px}
+  #hud .chip{padding:2px 6px 3px;min-width:0}#hud .chip .lbl{font-size:8.5px}#hud .chip .v{font-size:12px}
+  #hud .chip.por canvas{width:30px;height:30px}
+  #log{width:min(46vw,420px)!important;bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important}#log div:nth-last-child(n+3){display:none}
+  #log div{font-size:11.5px;padding:3px 7px}
+  #side .row{flex-wrap:wrap;justify-content:flex-end;max-width:52vw}#side .btn{padding:6px 10px;min-height:38px}
+  #bhud .sbox{padding:4px 8px;gap:1px;width:min(230px,30vw)}#bhud .sbox .stat{font-size:11px}#bhud .sbox .nm{font-size:15px}
+  #bctl{gap:4px}#bctl .grp{padding:4px;gap:4px;flex-wrap:nowrap}#bctl .btn{padding:7px 9px;min-height:38px;font-size:14px}
+  #wmini{width:84px;height:84px;top:calc(env(safe-area-inset-top,0px) + 64px)}
+  #wjoy{width:108px;height:108px;bottom:calc(env(safe-area-inset-bottom,0px) + var(--wjo,0px) + 14px)}#wjoy i{left:28px;top:28px}
+  #wprompt{bottom:calc(env(safe-area-inset-bottom,0px) + var(--wbh) + 16px)}
+  #whud .wbtns{max-width:calc(100% - 150px)}
+  #ctx{bottom:calc(env(safe-area-inset-bottom,0px) + 84px)!important}#log{width:min(40vw,360px)!important}
+  .mh{padding-top:calc(env(safe-area-inset-top,0px) + 6px);padding-bottom:6px}.mh h2{font-size:22px}
+  #modal>.panel{max-height:calc(100vh - 12px)}
+  #toast{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+  #tut{font-size:12.5px;padding:5px 10px}
+}
+`;st.id='mobcss';document.body.appendChild(st)}
+
+// walk controls: keep the joystick and prompt clear of however many buttons the scene has
+function mobTutTop(){const t=document.getElementById('tut');if(!t||t.hidden)return;let y=0;for(const sel of['#hud','#whud .wtitle','#whud .wclk']){const e=document.querySelector(sel);if(!e||e.offsetParent===null&&getComputedStyle(e).position!=='fixed')continue;const h=document.getElementById(sel==='#hud'?'hud':'whud');if(!h||h.hidden)continue;const r=e.getBoundingClientRect();if(r.width&&r.left<innerWidth/2+230&&r.right>innerWidth/2-230)y=Math.max(y,r.bottom)}
+  const top=Math.max(12,Math.round(y+6))+'px';if(t.style.top!==top)t.style.top=top}
+function mobLayoutTick(){mobTutTop();const wh=document.getElementById('whud');if(!wh||wh.hidden)return;const b=wh.querySelector('.wbtns');if(!b)return;const r=b.getBoundingClientRect();
+  const h=Math.round(r.height+4),jo=r.left<150?h:0;if(wh._wbh!==h+'|'+jo){wh._wbh=h+'|'+jo;wh.style.setProperty('--wbh',h+'px');wh.style.setProperty('--wjo',jo+'px')}}
+setInterval(mobLayoutTick,300);addEventListener('resize',()=>setTimeout(mobLayoutTick,60));
+
+// battery saver: lower resolution, no 3D shadows, 30 frames a second
+const COARSE=matchMedia('(pointer:coarse)').matches;
+if(SET.lowpower===undefined&&COARSE&&(navigator.hardwareConcurrency||8)<=4)SET.lowpower=true;
+{const _rs=resize;resize=function(){_rs();if(SET.lowpower&&dpr>1.25){dpr=1.25;cv.width=W*dpr;cv.height=H*dpr}};}
+{const _i3=init3D;init3D=function(){const was=W3.tried;const ok=_i3();if(ok&&!was&&SET.lowpower){try{W3.r.setPixelRatio(Math.min(1.25,window.devicePixelRatio||1));W3.r.shadowMap.enabled=false}catch(e){}}return ok}}
+{const _sr=settingsModal;settingsModal=function(){_sr();const mb=document.querySelector('#mp .mb h3:nth-of-type(3)');const rows=[...document.querySelectorAll('#mp .setrow')];const sh=rows.find(r=>r.textContent.includes('Shadows'));
+  if(sh)sh.insertAdjacentHTML('beforebegin',setRow('Battery saver',tog('lowpower',!!SET.lowpower),'Lower resolution and 30 fps: smoother and cooler on older phones'))};ACT.settings=settingsModal}
+{const _st=ACT.setTog;ACT.setTog=function(d){if(d.k==='lowpower'){SET.lowpower=!SET.lowpower;saveSet();resize();if(W3.ok){try{W3.r.setPixelRatio(SET.lowpower?Math.min(1.25,devicePixelRatio||1):Math.min(2,devicePixelRatio||1))}catch(e){}}settingsModal();return}return _st(d)}}
+
+// leaving the app: hush the sound and save, so a phone call or app switch never loses progress
+document.addEventListener('visibilitychange',()=>{try{if(document.hidden){if(SND.c&&SND.c.state==='running')SND.c.suspend();if(G&&!G.over&&!CUT&&(S.screen==='map'||S.screen==='walk'))saveGame();for(const k in keys)keys[k]=false}else if(SND.c&&SND.c.state==='suspended'&&SND.on)SND.c.resume()}catch(e){}});
+addEventListener('pagehide',()=>{try{if(G&&!G.over&&!CUT&&(S.screen==='map'||S.screen==='walk'))saveGame()}catch(e){}});
+// no long-press menus or accidental text selection on the game canvas
+document.addEventListener('contextmenu',e=>{if(e.target&&(e.target.tagName==='CANVAS'))e.preventDefault()});
+// the device rotated: re-fit everything once the browser settles
+addEventListener('orientationchange',()=>setTimeout(()=>{try{resize();if(S.screen==='map'&&typeof clampCam==='function')clampCam();if(G&&S.screen==='map')hud()}catch(e){}},250));
+
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{if(CUT){cutTick(t);requestAnimationFrame(loop);return}
     if(S.screen==='title')renderTitle();
@@ -5705,6 +5782,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
     animLooks(t);syncAmb();musSync();chatterTick(dt);if(G&&!G.over&&S.screen!=='title'){G.playMs=(G.playMs||0)+dt*1000;if(t-(S._ach||0)>2000){S._ach=t;checkAch()}}if(SET.shake===false){if(B)B.shake=0;if(BD)BD.shake=0;if(R)R.shake=0}{const bs=document.getElementById('bscene');if(bs&&bs.hidden!==(S.screen!=='board'))bs.hidden=S.screen!=='board'}
   }catch(e){console.error(e)}
   requestAnimationFrame(loop)}
+{const _lp=loop;let lastF=0;loop=function(t){if(SET.lowpower&&t-lastF<30&&!CUT){requestAnimationFrame(loop);return}lastF=t;_lp(t)}}
 resize();buildWorld();titleScreen();requestAnimationFrame(loop);
 </script>
 
