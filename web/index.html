@@ -844,7 +844,7 @@ function hud(){
   const wdeg=G.wind*180/Math.PI;
   const c=(l,v,low)=>`<div class="chip ${low?'low':''}"><div class="lbl">${l}</div><div class="v">${v}</div></div>`;
   const days=x=>Math.floor(x/(sh.crew/10*(st.galley?.75:1)||1));
-  $('#hud').innerHTML=`<button class="chip por" data-a="openCaptain" aria-label="Captain"><canvas data-look="player" data-por="1" width="42" height="42"></canvas></button>`+c('Day',G.day)+c('Gold',fmt(G.gold))+c('Food',`${Math.floor(G.cargo.food)} <span class="muted">${days(G.cargo.food)}d</span>`,days(G.cargo.food)<5)
+  $('#hud').innerHTML=`<button class="chip por" data-a="openCaptain" aria-label="Captain"><canvas data-look="player" data-por="1" width="42" height="42"></canvas></button>`+c('Date'+(inSeason()?' ⚠':''),dateStr(G.day),peakSeason())+c('Gold',fmt(G.gold))+c('Food',`${Math.floor(G.cargo.food)} <span class="muted">${days(G.cargo.food)}d</span>`,days(G.cargo.food)<5)
     +c('Water',`${Math.floor(G.cargo.water)} <span class="muted">${days(G.cargo.water/1.15)}d</span>`,days(G.cargo.water/1.15)<5)+c('Rum',Math.floor(G.cargo.rum),G.cargo.rum<sh.crew/25*3)+c('Shot',Math.floor(G.cargo.shot),G.cargo.shot<st.guns)
     +c('Crew',`${sh.crew}/${st.crew}${sh.sick?` <span class="bad">${sh.sick} sick</span>`:''}`,sh.sick>sh.crew*.2)+c('Morale',Math.round(G.morale),G.morale<25)+c('Hull',`${Math.round(sh.hull)}/${st.hull}`,sh.hull<st.hull*.35)
     +c('Cargo',`${cargoUsed()}/${st.cargo}`)
@@ -1371,7 +1371,7 @@ function renderMap(){
   const sc=Math.max(.9,1.15/z*1.1);
   for(const s of G.ships){const col=FACTIONS[s.faction].color;drawShip(ctx,s.x,s.y,s.h,sc,s.faction==='pirates'?'#111':col,{wake:true,flag:flagCv(s.faction),sail:s.kind==='pirate'?'#3a3a3a':undefined,ring:s.story?'#ffd45a':s.slaver?'#9a3ac8':s.bounty||s.treasure||s.rival?'#e0402c':(hostileShip(s)?'rgba(224,64,44,.6)':null)})}
   // player
-  drawShip(ctx,G.x,G.y,G.h,sc*1.25,'#f1d48b',{wake:!!G.target,ring:'#f1d48b',hullCol:SL().hull,sail:SL().sail,trim:SL().trim,fig:SL().fig,flag:playerFlagCanvas(),fs:1.3});
+  drawShip(ctx,G.x,G.y,G.h,sc*1.25,'#f1d48b',{me:true,wake:!!G.target,ring:'#f1d48b',hullCol:SL().hull,sail:SL().sail,trim:SL().trim,fig:SL().fig,flag:playerFlagCanvas(),fs:1.3});
   fleetMapDraw(sc);drawStorms(z);drawFog(z);drawStoryMarks(z);drawMapLife(z);mapAmbient(z);
 }
 function renderTitle(){const t=performance.now()/1000;cam.z=Math.max(W/WW,H/WH)*1.25;cam.x=WW/2+Math.sin(t*.03)*WW*.15;cam.y=WH/2+Math.cos(t*.04)*WH*.08;clampCam();renderMap()}
@@ -1414,7 +1414,7 @@ function drawBattleShip(sh){
   // sails: yards rotate with wind
   const masts=sh.len>70?[6,0,-5.5]:sh.len>55?[4.5,-3]:[2];if(sh.mastDown)masts.splice(Math.floor(masts.length/2),1);const ya=clamp(angDiff(sh.h,G.wind)*.45,-.7,.7);const full=[0,.55,1][sh.sail]*(sh.sails/100);
   for(const mx of masts){ctx.save();ctx.translate(mx,0);ctx.rotate(ya);ctx.fillStyle='#3a2716';ctx.fillRect(-.35,-hw*1.6,.7,hw*3.2);
-    if(full>0){ctx.fillStyle=sh.player?SL().sail:sh.faction==='pirates'&&!sh.player?'#2f2f2f':'#efe6cf';ctx.beginPath();ctx.moveTo(0,-hw*1.5);ctx.quadraticCurveTo(2.8*full+.4,0,0,hw*1.5);ctx.lineTo(-.4,hw*1.5);ctx.lineTo(-.4,-hw*1.5);ctx.fill();
+    if(full>0){ctx.fillStyle=sh.player?SL().sail:sh.faction==='pirates'&&!sh.player?'#2f2f2f':'#efe6cf';ctx.beginPath();ctx.moveTo(0,-hw*1.5);ctx.quadraticCurveTo(2.8*full+.4,0,0,hw*1.5);ctx.lineTo(-.4,hw*1.5);ctx.lineTo(-.4,-hw*1.5);ctx.fill();if(mx===masts[Math.floor(masts.length/2)])battleEmb(sh,hw);
       if(sh.sails<60){ctx.fillStyle='rgba(10,30,40,.7)';ctx.fillRect(.3,-hw*.6,.8,.8);ctx.fillRect(.6,hw*.4,.7,.7)}}
     ctx.fillStyle='#2a1b0f';ctx.beginPath();ctx.arc(0,0,.6,0,Math.PI*2);ctx.fill();ctx.restore()}
   // flag
@@ -2546,7 +2546,7 @@ function drawBuilding(g,b,ST){const X=b.x*TS,Y=b.y*TS,Wd=b.w*TS,Ht=b.h*TS,wall=b
   if(b.sign){PX(g,dcx+7,Y+Ht-24,10,1,'#2a2a2a');PX(g,dcx+9,Y+Ht-23,1,2,'#2a2a2a');PX(g,dcx+15,Y+Ht-23,1,2,'#2a2a2a');PX(g,dcx+7,Y+Ht-21,11,9,'#7a5230');PX(g,dcx+8,Y+Ht-20,9,7,'#9a6a3a');signIcon(g,b.sign,dcx+12.5,Y+Ht-16.5)}}
 function drawMooredShip(g,X,Y,Lp,Hp,type,flagC){const m=type==='galleon'||type==='frigate'||type==='fluyt'?3:type==='sloop'?1:2;
   g.fillStyle='rgba(0,40,60,.3)';g.beginPath();g.ellipse(X+Lp/2+3,Y+Hp/2+4,Lp/2,Hp/2,0,0,6.3);g.fill();
-  g.fillStyle='#4a2f18';g.beginPath();g.moveTo(X+Lp,Y+Hp/2);g.quadraticCurveTo(X+Lp*.75,Y-2,X+6,Y+1);g.lineTo(X,Y+3);g.lineTo(X,Y+Hp-3);g.lineTo(X+6,Y+Hp-1);g.quadraticCurveTo(X+Lp*.75,Y+Hp+2,X+Lp,Y+Hp/2);g.fill();
+  g.fillStyle=flagC==='player'&&G?SL().hull:'#4a2f18';g.beginPath();g.moveTo(X+Lp,Y+Hp/2);g.quadraticCurveTo(X+Lp*.75,Y-2,X+6,Y+1);g.lineTo(X,Y+3);g.lineTo(X,Y+Hp-3);g.lineTo(X+6,Y+Hp-1);g.quadraticCurveTo(X+Lp*.75,Y+Hp+2,X+Lp,Y+Hp/2);g.fill();
   g.fillStyle='#b8834e';g.beginPath();g.moveTo(X+Lp-5,Y+Hp/2);g.quadraticCurveTo(X+Lp*.72,Y+2,X+7,Y+4);g.lineTo(X+3,Y+5);g.lineTo(X+3,Y+Hp-5);g.lineTo(X+7,Y+Hp-4);g.quadraticCurveTo(X+Lp*.72,Y+Hp-2,X+Lp-5,Y+Hp/2);g.fill();
   for(let i=5;i<Lp-8;i+=4)PX(g,X+i,Y+5,1,Hp-10,'rgba(90,60,30,.4)');PX(g,X+3,Y+5,10,Hp-10,'#7a4a24');PX(g,X+Lp,Y+Hp/2-1,12,2,'#5a3418');
   const gn=Math.floor(Lp/12);for(let i=0;i<gn;i++){PX(g,X+16+i*10,Y-1,3,3,'#1e1e1e');PX(g,X+16+i*10,Y+Hp-2,3,3,'#1e1e1e')}
@@ -2861,10 +2861,10 @@ function shipMesh(Lt,Wt,type,flagC,furl,deckOnly){const sp=SHIPSPEC[type]||SHIPS
   const lines=[];sp.masts.forEach(([t,h],mi)=>{const x=Lt*t,hw=hullHalf(1-t,Wt);const m=new T3.Mesh(new T3.CylinderGeometry(.11,.22,h,8),lam(0x6a4426));m.position.set(x,fb+h/2,0);grp.add(cast(m));
     const top=new T3.Mesh(new T3.CylinderGeometry(.5,.4,.35,10),lam(0x5a3418));top.position.set(x,fb+h*.68,0);grp.add(top);
     const yards=sp.sq?[.4,.62,.84]:[.82];yards.forEach((yh,yi)=>{const yl=Wt*(sp.sq?1.75-yi*.38:1.2);const yd=new T3.Mesh(new T3.CylinderGeometry(.07,.07,yl,6),lam(0x4a2e18));yd.rotation.x=Math.PI/2;yd.position.set(x,fb+h*yh,0);grp.add(yd);
-      if(furl){const s2=new T3.Mesh(new T3.CylinderGeometry(.2,.2,yl*.92,8),lam(0xefe6cf));s2.rotation.x=Math.PI/2;s2.position.set(x+.05,fb+h*yh-.15,0);grp.add(s2)}
-      else if(sp.sq&&yi<yards.length-1){const sh2=h*(yards[yi+1]-yh)*.95,pl=new T3.Mesh(new T3.PlaneGeometry(yl*.9,sh2,6,3),new T3.MeshLambertMaterial({color:0xf2eadb,side:T3.DoubleSide,transparent:true,opacity:.95}));pl.rotation.y=Math.PI/2;pl.position.set(x+.25,fb+h*yh+sh2/2+.05,0);pl.userData.sail=1;grp.add(cast(pl))}});
+      if(furl){const s2=new T3.Mesh(new T3.CylinderGeometry(.2,.2,yl*.92,8),lam(PLk?parseInt(G.shipLook.sail.slice(1),16):0xefe6cf));s2.rotation.x=Math.PI/2;s2.position.set(x+.05,fb+h*yh-.15,0);grp.add(s2)}
+      else if(sp.sq&&yi<yards.length-1){const sh2=h*(yards[yi+1]-yh)*.95,pl=new T3.Mesh(new T3.PlaneGeometry(yl*.9,sh2,6,3),(PLk&&yi===Math.floor((yards.length-1)/2)?new T3.MeshLambertMaterial({map:sailTex3(),side:T3.DoubleSide,transparent:true,opacity:.97}):new T3.MeshLambertMaterial({color:PLk?parseInt(G.shipLook.sail.slice(1),16):0xf2eadb,side:T3.DoubleSide,transparent:true,opacity:.95})));pl.rotation.y=Math.PI/2;pl.position.set(x+.25,fb+h*yh+sh2/2+.05,0);pl.userData.sail=1;grp.add(cast(pl))}});
     if(!sp.sq){const boom=new T3.Mesh(new T3.CylinderGeometry(.08,.08,Lt*.3,6),lam(0x4a2e18));boom.rotation.z=Math.PI/2;boom.position.set(x-Lt*.15,fb+1.6,0);grp.add(boom);
-      if(!furl){const s3=new T3.Shape();s3.moveTo(0,0);s3.lineTo(-Lt*.3,0);s3.lineTo(-Lt*.05,h*.78);s3.lineTo(0,h*.8);const pl=new T3.Mesh(new T3.ShapeGeometry(s3),new T3.MeshLambertMaterial({color:0xf2eadb,side:T3.DoubleSide}));pl.position.set(x,fb+1.6,0);grp.add(cast(pl))}}
+      if(!furl){const s3=new T3.Shape();s3.moveTo(0,0);s3.lineTo(-Lt*.3,0);s3.lineTo(-Lt*.05,h*.78);s3.lineTo(0,h*.8);const pl=new T3.Mesh(new T3.ShapeGeometry(s3),new T3.MeshLambertMaterial({color:PLk?parseInt(G.shipLook.sail.slice(1),16):0xf2eadb,side:T3.DoubleSide}));pl.position.set(x,fb+1.6,0);grp.add(cast(pl))}}
     for(let k=0;k<5;k++)for(const sd of[-1,1]){const bx=x-1.2+k*.6;lines.push(bx,fb+.3,sd*hw*.95,x,fb+h*.66,sd*.2)}
     lines.push(x,fb+h,0,mi===0?Lt+2.5:Lt*sp.masts[mi-1][0],fb+(mi===0?2:sp.masts[mi-1][1]*.9),0);if(mi===sp.masts.length-1)lines.push(x,fb+h*.9,0,.2,fb+1.8,0)});
   const lg=new T3.BufferGeometry();lg.setAttribute('position',new T3.Float32BufferAttribute(lines,3));grp.add(new T3.LineSegments(lg,new T3.LineBasicMaterial({color:0x2a1a0e,transparent:true,opacity:.7})));
@@ -3285,7 +3285,7 @@ function drawBoardScene(now,dt){const cv=document.getElementById('bscene');if(!c
     const sailC=night?'#6a7088':mixc(BD.os.faction==='player'?SL().sail:'#f2e8d0',sky[2],.15),sailS=mixc(sailC,'#7a6a50',.35);
     for(let y=0;y<(spec.sq===false?1:3);y++){const yy=oy-(oy-topY)*(.38+y*.24),yw=uh*(1.05-y*.22),sh2=(oy-topY)*.2;g.fillStyle='#4a301a';g.fillRect(mx-yw,yy-3,yw*2,4);
       if(spec.sq===false){gr=g.createLinearGradient(mx,0,mx+uh*1.2,0);gr.addColorStop(0,sailC);gr.addColorStop(1,sailS);g.fillStyle=gr;g.beginPath();g.moveTo(mx+mw,oy-(oy-topY)*.66);g.lineTo(mx+uh*.9,oy-(oy-topY)*.58);g.quadraticCurveTo(mx+uh*1.25,oy-(oy-topY)*.3,mx+uh*1.15,obt-uh*.35);g.lineTo(mx+mw,obt-uh*.35);g.fill();g.fillStyle='#4a301a';g.fillRect(mx,obt-uh*.37,uh*1.2,3);g.strokeStyle='rgba(120,100,70,.35)';g.beginPath();for(let k=1;k<4;k++){g.moveTo(mx+mw+k*uh*.25,oy-(oy-topY)*(.66-k*.02));g.lineTo(mx+mw+k*uh*.27,obt-uh*.35)}g.stroke();continue}
-      gr=g.createLinearGradient(mx-yw,0,mx+yw,0);gr.addColorStop(0,sailS);gr.addColorStop(.35,sailC);gr.addColorStop(1,sailS);g.fillStyle=gr;g.beginPath();g.moveTo(mx-yw,yy);g.lineTo(mx+yw,yy);g.quadraticCurveTo(mx+yw*1.06,yy+sh2*.6,mx+yw*.96,yy+sh2);g.quadraticCurveTo(mx,yy+sh2*1.15,mx-yw*.96,yy+sh2);g.quadraticCurveTo(mx-yw*1.06,yy+sh2*.6,mx-yw,yy);g.fill();
+      gr=g.createLinearGradient(mx-yw,0,mx+yw,0);gr.addColorStop(0,sailS);gr.addColorStop(.35,sailC);gr.addColorStop(1,sailS);g.fillStyle=gr;g.beginPath();g.moveTo(mx-yw,yy);g.lineTo(mx+yw,yy);g.quadraticCurveTo(mx+yw*1.06,yy+sh2*.6,mx+yw*.96,yy+sh2);g.quadraticCurveTo(mx,yy+sh2*1.15,mx-yw*.96,yy+sh2);g.quadraticCurveTo(mx-yw*1.06,yy+sh2*.6,mx-yw,yy);g.fill();if(BD.os.faction==='player'&&y===1&&i===Math.floor(masts.length/2)&&!night)drawEmblem(g,mx,yy+sh2*.55,Math.min(yw*.4,sh2*.42),SLx().emb,embInk());
       g.strokeStyle='rgba(120,100,70,.35)';g.beginPath();for(let k=-2;k<=2;k++){g.moveTo(mx+k*yw*.36,yy);g.lineTo(mx+k*yw*.34,yy+sh2*1.05)}g.stroke();
       if(os.sailP<.7){g.fillStyle=sky[1];const nh=Math.round((1-os.sailP)*5);for(let k=0;k<nh;k++){const v=hh(i,y,k);g.beginPath();g.ellipse(mx+((v%100)/50-1)*yw*.7,yy+sh2*(.25+((v>>>8)%60)/100),3+v%5,2+v%4,0,0,6.3);g.fill()}}}
     if(i===masts.length-1||masts.length===1)drawFlag(g,mx+mw/2,topY+Math.max(40,(oy-topY)*.08),Math.max(2,uh/42),os.faction,t)}
@@ -3478,10 +3478,10 @@ ACT.setArt=d=>{const was=G.articles||'double';if(was===d.k)return;if(G.t<(G.artT
   G.articles=d.k;G.artT=G.t+10;const m=d.k==='equal'?12:d.k==='lion'?-18:was==='equal'?-8:4;G.morale=clamp(G.morale+m,0,100);log(`The crew vote: the articles now give ${ARTS[d.k].n.toLowerCase()}. ${m>0?'They cheer.':'They grumble.'}`,m>0?'good':'bad');ACT.openShip()};
 function articlesCard(){const cc=careerOf();if(cc==='navy')return '<div class="card"><div class="lbl">The King\'s regulations</div><p>Prize money is shared by regulation: the Crown and your admiral take half of every prize. Your crew are paid wages, which keeps them steadier.</p></div>';if(cc==='merchant')return '<div class="card"><div class="lbl">Company wages</div><p>Your crew sign on for wages, not shares. You keep every coin, and they grumble less.</p></div>';const a=G.articles||'double';return `<div class="card"><div class="lbl">Ship's articles</div>${Object.entries(ARTS).map(([k,v])=>`<button class="btn sm ${a===k?'pri':''}" data-a="setArt" data-k="${k}" style="text-align:left;justify-content:flex-start"><b>${v.n}</b></button><p class="muted" style="margin:0 0 4px;font-size:12px">${v.d}</p>`).join('')}<p class="muted" style="font-size:12px">Morale ${Math.round(G.morale)}. Below 12 the crew may mutiny.</p></div>`}
 function mutinyEvent(){if(!G||G.over)return;if(S.modal||S.screen!=='map'){G.mutinyT=G.t+1;return}
-  const qm=G.officers.find(o=>o.cls==='quartermaster');const leader=qm?{name:qm.name,look:qm.look,off:qm}:{name:name(),look:randomLook('pirates','crew'),off:null};S.mut=leader;
+  const qm=G.officers.find(o=>o.cls==='quartermaster');const leader=qm&&!(typeof mutLeader==='function'&&roster().some(h=>h.loy<20))?{name:qm.name,look:qm.look,off:qm}:((typeof mutLeader==='function'&&mutLeader())||{name:name(),look:randomLook('pirates','crew'),off:null});S.mut=leader;
   const cost=G.ship.crew*6,rum=Math.ceil(G.ship.crew/6);
   openModal(`<div class="mh"><div class="row" style="gap:12px;flex-wrap:nowrap"><canvas class="porbig" data-look="mutiny" data-por="1" data-emo="angry" width="56" height="56"></canvas><div><div class="lbl bad">Mutiny</div><h2>${esc(leader.name)} speaks for the crew</h2></div></div></div><div class="mb">
-    <p class="prose">You are woken by boots on the companionway. ${esc(leader.name)}${qm?', your own quartermaster,':''} stands in your cabin door with a dozen hands behind, cutlasses drawn. "Short rations, no plunder and a captain who keeps it all. We are done, captain. Give us cause to stay, or give us the ship."</p>
+    <p class="prose">You are woken by boots on the companionway. ${esc(leader.name)}${leader.off?', your own quartermaster,':''} stands in your cabin door with a dozen hands behind, cutlasses drawn. "Short rations, no plunder and a captain who keeps it all. We are done, captain. Give us cause to stay, or give us the ship."</p>
     <div class="cards"><div class="card"><h3>Open the strongbox</h3><p>${fmt(cost)} gold, shared out now.</p><button class="btn sm" data-a="mutPay" ${G.gold>=cost?'':'disabled'}>Pay them</button></div>
     <div class="card"><h3>Broach the rum</h3><p>${rum} rum, and a promise of better days.</p><button class="btn sm" data-a="mutRum" ${G.cargo.rum>=rum?'':'disabled'}>Break out the casks</button></div>
     <div class="card"><h3>New articles</h3><p>Swear to equal shares from now on.</p><button class="btn sm" data-a="mutArt" ${(G.articles||'double')==='equal'?'disabled':''}>Swear it</button></div>
@@ -3828,7 +3828,7 @@ function fieldEnd(win){if(R.over)return;if(R.campaign&&R.campaign.kind==='libera
 ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
 
 // ================= settings =================
-const VERSION='1.35';
+const VERSION='1.36';
 const SET_DEF={vol:.8,musVol:.6,diff:'normal',autosave:true,view3d:true,shadows:true,shake:true,uiz:1};
 const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(localStorage.getItem('brethren-settings')||'{}')}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem('brethren-settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -3923,7 +3923,7 @@ function titleScreen(keepModal){if(!keepModal&&S.modal)closeModal();S.screen='ti
   paintLooks($('#title'))}
 ACT.mainMenu=()=>{closeModal();if(S.screen!=='title')titleScreen()};
 // ================= the pause menu =================
-ACT.pause=()=>{if(!G)return;openModal(`<div class="mh"><div><div class="lbl">Day ${G.day} · ${esc(allegianceLine())} · ${playTime(G.playMs||0)} played</div><h2>Captain ${esc(G.player.name)}</h2></div><button class="btn" data-a="close">Resume</button></div><div class="mb"><div class="pmenu">
+ACT.pause=()=>{if(!G)return;openModal(`<div class="mh"><div><div class="lbl">${dateStr(G.day,1)} · Day ${G.day} · ${esc(allegianceLine())} · ${playTime(G.playMs||0)} played</div><h2>Captain ${esc(G.player.name)}</h2></div><button class="btn" data-a="close">Resume</button></div><div class="mb"><div class="pmenu">
    <button class="btn pri big" data-a="close">Resume</button><button class="btn big" data-a="flagFromPause">Your flag</button><button class="btn big" data-a="saveMenu">Save game</button><button class="btn big" data-a="loadMenu">Load game</button><button class="btn big" data-a="settings">Settings</button><button class="btn big" data-a="guide">How to play</button><button class="btn big" data-a="achievements">Achievements</button><button class="btn big" data-a="legends">Hall of Legends</button><button class="btn big" data-a="retire">Retire from the sea</button><button class="btn big red" data-a="quitMenu">Quit to main menu</button></div></div>`)};
 ACT.quitMenu=()=>openModal(`<div class="mh"><h2>Quit to the main menu?</h2></div><div class="mb"><p class="prose">Anything since your last save will be lost unless you save now.</p><div class="row"><button class="btn pri" data-a="saveQuit">Save and quit</button><button class="btn red" data-a="toMenu">Quit without saving</button><button class="btn" data-a="pause">Cancel</button></div></div>`);
 ACT.saveQuit=()=>{S.forceSave=true;saveGame();S.forceSave=false;ACT.toMenu()};
@@ -4180,7 +4180,7 @@ const FIGS={none:{n:'None',c:0,d:'A plain stem.'},mermaid:{n:'Mermaid',c:500,d:'
   saint:{n:'Saint',c:500,d:'Sick crew recover faster.'},skull:{n:'Grinning skull',c:600,d:'Merchants strike their colours sooner.'},dragon:{n:'Sea dragon',c:900,d:'+2% speed and +3% boarding strength.'}};
 const SL=()=>{if(!G.shipLook)G.shipLook={hull:'#4a2e16',sail:'#efe5cc',trim:'#d8a830',fig:'none'};return G.shipLook};
 {const _ss=shipStats;shipStats=function(sh){sh=sh||G.ship;const s=_ss(sh);if(G&&sh===G.ship){const f=SL().fig;if(f==='eagle')s.speed*=1.03;if(f==='dragon'){s.speed*=1.02;s.armory=(s.armory||0)+.03}if(f==='lion')s.armory=(s.armory||0)+.05;for(const c of G.fleet||[])s.cargo+=Math.round(SHIPS[c.type].cargo*.6)}return s}}
-function paintShipPrev(root){(root||document).querySelectorAll('canvas[data-shipprev]').forEach(cv=>{const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);const L=SL();drawShip(g,cv.width*.46,cv.height*.55,0,cv.width/34,'#f1d48b',{hullCol:L.hull,sail:L.sail,trim:L.trim,fig:L.fig,flag:playerFlagCanvas(),fs:1})})}
+function paintShipPrev(root){(root||document).querySelectorAll('canvas[data-shipprev]').forEach(cv=>{const g=cv.getContext('2d');g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);const L=SL();drawShip(g,cv.width*.46,cv.height*.55,0,cv.width/34,'#f1d48b',{me:true,hullCol:L.hull,sail:L.sail,trim:L.trim,fig:L.fig,flag:playerFlagCanvas(),fs:1})})}
 {const _om2=openModal;openModal=function(h,k){_om2(h,k);paintShipPrev($('#mp'))}}
 function customCard(){const L=SL(),sw=(k,list)=>list.map(([c,n])=>`<button class="sw ${L[k]===c?'on':''}" style="background:${c}" data-a="paint" data-k="${k}" data-v="${c}" title="${n}" aria-label="${n}"></button>`).join('');
   return `<h3>Paint & figurehead</h3><div class="card"><canvas data-shipprev="1" width="340" height="150" style="width:340px;max-width:100%;height:auto;background:#1a7ab0;border-radius:8px;align-self:center"></canvas>
@@ -5168,7 +5168,7 @@ ACT.chartHire=()=>{if(G.gold<600||G.carto)return;G.gold-=600;G.carto=pick(['Mast
     if(!G.plate.camp.raided){const c=G.plate.camp;ctx.save();ctx.translate(c.x,c.y);ctx.scale(s,s);ctx.fillStyle='#c8322a';ctx.beginPath();ctx.moveTo(-5,3);ctx.lineTo(0,-5);ctx.lineTo(5,3);ctx.closePath();ctx.fill();ctx.strokeStyle='#ffd45a';ctx.stroke();ctx.restore()}}
   for(const p of G.pois||[]){if(!p.found)continue;ctx.save();ctx.translate(p.x,p.y);ctx.scale(s,s);
     if(p.t==='reef'){ctx.strokeStyle='rgba(200,40,30,.85)';ctx.lineWidth=1.2;for(let i=0;i<5;i++){ctx.beginPath();ctx.moveTo(-6+i*3,2);ctx.lineTo(-5+i*3,-2);ctx.lineTo(-4+i*3,2);ctx.stroke()}}
-    else{const col={cove:'#2a8a5a',ruins:'#8a6a3a',spring:'#2a7ad0',lair:'#1a1a1a'}[p.t];ctx.globalAlpha=p.done===true?.45:1;ctx.fillStyle=col;ctx.strokeStyle='#fff6dc';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,5,0,6.3);ctx.fill();ctx.stroke();ctx.fillStyle='#fff6dc';ctx.font='bold 7px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({cove:'C',ruins:'R',spring:'W',lair:'☠'}[p.t],0,.5)}ctx.restore()}}}
+    else{const col={cove:'#2a8a5a',ruins:'#8a6a3a',spring:'#2a7ad0',lair:'#1a1a1a',isle:'#c88a20'}[p.t];ctx.globalAlpha=p.done===true?.45:1;ctx.fillStyle=col;ctx.strokeStyle='#fff6dc';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,5,0,6.3);ctx.fill();ctx.stroke();ctx.fillStyle='#fff6dc';ctx.font='bold 7px Georgia';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText({cove:'C',ruins:'R',spring:'W',lair:'☠',isle:'?'}[p.t],0,.5)}ctx.restore()}}}
 
 // ================= hair and beards that fit the head =================
 function headGeo(L){const fem=L.g===1,fsh=I(L,'fs'),bd=I(L,'bd'),W=bd===1?.7:bd===2?.5:0;let head=fem?[5.2,5.2]:[5.5,5.4],jaw=fem?[3.9,3]:[4.6+W*.25,3.3],hy=7.4,jy=10.1;
@@ -5621,7 +5621,7 @@ function clockHTML(){const h=hourOf(G.t),wx=G.weather||'clear';return `${clockSV
 setInterval(()=>{if(!G||S.screen!=='walk')return;const b=document.querySelector('#whud .wclk');if(b)b.innerHTML=clockHTML()},1000);
 function passHours(hrs){if(!G||hrs<=0)return;G.t+=hrs/24;while(G.t>=G.day+1){G.day++;S.quiet=true;try{newDay()}finally{S.quiet=false}}hud();if(S.screen==='walk'){renderWHud()}}
 ACT.clockMenu=()=>{if(!G)return;const h=hourOf(G.t),opts=[['Morning',7],['Noon',12],['Dusk',18],['Night',22]];
-  openModal(`<div class="mh"><div><div class="lbl">Day ${G.day} · ${clockStr(G.t)}</div><h2>${TODN(h)} · ${WXN[G.weather]||'Clear'}</h2></div><button class="btn" data-a="close">Close</button></div><div class="mb"><p class="prose">${S.screen==='map'?'Heave to and let the hours pass.':'Find a shady spot and let the hours pass.'} ${G.weather==='storm'?'A storm is raging.':G.weather==='rain'?'Rain drums on everything.':G.weather==='fog'?'Fog hangs thick and white.':''}</p><div class="row">${opts.map(([n,t])=>`<button class="btn" data-a="waitTo" data-h="${t}">Wait until ${n.toLowerCase()}</button>`).join('')}</div><p class="muted" style="font-size:13px">Time passes as you sail, and slowly while you are ashore. Lamps are lit and shutters close at night.</p></div>`)};
+  openModal(`<div class="mh"><div><div class="lbl">${dateStr(G.day)} · ${clockStr(G.t)}</div><h2>${TODN(h)} · ${WXN[G.weather]||'Clear'}</h2></div><button class="btn" data-a="close">Close</button></div><div class="mb"><p class="prose">${S.screen==='map'?'Heave to and let the hours pass.':'Find a shady spot and let the hours pass.'} ${G.weather==='storm'?'A storm is raging.':G.weather==='rain'?'Rain drums on everything.':G.weather==='fog'?'Fog hangs thick and white.':''}</p><div class="row">${opts.map(([n,t])=>`<button class="btn" data-a="waitTo" data-h="${t}">Wait until ${n.toLowerCase()}</button>`).join('')}</div><p class="muted" style="font-size:13px">Time passes as you sail, and slowly while you are ashore. Lamps are lit and shutters close at night.</p></div>`)};
 ACT.waitTo=d=>{const h=hourOf(G.t),t=+d.h;let dh=(t-h+24)%24;if(dh<.25)dh=24;closeModal();passHours(dh);log(`You wait until ${TODN(t).toLowerCase()}. It is ${clockStr(G.t)}.`);if(S.screen==='walk'&&S.scene){S.scene.layer=null;startWalk(S.scene,{x:S.me.x,y:S.me.y})}};
 {const _re=randomEvent;randomEvent=function(){if(S.screen!=='map'||S.quiet)return;return _re()}}
 // time passes ashore: an hour every fifteen seconds
@@ -6025,6 +6025,364 @@ function fixWalk(s){if(!s||!s.spawn||s._wfix)return;s._wfix=1;try{
 }catch(e){console.warn('fixWalk',e)}}
 {const _sw=startWalk;startWalk=function(s,pos){fixWalk(s);if(pos&&s&&isBlk(s,pos.x,pos.y)&&s.spawn)pos=s.spawn;return _sw(s,pos)}}
 {const _aa=allActs;allActs=function(){const a=_aa();for(const x of a)if(x.npc&&x.npc.talkR)x.r=x.npc.talkR;return a}}
+
+// ================= hurricane season: a calendar, named storms by the saint's day, wrecks to salvage, storm-struck ports =================
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const MONL=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const CAL0=Date.UTC(1715,4,1);
+function calOf(day){const d=new Date(CAL0+(Math.floor(day||1)-1)*864e5);return{d:d.getUTCDate(),m:d.getUTCMonth(),y:d.getUTCFullYear(),w:d.getUTCDay()}}
+function dateStr(day,long){const c=calOf(day);return long?`${c.d} ${MONL[c.m]} ${c.y}`:`${c.d} ${MON[c.m]}`}
+const HSEAS=[.002,.001,.001,.002,.004,.02,.035,.07,.085,.065,.025,.003];
+function hurrRisk(day){return HSEAS[calOf(day??G.day).m]}
+function inSeason(day){const m=calOf(day??G.day).m;return m>=5&&m<=10}
+function peakSeason(day){const m=calOf(day??G.day).m;return m>=7&&m<=9}
+const HSAINT=[['San Lorenzo'],['Santa Rosa'],['San Bartolomé'],['San Mateo'],['Santa Ana'],['San Miguel'],['San Ciriaco'],['San Felipe'],['Santa Teresa'],['San Francisco'],['San Calixto'],['Santa Úrsula'],['San Narciso'],['San Roque'],['Santa Clara'],['San Jerónimo'],['San Agustín'],['Santa Elena'],['San Ramón'],['San Dionisio']];
+const HSIZE=['a small hurricane','a hurricane','a strong hurricane','a great hurricane','a monstrous hurricane'];
+function hName(s){return s&&s.name?`the Hurricane of ${s.name}`:'the hurricane'}
+function seaNear(x,y,r0,r1){for(let i=0;i<40;i++){const a=rand(0,6.28),r=rand(r0,r1),X=x+Math.cos(a)*r,Y=y+Math.sin(a)*r;if(X>10&&Y>10&&X<WW-10&&Y<WH-10&&!isLand(X,Y))return[X,Y]}return null}
+stormSpawn=function(){G.storms=G.storms||[];if(G.storms.length>=(peakSeason()?3:2)||Math.random()>hurrRisk())return;
+  const cat=Math.min(5,Math.max(1,Math.round(rand(.6,peakSeason()?5.4:3.6))));G.hurrN=(G.hurrN||0)+1;const name=HSAINT[(G.hurrN*7+G.day)%HSAINT.length][0];
+  const s={x:WW*rand(.72,.96),y:WH*rand(.2,.7),vx:-rand(26,44),vy:-rand(4,16),r:44+cat*9,age:0,life:rand(11,17)+cat,id:Math.random(),name,cat};G.storms.push(s);
+  G.stormHist=G.stormHist||[];G.stormHist.unshift({n:name,cat,d:G.day,hits:[]});if(G.stormHist.length>12)G.stormHist.pop();
+  news(`The Hurricane of ${name}: ${HSIZE[cat-1]} is forming ${(n=>/open sea/.test(n)?'far out in the Atlantic':'east of '+n)(placeName(s.x-80,s.y))}. Old hands are hauling their boats up the beach.`,'bad')};
+{const _st=stormTick;stormTick=function(days){G._inStorm=1;try{_st(days)}finally{G._inStorm=0}if(!G||!G.storms)return;
+  for(const s of G.storms){if(s.age<.6)continue;for(const p of PORTS){const st=PS(p.id);if(st.stormUntil>G.t||Math.hypot(p.x-s.x,p.y-s.y)>s.r*.75)continue;
+      st.stormUntil=G.t+rand(16,26)+s.cat*2;st.stormName=s.name;st.recruits=(st.recruits||0)+p.size*4;st.fort=Math.max(0,(st.fort||0)-s.cat);
+      const h=(G.stormHist||[]).find(x=>x.n===s.name);if(h)h.hits.push(p.name);
+      news(`The Hurricane of ${s.name} strikes ${p.name}. Wharves smashed, warehouses flooded, ships driven ashore. Provisions and medicine sell dear there now.`,'bad');
+      if(S.inPort&&S.port===p.id){G.morale=clamp(G.morale+3,0,100);log(`You ride out ${hName(s)} at double anchors in the harbour at ${p.name}. Roofs fly past the masthead, but the ship comes through.`,'good')}
+      if(Math.random()<.75){const w=seaNear(p.x,p.y,30,70);if(w)wreckAdd(w[0],w[1],{name:pick(['Speedwell','Nuestra Señora del Carmen','Vrouw Maria','Saint-Esprit','Prosperous','San Antonio','Good Hope','Concordia','Fortune','La Belle']),from:p.name,storm:s.name})}}}
+  // riding the outer winds
+  if(G.target){const edge=G.storms.find(s=>{const d=Math.hypot(s.x-G.x,s.y-G.y);return d>s.r&&d<s.r*1.45});if(edge&&!edge.rode){edge.rode=1;log(`You ride the outer bands of ${hName(edge)}. The ship flies before a gale, every sail drawing hard.`,'good')}}}}
+{const _ps2=playerSpeed;playerSpeed=function(){const v=_ps2();if(!G||!G.storms)return v;return G.storms.some(s=>{const d=Math.hypot(s.x-G.x,s.y-G.y);return d>s.r&&d<s.r*1.45})?v*1.2:v}}
+{const _rs=removeShip;removeShip=function(sh){if(G&&G._inStorm&&sh&&!isLand(sh.x,sh.y)&&Math.random()<.8)wreckAdd(sh.x,sh.y,{name:sh.name||shipDesc(sh),kind:sh.kind,f:sh.faction,storm:(G.storms.find(s=>Math.hypot(s.x-sh.x,s.y-sh.y)<s.r)||{}).name});return _rs(sh)}}
+// storm-struck ports: dear provisions, cheap wet cargo, plenty of sailors without a ship
+{const _po=priceOf;priceOf=function(id,g){let v=_po(id,g);const st=PS(id);if(st&&st.stormUntil>G.t){if(['food','water','medicine','rum'].includes(g))v*=1.75;else if(g==='shot')v*=1.2;else v*=.9}return v}}
+{const _op=openPort;openPort=function(id){_op(id);try{const st=PS(id);if(st.stormUntil>G.t&&S.inPort)toast(`${PORTMAP[id].name} is still digging out from the Hurricane of ${st.stormName}. Provisions and medicine fetch high prices; sailors from wrecked ships want berths.`)}catch(e){}}}
+// wrecks
+function wreckAdd(x,y,o){G.wrecks=G.wrecks||[];if(G.wrecks.length>=8)G.wrecks.shift();const tier=o.kind==='treasure'?4:o.kind==='merchant'||!o.kind?2:o.kind==='navy'?3:1;
+  const g=pick(TRADE_GOODS);G.wrecks.push({x,y,name:o.name||'an unknown ship',storm:o.storm||'',from:o.from||'',until:G.t+rand(24,40),gold:ri(60,260)*tier,good:g,qty:ri(8,26)*Math.min(3,tier),shot:ri(0,20),risk:Math.random(),id:Math.random()})}
+function wreckNear(){return(G.wrecks||[]).find(w=>Math.hypot(w.x-G.x,w.y-G.y)<24)}
+ACT.salvage=()=>{const w=wreckNear();if(!w)return;G.target=null;const P0=G.player.look;
+  const take=()=>{G.wrecks=G.wrecks.filter(x=>x!==w);G.t+=.5;const room=Math.max(0,cargoFree());const q=Math.min(w.qty,room);G.cargo[w.good]=(G.cargo[w.good]||0)+q;G.cargo.shot+=w.shot;G.gold+=w.gold;addXP(30);
+    let lost=0;if(Math.random()<.25){lost=Math.min(ri(1,2),Math.max(0,G.ship.crew-4));G.ship.crew-=lost}
+    return `Divers go down on lines all day, coming up blue with cold. You recover ${fmt(w.gold)} gold from the captain's strongbox, ${q} ${GOODS[w.good].n.toLowerCase()}${q<w.qty?` (no room for the rest)`:''}${w.shot?` and ${w.shot} shot`:''}.${lost?` A current takes ${lost===1?'one diver':'two divers'}, who never come up.`:''}`};
+  const shots=[{bg:'beach',chars:[CH(randomLook('pirates','crew'),.35,{emo:'neutral'}),CH(P0,.65,{flip:true})],name:'Your bosun',text:`There she lies, captain: the ${w.name}${w.storm?`, put down by the Hurricane of ${w.storm}`:''}. Masts out of the water, hold half full. Nobody's claimed her yet.`}];
+  if(w.risk<.28){vig('A Wreck',shots.concat([{bg:'beach',chars:[CH(randomLook('pirates','captain'),.4,{emo:'angry'}),CH(P0,.72,{flip:true})],name:'A wrecker in a longboat',text:'Sheer off! We found her first, and wreck-right is wreck-right on this coast!'}]),'Wreckers from the shore have boats on the wreck already.',[
+      {l:'Fight them for her',f:()=>{setTimeout(()=>sideBattle('The wreck',[['cutthroat'],['cutthroat'],['captain',pick(LAST),true,'Wrecker'],['musketeer']],()=>result('Salvage',take()),()=>{G.wrecks=G.wrecks.filter(x=>x!==w);result('Driven Off','The wreckers fight like men defending their supper. You pull back to the ship.')}),60);return ''}},
+      {l:'Split it with them',f:()=>{w.gold=Math.round(w.gold/2);w.qty=Math.ceil(w.qty/2);return take()+' The wreckers take their half.'}},
+      {l:'Leave it',f:()=>''}]);return}
+  vig('A Wreck',shots,'The wreck is unclaimed. Salvage takes half a day.',[{l:'Send down the divers',f:()=>take()},{l:'Leave her to the fish',f:()=>''}])};
+{const _nd=newDay;newDay=function(){_nd();if(!G||G.over)return;const c=calOf(G.day);
+  if(G.wrecks)G.wrecks=G.wrecks.filter(w=>w.until>G.t);
+  if(c.d===1&&c.m===5){news('The hurricane season has begun. Insurers in London double their rates; planters board up their windows.','bad');log('June: the hurricane season begins. Storms will be rare at first, then common from August to October. Watch the glass, and know where the nearest harbour is.','bad')}
+  if(c.d===1&&c.m===7)log('August: the worst of the hurricane season. Wise captains stay within reach of a harbour.','bad');
+  if(c.d===1&&c.m===10)news('November: the hurricane season is ending. Shipping picks up across the islands.','good');
+  if(c.d===1&&c.m===11){news('The hurricane season is over. Convoys make ready for Europe.','good')}
+  if(c.d===1&&c.m===0)log(`A new year: ${c.y}.`,'good')}}
+// map: storm names, wreck markers
+{const _ds=drawStorms;drawStorms=function(z){_ds(z);if(!G)return;const t=performance.now()/1000,s=1/Math.max(.6,z);
+  for(const w of G.wrecks||[]){ctx.save();ctx.translate(w.x,w.y);ctx.scale(s,s);ctx.rotate(.35);ctx.strokeStyle='#3a2414';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(0,4);ctx.lineTo(0,-8);ctx.moveTo(-4,-5);ctx.lineTo(4,-5);ctx.stroke();ctx.fillStyle='rgba(230,222,200,.9)';ctx.beginPath();ctx.moveTo(1,-7);ctx.lineTo(5,-4.5);ctx.lineTo(1,-2);ctx.fill();ctx.rotate(-.35);
+    ctx.strokeStyle=`rgba(255,255,255,${.4+Math.sin(t*2+w.id*9)*.2})`;ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(0,4,7,2.2,0,0,6.3);ctx.stroke();
+    if(z>.8){ctx.font="600 7px 'Rajdhani',sans-serif";ctx.textAlign='center';ctx.fillStyle='#fff6dc';ctx.strokeStyle='rgba(5,12,17,.8)';ctx.lineWidth=2;ctx.strokeText('Wreck',0,13);ctx.fillText('Wreck',0,13)}ctx.restore()}
+  for(const st of G.storms||[]){if(!st.name)continue;const fade=Math.min(1,st.age/1.2,(st.life-st.age)/1.5);if(fade<=0)continue;const fs=Math.max(9,12/Math.min(z,1.3))/z*Math.min(z,1.3);ctx.save();ctx.globalAlpha=fade;ctx.font=`700 ${fs}px 'Rajdhani',sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3/z;ctx.strokeStyle='rgba(5,12,17,.85)';const lab=`Hurricane of ${st.name}`;ctx.strokeText(lab,st.x,st.y-st.r-6/z);ctx.fillStyle='#ffd8c8';ctx.fillText(lab,st.x,st.y-st.r-6/z);ctx.restore()}}}
+{const _hud3=hud;hud=function(){_hud3();if(!G||S.screen!=='map'||G.target)return;const w=wreckNear();if(w){const el=$('#ctx');el.insertAdjacentHTML('beforeend',`<button class="btn pri" data-a="salvage">Salvage the wreck</button>`);el.hidden=false}}}
+// the almanac: the season at a glance
+function almanacCard(){const c=calOf(G.day),risk=hurrRisk();const word=risk>=.09?'<b class="bad">the height of the season</b>':risk>=.03?'<b class="bad">hurricane season</b>':risk>=.01?'the edge of the season':'safe from hurricanes';
+  const hist=(G.stormHist||[]).slice(0,5).map(h=>`<li><b>${esc(h.n)}</b> (${dateStr(h.d)}): ${HSIZE[h.cat-1]}${h.hits.length?`, struck ${esc(h.hits.join(', '))}`:''}</li>`).join('');
+  const hit=PORTS.filter(p=>PS(p.id).stormUntil>G.t).map(p=>p.name);
+  return `<div class="card" style="margin-bottom:8px"><h3>The almanac</h3><p>It is ${dateStr(G.day,1)}: ${word}. Hurricanes come from June to November, worst in August, September and October. In harbour you are safe; at sea, run from the eye or ride the outer winds.</p>${hit.length?`<p><b>Storm-struck ports:</b> ${esc(hit.join(', '))}. Provisions and medicine sell dear there.</p>`:''}${hist?`<ul style="margin:4px 0 0 18px;font-size:14px">${hist}</ul>`:''}</div>`}
+{const _tt3=tavernTab;tavernTab=function(id){return almanacCard()+_tt3(id)}}
+
+// ================= dress your ship: sail emblems, a pennant, stern lanterns, a new name, and a livery that changes how the sea sees you =================
+const EMBL={none:{n:'Plain',c:0},stripe:{n:'Stripes',c:140},cross:{n:'Cross',c:140},skull:{n:'Skull',c:220},sun:{n:'Sun',c:160},rose:{n:'Rose',c:160},star:{n:'Compass star',c:160}};
+const PENCOL=[['none','None'],['#c8322a','Red'],['#f2ece0','White'],['#1c1814','Black'],['#d8a830','Gold'],['#2a5aa8','Blue']];
+function SLx(){const L=SL();if(L.emb==null)L.emb='none';if(L.pen==null)L.pen='none';if(L.lant==null)L.lant=false;return L}
+function embInk(L){const s=(L||SLx()).sail;const lum=parseInt(s.slice(1,3),16)+parseInt(s.slice(3,5),16)+parseInt(s.slice(5,7),16);return lum<300?'#f2ece0':s==='#8a2a1c'?'#1c1814':'#8a2a1c'}
+// draw an emblem centred at (x,y), size r, onto any 2D context
+function drawEmblem(g,x,y,r,emb,ink){if(!emb||emb==='none')return;g.save();g.translate(x,y);g.fillStyle=ink;g.strokeStyle=ink;g.lineWidth=Math.max(.3,r*.22);
+  if(emb==='stripe'){for(let i=-1;i<=1;i++)g.fillRect(-r*1.1,i*r*.62-r*.14,r*2.2,r*.28)}
+  else if(emb==='cross'){g.fillRect(-r*.18,-r,r*.36,r*2);g.fillRect(-r*.8,-r*.35,r*1.6,r*.36)}
+  else if(emb==='skull'){g.beginPath();g.arc(0,-r*.15,r*.55,0,6.3);g.fill();g.fillRect(-r*.32,r*.2,r*.64,r*.35);g.lineWidth=Math.max(.3,r*.18);g.beginPath();g.moveTo(-r*.9,r*.5);g.lineTo(r*.9,r*1.05);g.moveTo(r*.9,r*.5);g.lineTo(-r*.9,r*1.05);g.stroke();g.globalCompositeOperation='destination-out';g.beginPath();g.arc(-r*.2,-r*.2,r*.14,0,6.3);g.arc(r*.2,-r*.2,r*.14,0,6.3);g.fill()}
+  else if(emb==='sun'){g.beginPath();g.arc(0,0,r*.45,0,6.3);g.fill();g.beginPath();for(let i=0;i<12;i++){const a=i*Math.PI/6;g.moveTo(Math.cos(a)*r*.6,Math.sin(a)*r*.6);g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.stroke()}
+  else if(emb==='rose'){for(let i=0;i<5;i++){const a=i*Math.PI*2/5-Math.PI/2;g.beginPath();g.arc(Math.cos(a)*r*.42,Math.sin(a)*r*.42,r*.36,0,6.3);g.fill()}g.globalCompositeOperation='destination-out';g.beginPath();g.arc(0,0,r*.16,0,6.3);g.fill()}
+  else if(emb==='star'){g.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8-Math.PI/2,rr=i%2?r*.28:(i%4?r*.62:r);g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.closePath();g.fill()}
+  g.restore()}
+// livery: what your ship says about you
+function livery(){const L=SLx();const darkHull=L.hull==='#1c1814',fearSail=L.sail==='#2c2c2c'||L.sail==='#8a2a1c';
+  if((darkHull&&fearSail)||(L.emb==='skull'&&fearSail))return'black';
+  if(['#1f2e4c','#1c1814'].includes(L.hull)&&['#efe5cc','#fbf8f0'].includes(L.sail)&&['#d8a830','#f2ece0','#c8ccd0'].includes(L.trim)&&L.fig!=='skull'&&['none','cross','sun','star'].includes(L.emb))return'navy';return'plain'}
+const LIVERY_D={black:'<b class="bad">A black ship.</b> Merchants strike their colours sooner and your crew swagger (+0.2 morale a day), but no man-of-war will be fooled by false colours.',navy:'<b class="good">An honest-looking ship.</b> Under false colours, bounty hunters often take you for a navy sloop or a merchantman and sail on by.',plain:'<span class="muted">An ordinary ship. Black hull with black or red sails makes her feared; a navy-blue or black hull with white sails and gilt or white trim makes her look respectable.</span>'};
+// gameplay
+{const _nd=newDay;newDay=function(){_nd();if(G&&!G.over&&livery()==='black')G.morale=clamp(G.morale+.2,0,100)}}
+{const _enc=encounter;encounter=function(s){const lv=livery(),k=flyKey();
+  if(s.hunter&&lv==='navy'&&k.startsWith('false:')&&!s._sawThrough){if(Math.random()<.55){s.cool=G.t+4;log(`The bounty hunter ${s.name} looks you over through her glass and sails on. She sees an honest ${FACTIONS[k.slice(6)].adj} ship, not the one on the posters.`,'good');return}s._sawThrough=1}
+  if(lv==='black'&&k.startsWith('false:')&&s.kind==='navy'&&s.faction===k.slice(6)&&!s._unmasked){s._unmasked=1;log(`No honest ship sails with black canvas. The ${s.name} sees through your false colours at once.`,'bad')}
+  _enc(s);
+  if(lv==='black'&&s.kind==='merchant'&&!s.hunter&&!s.rival){const pr=document.querySelector('#mp .prose');if(pr)pr.insertAdjacentHTML('beforeend',' Her crew stare at your black ship, and you can see them arguing at the rail about whether to fight at all.')}}}
+// the shipwright's extra options
+{const _cc=customCard;customCard=function(){const h=_cc(),L=SLx();const i=h.lastIndexOf('</div>');
+  const emb=Object.entries(EMBL).map(([k,e])=>`<button class="btn sm ${L.emb===k?'pri':''}" data-a="embSet" data-v="${k}" ${G.gold<e.c&&L.emb!==k?'disabled':''}>${e.n}${e.c&&L.emb!==k?` · ${e.c}`:''}</button>`).join('');
+  const pen=PENCOL.map(([c,n])=>c==='none'?`<button class="btn sm ${L.pen==='none'?'pri':''}" data-a="penSet" data-v="none">None</button>`:`<button class="sw ${L.pen===c?'on':''}" style="background:${c}" data-a="penSet" data-v="${c}" title="${n}" aria-label="${n} pennant"></button>`).join('');
+  const extra=`<div class="setrow"><div><b>Sail emblem</b><span class="muted">Painted on the mainsail</span></div><div class="setctl">${emb}</div></div>
+   <div class="setrow"><div><b>Pennant</b><span class="muted">60 gold · a streamer at the masthead</span></div><div class="setctl">${pen}</div></div>
+   <div class="setrow"><div><b>Stern lanterns</b><span class="muted">150 gold · they burn at night</span></div><div class="setctl"><button class="btn sm ${L.lant?'pri':''}" data-a="lantSet">${L.lant?'Fitted':'Fit lanterns · 150'}</button></div></div>
+   <div class="setrow"><div><b>Name board</b><span class="muted">The ${esc(G.ship.name)} · renaming a ship is bad luck</span></div><div class="setctl"><button class="btn sm" data-a="renameAsk">Rename · 50</button></div></div>
+   <p style="margin:6px 0 0">${LIVERY_D[livery()]}</p>`;
+  return i>=0?h.slice(0,i)+extra+h.slice(i):h+extra}}
+ACT.embSet=d=>{const L=SLx(),e=EMBL[d.v];if(!e||L.emb===d.v)return;if(G.gold<e.c){log('Not enough gold.','bad');return}G.gold-=e.c;L.emb=d.v;log(d.v==='none'?'The sailmaker paints out the emblem.':`The sailmaker paints a ${e.n.toLowerCase()} on your mainsail.`,'good');renderPort()};
+ACT.penSet=d=>{const L=SLx();if(L.pen===d.v)return;if(d.v!=='none'){if(G.gold<60){log('Not enough gold.','bad');return}G.gold-=60}L.pen=d.v;renderPort()};
+ACT.lantSet=()=>{const L=SLx();if(L.lant){L.lant=false;renderPort();return}if(G.gold<150){log('Not enough gold.','bad');return}G.gold-=150;L.lant=true;log('Three brass stern lanterns are hung above your stern windows.','good');renderPort()};
+ACT.renameAsk=()=>{openModal(`<div class="mh"><h2>Rename your ship</h2><button class="btn" data-a="renameBack">Cancel</button></div><div class="mb"><p class="prose">Sailors say a ship remembers her name, and resents losing it. A cask of rum poured over the bows might soften Neptune's heart.</p>
+  <input id="rnIn" maxlength="28" value="${esc(G.ship.name)}" style="font:inherit;font-size:18px;padding:8px 10px;width:100%;box-sizing:border-box;border-radius:6px;border:1px solid #8a6a3a;background:#fff8e6;color:#2a1a0e">
+  <div class="row"><button class="btn pri" data-a="renameGo" data-r="1" ${G.gold>=50&&G.cargo.rum>=5?'':'disabled'}>With a rum ceremony (50 gold, 5 rum)</button><button class="btn" data-a="renameGo" ${G.gold>=50?'':'disabled'}>Just paint it (50 gold)</button></div></div>`)};
+ACT.renameBack=()=>{closeModal();renderPort()};
+ACT.renameGo=d=>{const el=$('#rnIn');const nm=(el&&el.value||'').replace(/[<>&"]/g,'').trim().slice(0,28);if(!nm||nm===G.ship.name){closeModal();renderPort();return}if(G.gold<50)return;G.gold-=50;const old=G.ship.name;G.ship.name=nm;
+  if(d.r&&G.cargo.rum>=5){G.cargo.rum-=5;G.morale=clamp(G.morale+2,0,100);log(`The ${old} is no more. Rum splashes over the bows and the crew cheer the ${nm}.`,'good')}else{G.morale=clamp(G.morale-8,0,100);log(`The ${old} becomes the ${nm}. The old hands spit over the side and mutter about bad luck.`,'bad')}
+  closeModal();renderPort()};
+// world map: emblem stripe on the mainsail, pennant, lanterns at night
+function nightNow(){const h=((G.t%1)+1)%1*24;return h<5.5||h>19.5}
+{const _dsh=drawShip;drawShip=function(c,x,y,h,sc,col,opts={}){_dsh(c,x,y,h,sc,col,opts);if(!opts.me)return;const L=SLx();c.save();c.translate(x,y);c.rotate(h);c.scale(sc,sc);
+  if(L.emb!=='none'&&opts.sails!==false)drawEmblem(c,2.2,0,1.6,L.emb,embInk(L));
+  if(L.pen!=='none'){const t=performance.now()/1000,wa=(G?G.wind:0)-h;c.strokeStyle=L.pen;c.lineWidth=.7;c.beginPath();c.moveTo(2.2,0);for(let i=1;i<=6;i++)c.lineTo(2.2+Math.cos(wa)*i*1.3+Math.sin(t*5+i)*.3,Math.sin(wa)*i*1.3+Math.cos(t*5+i)*.3);c.stroke()}
+  if(L.lant&&G&&nightNow()){for(const yy of[-2,0,2]){const gr=c.createRadialGradient(-9.5,yy,0,-9.5,yy,3);gr.addColorStop(0,'rgba(255,220,130,.95)');gr.addColorStop(1,'rgba(255,180,60,0)');c.fillStyle=gr;c.beginPath();c.arc(-9.5,yy,3,0,6.3);c.fill()}}
+  c.restore()}}
+// the shipyard preview: show the emblem large
+{const _psp=paintShipPrev;paintShipPrev=function(root){_psp(root);(root||document).querySelectorAll('canvas[data-shipprev]').forEach(cv=>{const g=cv.getContext('2d'),L=SLx(),s=cv.width/34;g.save();g.translate(cv.width*.46,cv.height*.55);g.scale(s,s);
+  if(L.pen!=='none'){g.strokeStyle=L.pen;g.lineWidth=.6;g.beginPath();g.moveTo(2.2,-5.4);for(let i=1;i<=6;i++)g.lineTo(2.2-i*1.4,-5.4+Math.sin(i)*.4);g.stroke()}
+  if(L.lant){for(const yy of[-2.2,0,2.2]){g.fillStyle='rgba(255,210,120,.95)';g.beginPath();g.arc(-9.2,yy,.6,0,6.3);g.fill()}}g.restore()})}}
+// harbour: your moored ship in your colours
+{const _dms=drawMooredShip;drawMooredShip=function(g,X,Y,Lp,Hp,type,flagC){_dms(g,X,Y,Lp,Hp,type,flagC);if(flagC!=='player'||!G)return;const L=SLx();
+  g.save();g.globalCompositeOperation='source-atop';g.restore();
+  g.strokeStyle=L.trim;g.lineWidth=1;g.beginPath();g.moveTo(X+Lp-2,Y+Hp/2);g.quadraticCurveTo(X+Lp*.75,Y-1,X+6,Y+2);g.moveTo(X+Lp-2,Y+Hp/2);g.quadraticCurveTo(X+Lp*.75,Y+Hp+1,X+6,Y+Hp-2);g.stroke();
+  if(L.pen!=='none'){const mx=X+Lp*(type==='sloop'||type==='pinnace'?.5:.5),t=performance.now()/1000;g.strokeStyle=L.pen;g.lineWidth=1.2;g.beginPath();g.moveTo(mx,Y-2);for(let i=1;i<=7;i++)g.lineTo(mx-i*2.4,Y-2+Math.sin(t*4+i)*1.2);g.stroke()}
+  if(L.lant){for(const yy of[Y+3,Y+Hp/2,Y+Hp-3]){const gr=g.createRadialGradient(X-1,yy,0,X-1,yy,5);gr.addColorStop(0,'rgba(255,220,130,.9)');gr.addColorStop(1,'rgba(255,180,60,0)');g.fillStyle=gr;g.beginPath();g.arc(X-1,yy,5,0,6.3);g.fill()}}}}
+// sea battle: emblem on the player's sails
+function battleEmb(sh,hw){if(!sh.player)return;const L=SLx();if(L.emb==='none')return;drawEmblem(ctx,.9,0,Math.min(1.6,hw*.55),L.emb,embInk(L))}
+// 3D: sails in your colours with the emblem
+const SAILTEX={};function sailTex3(){const L=SLx(),k=L.sail+L.emb;if(SAILTEX[k])return SAILTEX[k];const cv=document.createElement('canvas');cv.width=cv.height=128;const g=cv.getContext('2d');g.fillStyle=L.sail;g.fillRect(0,0,128,128);g.strokeStyle='rgba(0,0,0,.12)';for(let x=0;x<128;x+=16){g.beginPath();g.moveTo(x,0);g.lineTo(x,128);g.stroke()}drawEmblem(g,64,64,34,L.emb,embInk(L));return SAILTEX[k]=new THREE.CanvasTexture(cv)}
+
+// ================= crew as real people: a roster of named sailors with traits, loyalty, friends and grudges, promotions, quarrels, votes and burials =================
+HAND_ROLES.hand='able seaman';HAND_ROLES.topman='topman';HAND_ROLES.carp="carpenter's mate";
+const TRAITS={drunkard:{n:'Drunkard',d:'Drinks a double ration and sometimes sleeps through his watch.'},lucky:{n:'Lucky',d:'Cheats death more often than not. The crew touch him for luck.'},devout:{n:'Devout',d:'Prays at every turn of the glass. Steadies the men in storms.'},
+  hothead:{n:'Hothead',d:'Quick with fists and blade. Starts fights; fierce in a boarding.'},cardsharp:{n:'Cardsharp',d:'Wins everyone\'s pay at cards, which makes enemies.'},songbird:{n:'Songbird',d:'Leads the shanties. The crew work happier.'},
+  coward:{n:'Faint-heart',d:'Hangs back when the shot flies.'},brave:{n:'Fearless',d:'First over the rail in every boarding.'},greedy:{n:'Greedy',d:'Counts every coin of the share-out. Turns sour when plunder is thin.'},yarner:{n:'Yarn-spinner',d:'Tells tall tales on the night watch. Keeps spirits up.'},
+  sharp:{n:'Sharp-eyed',d:'Spots sails and reefs before anyone.'},surgeonish:{n:'Handy with a needle',d:'Sews up the wounded when there is no surgeon.'}};
+const POSTS={mate:{n:'First mate',d:'+0.3 morale a day.'},smaster:{n:'Sailing master',d:'+3% speed.'},boats:{n:'Boatswain',d:'Repairs 1 hull a day at sea.'},mgun:{n:'Master gunner',d:'+4% boarding strength from a well-drilled crew.'}};
+function hx(h){if(!h.id){h.id='h'+Math.random().toString(36).slice(2,8)}if(!h.trait){h.trait=pick(Object.keys(TRAITS))}if(h.loy==null)h.loy=ri(45,70);if(h.deeds==null)h.deeds=0;return h}
+function rosterTarget(){return clamp(Math.round(G.ship.crew/5),4,14)}
+function roster(){const H=hands().map(hx);return H}
+const hById=id=>roster().find(h=>h.id===id);
+function rosterFill(quiet){const H=roster(),want=rosterTarget();let added=0;
+  while(H.length<want&&added<8){const r=pick(['hand','hand','hand','topman','carp']);const h=hx(mkHand(r));H.push(h);added++;if(!quiet)log(`${hn(h)} signs on as ${HAND_ROLES[r]==='able seaman'?'an':'a'} ${HAND_ROLES[r]}.`)}
+  for(let i=0;i<20;i++){const H2=roster();if(!(H2.length>Math.max(3,G.ship.crew)))break;const h=H2.find(x=>!x.post)||H2[H2.length-1];loseHand(h,'put ashore')}
+  // friendships and grudges
+  const R=roster();for(const h of R){if(h.friend&&!hById(h.friend))h.friend=null;if(h.grudge&&!hById(h.grudge))h.grudge=null}
+  for(const h of R){if(!h.friend&&Math.random()<.4){const o=pick(R.filter(x=>x!==h&&!x.friend&&x.grudge!==h.id&&h.grudge!==x.id));if(o){h.friend=o.id;o.friend=h.id}}
+    if(!h.grudge&&Math.random()<.25){const o=pick(R.filter(x=>x!==h&&x.friend!==h.id&&!x.grudge));if(o){h.grudge=o.id;o.grudge=h.id}}}}
+const traitOf=t=>roster().filter(h=>h.trait===t);
+const postOf=p=>roster().find(h=>h.post===p);
+// lookups for portraits
+{const _rl=resolveLook;resolveLook=function(cv){const k=cv.dataset.look;if(k&&k.startsWith('hand:')&&G){const h=hById(k.slice(5));return h&&{L:h.look,weapon:'cutlass',emo:h.loy<30?'angry':h.loy>75?'happy':'neutral'}}return _rl(cv)}}
+// daily life: loyalty drifts with the ship's mood, traits nudge the ship
+{const _nd=newDay;newDay=function(){_nd();if(!G||G.over)return;rosterFill(true);const R=roster();
+  let dm=0;dm+=traitOf('songbird').length*.15+traitOf('yarner').length*.1;if(G.weather==='storm')dm+=traitOf('devout').length*.2;if(postOf('mate'))dm+=.3;G.morale=clamp(G.morale+dm,0,100);
+  const drunk=traitOf('drunkard').length;if(drunk)G.cargo.rum=Math.max(0,+(G.cargo.rum-drunk*.08).toFixed(2));
+  for(const h of R){h.loy=clamp(h.loy+(G.morale-50)*.02+(h.trait==='greedy'&&G.gold<300?-.3:0)+(h.post?.1:0),0,100)}
+  if(postOf('boats')&&G.ship.hull<shipStats().hull)G.ship.hull=Math.min(shipStats().hull,G.ship.hull+1);
+  if(!S.modal&&S.screen==='map'&&G.day>4&&G.t>(G.crewEvT||0)&&Math.random()<.11){G.crewEvT=G.t+5;setTimeout(crewEvent,300)}
+  burialCheck()}}
+{const _ss=shipStats;shipStats=function(sh){const s=_ss(sh);if(G&&(!sh||sh===G.ship)&&G.hands){if(postOf('smaster'))s.speed*=1.03;let a=0;if(postOf('mgun'))a+=.04;a+=traitOf('brave').length*.01+traitOf('hothead').length*.008-traitOf('coward').length*.01;s.armory=(s.armory||0)+a}return s}}
+// battle: named men fall too
+{const _eb=endBattle;endBattle=function(res){const crew0=B&&B.me?B.me.crew0:0,crewN=B&&B.me?B.me.crew:0;_eb(res);try{if(!G||G.over||!crew0)return;const lost=crew0-crewN;if(lost<=0)return;const p=Math.min(.5,lost/Math.max(1,crew0)*.7);const foe=B&&B.ref?B.ref.name:'the enemy';
+  for(const h of roster().slice()){if(Math.random()<p*(h.trait==='coward'?.5:h.trait==='brave'?1.4:1)){if(h.trait==='lucky'&&Math.random()<.6){h.deeds++;log(`${hn(h)} is blown clean off the deck by a round shot and climbs back aboard without a scratch. "Lucky," the men say, and touch ${HIS(h)} sleeve.`,'good');continue}loseHand(h,`killed in action against the ${foe}`)}else if(res==='win'&&Math.random()<.18){h.deeds++;h.loy=clamp(h.loy+4,0,100)}}}catch(e){console.warn(e)}}}
+// burials at sea
+{const _lh=loseHand;loseHand=function(h,how){_lh(h,how);if(!h||!G||how==='put ashore'||how==='retired'||how==='deserted')return;const fr=h.friend&&hById(h.friend);G.burials=G.burials||[];G.burials.push({n:hn(h),look:h.look,how,r:h.r,friend:fr?fr.id:null,trait:h.trait});const f=(G.fallen||[])[G.fallen.length-1];if(f)f.trait=h.trait}}
+function burialCheck(){if(!G||!G.burials||!G.burials.length||S.modal||S.screen!=='map'||CUT)return;const b=G.burials.shift();const fr=b.friend&&hById(b.friend);
+  const shots=[{bg:'deck',chars:[CH(PL(),.5,{emo:'sad'})],text:`At sundown the crew gather in the waist. ${b.n}, ${HAND_ROLES[b.r]||'sailor'}, lies sewn into ${b.look.g?'her':'his'} hammock with a round shot at the feet, the last stitch through the nose as tradition demands.`}];
+  if(fr)shots.push({bg:'deck',chars:[CH(fr.look,.35,{emo:'sad'}),CH(PL(),.68,{flip:true})],name:hn(fr),text:pick([`We shipped together nine years. Never once did ${b.look.g?'she':'he'} let me down. Let me say the words, captain.`,`Save me a berth wherever you're going, mate.`,`${b.look.g?'She':'He'} owed me four shillings. I'll not be collecting.`])});
+  vig('Burial at Sea',shots,`${shots[0].text} ${b.n} was ${b.how==='fever'?'taken by the fever':b.how||'lost at sea'}.`,[
+    {l:'A full service, and a tot of rum for all',f:()=>{const rum=Math.min(G.cargo.rum,Math.ceil(G.ship.crew/20));G.cargo.rum-=rum;mor(3);if(fr)fr.loy=clamp(fr.loy+10,0,100);for(const h of roster())h.loy=clamp(h.loy+2,0,100);const f=(G.fallen||[]).find(x=>x.n===b.n);if(f)f.honoured=1;return `You read the service for the burial of the dead at sea. The plank tilts; the hammock slides into the deep. Then rum all round, and stories about ${b.n} late into the night.`}},
+    {l:'Over the side, quickly',f:()=>{mor(-2);if(fr)fr.loy=clamp(fr.loy-12,0,100);return `A few words, a splash, and back to work. ${fr?`${hn(fr)} says nothing, but stares at you a long while.`:'The crew mutter that you could have done more.'}`}}])}
+{const _em=enterMap;enterMap=function(){_em();if(G&&G.burials&&G.burials.length)setTimeout(burialCheck,900)}}
+// the known faces behind a mutiny
+function mutLeader(){const R=roster().filter(h=>!h.post).sort((a,b)=>a.loy-b.loy);const h=R[0];if(h&&h.loy<45){S.mutHand=h.id;return{name:hn(h),look:h.look,off:null}}return null}
+// crew events
+function crewEvent(){if(!G||G.over||S.modal||S.screen!=='map'||CUT)return;const R=roster();if(R.length<3)return;const opts=[];
+  const gp=R.filter(h=>h.grudge&&hById(h.grudge));if(gp.length)opts.push('quarrel','quarrel');if(traitOf('hothead').length)opts.push('duel');if(traitOf('drunkard').length)opts.push('drunk');if(traitOf('cardsharp').length)opts.push('cards');
+  if(G.gold>2500)opts.push('vote');const cand=R.filter(h=>!h.post&&h.loy>=62&&(G.day-h.since>=15||h.deeds>=2));if(cand.length&&Object.keys(POSTS).some(p=>!postOf(p)))opts.push('promo','promo');const low=R.filter(h=>h.loy<30);if(low.length)opts.push('whisper');
+  if(!opts.length)return;const k=pick(opts);
+  if(k==='quarrel'){const a=pick(gp),b=hById(a.grudge);vig('A Quarrel',[{bg:'deck',chars:[CH(a.look,.32,{emo:'angry',pose:'attack'}),CH(b.look,.68,{emo:'angry',flip:true})],name:hn(a),text:pick([`${b.first} took my place in the mess again, and my biscuit with it!`,`Say that about my mother once more, ${b.first}, and I'll feed you to the sharks.`,`That's my knife ${HE(b)}'s got, captain. Stolen from my sea chest.`])},{bg:'deck',chars:[CH(b.look,.4,{emo:'angry'}),CH(PL(),.72,{flip:true})],name:hn(b),text:`A liar and a thief, that's what ${a.first} is. Everyone knows it.`}],`${hn(a)} and ${hn(b)} have hated each other for weeks. It's come to blows.`,[
+      {l:'Let them settle it with fists',f:()=>{const w=Math.random()<.5?a:b,l=w===a?b:a;w.loy=clamp(w.loy+5,0,100);l.loy=clamp(l.loy-5,0,100);if(Math.random()<.4){a.grudge=b.grudge=null;return `A ring forms; ${hn(w)} knocks ${hn(l)} flat in the third round. Afterwards they share a tot, and the feud seems to be over.`}return `${hn(w)} wins, and ${hn(l)} spits blood and swears it isn't finished.`}},
+      {l:'Put them to work together aloft',f:()=>{if(Math.random()<.55){a.grudge=b.grudge=null;if(!a.friend&&!b.friend){a.friend=b.id;b.friend=a.id}mor(1);return `A week of splicing rigging side by side, a hundred feet above the deck. They come down friends, more or less.`}a.loy=clamp(a.loy-4,0,100);b.loy=clamp(b.loy-4,0,100);return 'They nearly throw each other off the topsail yard. The bosun separates them for good.'}},
+      {l:'Flog them both',f:()=>{a.loy=clamp(a.loy-12,0,100);b.loy=clamp(b.loy-12,0,100);mor(-2);return 'A dozen lashes each at the grating. The fighting stops. The muttering does not.'}}]);return}
+  if(k==='duel'){const a=pick(traitOf('hothead')),b=pick(R.filter(x=>x!==a));vig('A Challenge',[{bg:'deck',chars:[CH(a.look,.35,{emo:'shout',pose:'guard'}),CH(b.look,.68,{emo:'scared',flip:true})],name:hn(a),text:`You heard me, ${b.first}. Cutlasses on the beach at the next landfall, or here and now on the main deck!`}],`${hn(a)} has challenged ${hn(b)} to a duel. Under the articles, the captain may allow it or forbid it.`,[
+      {l:'Allow it, to first blood',f:()=>{const aw=Math.random()<.65;const w=aw?a:b,l=aw?b:a;w.deeds++;w.loy=clamp(w.loy+6,0,100);mor(2);if(Math.random()<.12){loseHand(l,'killed in a duel');return `It was meant to be first blood. ${hn(w)}'s blade goes in too deep, and ${hn(l)} dies on the deck.`}return `Steel rings for a long minute before ${hn(w)} opens a cut along ${hn(l)}'s arm. Honour is satisfied, and the crew have something to talk about for a week.`}},
+      {l:'Forbid it',f:()=>{a.loy=clamp(a.loy-8,0,100);return `${hn(a)} sheathes ${HIS(a)} blade and stalks off. ${capf(HE(a))} won't forget it.`}}]);return}
+  if(k==='drunk'){const a=pick(traitOf('drunkard'));vig('Asleep on Watch',[{bg:'deck',chars:[CH(a.look,.45,{emo:'sad',pose:'hit'}),CH(PL(),.72,{flip:true})],name:'The bosun',text:`Found ${a.first} snoring in the bows with an empty bottle, captain. On watch. We could have run onto a reef, or been boarded by a whole navy.`}],`${hn(a)} was drunk on watch: under the articles, a serious offence.`,[
+      {l:'Stop his rum for a week',f:()=>{a.loy=clamp(a.loy-5,0,100);return `${hn(a)} sobers up miserably. ${capf(HE(a))} stands every watch wide awake, glaring at the rum cask.`}},
+      {l:'Maroon him at the next island',f:()=>{loseHand(a,'put ashore');for(const h of roster())h.loy=clamp(h.loy-2,0,100);mor(-2);return `You put ${hn(a)} ashore with a bottle, a pistol and one shot, as the articles prescribe. The crew are very quiet.`}},
+      {l:'Laugh it off',f:()=>{a.loy=clamp(a.loy+6,0,100);for(const h of roster())if(h!==a)h.loy=clamp(h.loy-1,0,100);return 'You laugh and send him below to sleep it off. Some of the men think you\'re soft.'}}]);return}
+  if(k==='cards'){const a=pick(traitOf('cardsharp')),b=pick(R.filter(x=>x!==a));vig('Cards in the Forecastle',[{bg:'deck',chars:[CH(b.look,.32,{emo:'angry'}),CH(a.look,.68,{emo:'smug',flip:true})],name:hn(b),text:`Three aces in one hand? ${a.first}'s been dealing off the bottom of the deck all voyage! I want my pay back!`}],`${hn(a)} has won half the crew's pay at cards, and ${hn(b)} says it was cheating.`,[
+      {l:'Make him give it back',f:()=>{a.loy=clamp(a.loy-10,0,100);for(const h of roster())if(h!==a)h.loy=clamp(h.loy+2,0,100);return `${hn(a)} hands back the winnings, coin by sullen coin.`}},
+      {l:'A fair win is a fair win',f:()=>{a.loy=clamp(a.loy+8,0,100);b.loy=clamp(b.loy-8,0,100);if(!b.grudge&&!a.grudge){b.grudge=a.id;a.grudge=b.id}return `${hn(a)} pockets the money. ${hn(b)} now has a grudge, and a long memory.`}},
+      {l:'Ban gambling aboard',f:()=>{mor(-2);return 'The cards go over the side. The crew sulk, but the fights stop.'}}]);return}
+  if(k==='vote'){const sp=pick(R.filter(h=>h.trait==='greedy')||R)||pick(R);const share=Math.round(G.gold*.12);vig('The Crew Call a Vote',[{bg:'deck',chars:[CH(sp.look,.4,{emo:'shout'}),CH(PL(),.72,{flip:true})],name:hn(sp),text:`By the articles, captain, the crew can call a vote. We say it's time for a share-out. There's gold in that strongbox that's ours by right.`}],`The hands want ${fmt(share)} gold shared out now. Refusing a vote is risky.`,[
+      {l:`Share it out (${fmt(share)})`,f:()=>{G.gold-=share;mor(8);for(const h of roster())h.loy=clamp(h.loy+8,0,100);return 'Coins are counted out on the capstan head, share and share alike. The crew cheer you to the masthead.'}},
+      {l:'Ask them to wait for a bigger prize',f:()=>{if(Math.random()<.5+lead()*.04){mor(1);return 'You speak of a fat Spanish prize, and the vote goes your way, narrowly.'}for(const h of roster())h.loy=clamp(h.loy-6,0,100);mor(-5);return 'They vote you down, and you refuse anyway. There is talk in the forecastle that night.'}}]);return}
+  if(k==='promo'){const free=Object.keys(POSTS).filter(p=>!postOf(p)),a=pick(cand),p=pick(free);vig('A Good Hand',[{bg:'deck',chars:[CH(a.look,.4,{emo:'happy'}),CH(PL(),.72,{flip:true})],name:'Your quartermaster',text:`${hn(a)} has been the best hand aboard for weeks, captain. ${TRAITS[a.trait].d} The men would follow ${HIM(a)}.`}],`You could make ${hn(a)} ${POSTS[p].n.toLowerCase()}: ${POSTS[p].d}`,[
+      {l:`Promote ${HIM(a)} to ${POSTS[p].n.toLowerCase()}`,f:()=>{a.post=p;a.loy=clamp(a.loy+15,0,100);const g=a.grudge&&hById(a.grudge);if(g)g.loy=clamp(g.loy-10,0,100);return `${hn(a)} is ${POSTS[p].n.toLowerCase()} now. The crew give three cheers.${g?` All except ${hn(g)}, who turns away.`:''}`}},
+      {l:'Not yet',f:()=>{a.loy=clamp(a.loy-4,0,100);return 'Perhaps next voyage.'}}]);return}
+  if(k==='whisper'){const a=pick(low);const fr=a.friend&&hById(a.friend);vig('Whispers',[{bg:'deck',chars:[CH((fr||pick(R.filter(x=>x!==a))).look,.4,{emo:'scared'}),CH(PL(),.72,{flip:true})],name:fr?hn(fr):'One of the hands',text:`Captain, a word. ${hn(a)} has been talking in the dark watches. About the articles, and about who should be captain.`}],`${hn(a)} is unhappy, and stirring others.`,[
+      {l:'Talk to him man to man',f:()=>{if(Math.random()<.55+lead()*.04){a.loy=clamp(a.loy+25,0,100);return `You share a bottle in your cabin and hear ${HIM(a)} out. ${capf(HE(a))} leaves with a better berth and a better temper.`}a.loy=clamp(a.loy-5,0,100);return `${hn(a)} listens politely and says nothing. You don't trust that silence.`}},
+      {l:'Put him ashore at the next port',f:()=>{loseHand(a,'put ashore');if(fr)fr.loy=clamp(fr.loy-10,0,100);return `${hn(a)} goes ashore with ${HIS(a)} sea chest and ${HIS(a)} share. Trouble avoided, for now.`}},
+      {l:'Ignore it',f:()=>{a.loy=clamp(a.loy-5,0,100);return 'Sailors always grumble.'}}]);return}}
+// roster screen
+function rosterCard(h){const fr=h.friend&&hById(h.friend),gr=h.grudge&&hById(h.grudge),T0=TRAITS[h.trait];const lw=h.loy>=75?'<b class="good">Devoted</b>':h.loy>=50?'Loyal':h.loy>=30?'<span class="muted">Restless</span>':'<b class="bad">Mutinous</b>';
+  return `<div class="card rcard"><div class="row" style="gap:10px;flex-wrap:nowrap;align-items:flex-start"><canvas data-look="hand:${h.id}" data-por="1" width="48" height="48" style="flex:none;width:48px;height:48px;border-radius:6px;background:#2a1a0e"></canvas><div style="min-width:0"><b>${esc(hn(h))}</b><div class="muted" style="font-size:13px">${h.post?`<b>${POSTS[h.post].n}</b> · `:''}${capf(HAND_ROLES[h.r]||'sailor')} · since ${typeof dateStr==='function'?dateStr(h.since):'day '+h.since}</div></div></div>
+   <div style="font-size:13px;margin-top:4px"><b>${T0.n}</b> · ${lw}${h.deeds?` · ${h.deeds} deed${h.deeds>1?'s':''}`:''}<div class="muted" style="font-size:12px">${esc(T0.d)}</div></div>
+   <div class="rloy"><i style="width:${Math.round(h.loy)}%;background:${h.loy>=50?'#5a9a4a':h.loy>=30?'#c8a030':'#c8322a'}"></i></div>
+   ${fr||gr?`<div class="muted" style="font-size:12px">${fr?`Friends with ${esc(hn(fr))}`:''}${fr&&gr?' · ':''}${gr?`<span class="bad">Feuding with ${esc(hn(gr))}</span>`:''}</div>`:''}
+   ${!h.post&&h.loy>=65&&Object.keys(POSTS).some(p=>!postOf(p))?`<div class="row" style="margin-top:4px">${Object.keys(POSTS).filter(p=>!postOf(p)).map(p=>`<button class="btn sm" data-a="promote" data-h="${h.id}" data-p="${p}" title="${esc(POSTS[p].d)}">${POSTS[p].n}</button>`).join('')}</div>`:''}
+   ${h.post?`<div class="muted" style="font-size:12px">${POSTS[h.post].d} <button class="btn sm" data-a="demote" data-h="${h.id}">Stand down</button></div>`:''}</div>`}
+function crewRoster(){rosterFill(true);const R=roster().slice().sort((a,b)=>(b.post?1:0)-(a.post?1:0)||b.loy-a.loy);const F=(G.fallen||[]).slice(-12).reverse(),Rt=(G.retired||[]).slice(-4);const avg=R.length?Math.round(R.reduce((a,h)=>a+h.loy,0)/R.length):0;
+  openModal(`<div class="mh"><div><div class="lbl">${esc(G.ship.name)} · ${G.ship.crew} souls aboard</div><h2>The Crew</h2></div><button class="btn" data-a="close">Close</button></div><div class="mb">
+   <p class="prose" style="margin-top:0">These are the faces among your ${G.ship.crew} hands you know by name. Average loyalty <b>${avg}</b>. Loyal hands can be promoted to posts; mutinous ones lead mutinies.</p>
+   <div class="cards rgrid">${R.map(rosterCard).join('')}</div>
+   ${F.length?`<h3>The memorial</h3><div class="card memo">${F.map(f=>`<div>✝ <b>${esc(f.n)}</b>, ${esc(HAND_ROLES[f.r]||'sailor')}${f.trait&&TRAITS[f.trait]?` (${TRAITS[f.trait].n.toLowerCase()})`:''}. ${typeof dateStr==='function'?dateStr(f.d,1):'Day '+f.d}, ${esc(f.how||'lost at sea')}.${f.honoured?' <i>Buried with honours.</i>':''}</div>`).join('')}</div>`:''}
+   ${Rt.length?`<p class="muted">Gone ashore for good: ${Rt.map(r=>esc(r.n)).join(', ')}.</p>`:''}</div>`)}
+ACT.crewRoster=()=>crewRoster();
+ACT.promote=d=>{const h=hById(d.h);if(!h||postOf(d.p))return;h.post=d.p;h.loy=clamp(h.loy+12,0,100);const g=h.grudge&&hById(h.grudge);if(g)g.loy=clamp(g.loy-8,0,100);log(`${hn(h)} is made ${POSTS[d.p].n.toLowerCase()}.`,'good');crewRoster()};
+ACT.demote=d=>{const h=hById(d.h);if(!h)return;h.post=null;h.loy=clamp(h.loy-15,0,100);log(`${hn(h)} is stood down.`,'bad');crewRoster()};
+handsCard=function(){rosterFill(true);const R=roster();return `<h3>The crew</h3><div class="card"><p style="margin:0 0 6px">${R.length} named hands · ${R.filter(h=>h.post).map(h=>`${esc(hn(h))} (${POSTS[h.post].n.toLowerCase()})`).join(', ')||'no posts filled'}</p><button class="btn sm pri" data-a="crewRoster">Open the crew roster</button></div>`};
+{const css=document.createElement('style');css.textContent=`.rgrid{grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}.rcard{padding:10px}.rloy{height:5px;background:rgba(0,0,0,.15);border-radius:3px;margin:5px 0 4px;overflow:hidden}.rloy i{display:block;height:100%}.memo div{padding:3px 0;border-bottom:1px dashed rgba(90,60,30,.25);font-size:14px}`;document.body.appendChild(css)}
+{const _ps=ACT.pause;ACT.pause=function(){_ps();const m=document.querySelector('#mp .pmenu');const q=m&&m.querySelector('[data-a="questLog"]');if(q&&!m.querySelector('[data-a="crewRoster"]'))q.insertAdjacentHTML('afterend','<button class="btn big" data-a="crewRoster">Crew roster</button>')}}
+
+// ================= the Caribbean Gazette: a weekly paper in every port, named bounty hunters, and a printer who can be bought =================
+const PAPERS={england:'The Jamaica Courant',france:'La Gazette des Isles',spain:'Gaceta de La Habana',dutch:'De Curaçaosche Courant',pirates:'The Nassau Broadside'};
+const issueNo=()=>Math.floor(((G&&G.day)||1)/7)+1;
+const HUNTERS0=[['Josiah','Crane','the Thief-Taker','Long Arm'],['Mathurin','Desmarais','le Chasseur','Vengeance'],['Diego','Arrieta','el Sabueso','San Telmo'],['Hendrik','Voss','the Hangman','Gallows Bird'],['Hester','Pike','Iron Hester','Retribution'],['Bartholomew','Kett','the Lantern','Lantern'],['Catalina','Ruiz','la Viuda','Justicia']];
+function huntersList(){if(!G.hunters){G.hunters=HUNTERS0.map(([f,l,e,sh],i)=>({id:'bh'+i,first:f,last:l,ep:e,ship:sh,fem:/Hester|Catalina/.test(f),state:'idle',beaten:0,kills:0}))}return G.hunters}
+const huntName=h=>`${h.first} "${h.ep}" ${h.last}`;
+{const _bt=bountyTick;bountyTick=function(){const had=new Set(G.ships.filter(s=>s.hunter).map(s=>s.id));_bt();try{for(const s of G.ships){if(!s.hunter||had.has(s.id)||s.hunterId)continue;const free=huntersList().filter(h=>h.state!=='dead'&&h.state!=='hunting');const h=free.length?pick(free):null;if(!h)continue;
+  s.hunterId=h.id;s.name=h.ship;s.captain=`${h.first} ${h.last}`;if(h.look)s.look=h.look;else h.look=s.look;if(h.fem&&s.look)s.look.g=1;h.state='hunting';h.f=s.faction;h.since=G.day;
+  news(`${huntName(h)} has taken ${FACTIONS[s.faction].name}'s commission and sailed in the ${h.ship} to hunt down ${G.player.name}.`,'bad')}}catch(e){console.warn(e)}}}
+{const _eb=endBattle;endBattle=function(res){const s=B&&B.ref;_eb(res);try{if(!G||!s||!s.hunterId)return;const h=huntersList().find(x=>x.id===s.hunterId);if(!h)return;
+  if(res==='win'){h.beaten++;h.state=h.beaten>=2||Math.random()<.5?'dead':'idle';news(h.state==='dead'?`The bounty hunter ${huntName(h)} is dead, sunk by ${G.player.name}. Taverns from Nassau to Cartagena drink to it.`:`${huntName(h)} limps into port after a beating from ${G.player.name}, swearing ${h.fem?'she':'he'} will be back.`,h.state==='dead'?'good':'')}
+  else{h.state='idle'}}catch(e){console.warn(e)}}}
+// what the paper says about you
+function tallTale(){const p=G.player,st=G.stats||{},b=Math.max(0,...Object.values(G.bounty||{}));const nm=p.name;
+  const size=pick(['said to stand near seven feet tall','who is reported to eat glass for breakfast','who, it is whispered, sold his soul in Port Royal','of whom it is said no ball can touch','known to drink seawater and sweat rum','who reportedly keeps a pet shark']);
+  const fix=s=>G.player.look&&G.player.look.g?s.replace(/\bhis\b/g,'her').replace(/\bhe\b/g,'she'):s;
+  const deeds=[];if(st.prizes)deeds.push(`${st.prizes*3} ships taken (by our count; the captain's own count is lower)`);if(st.sunk)deeds.push(`${st.sunk} vessels sent to the bottom`);if(st.raids)deeds.push(`${st.raids} towns put to the torch, or at least to great inconvenience`);if(st.freed)deeds.push(`${st.freed} souls freed from the slavers' holds`);if(st.colonies)deeds.push(`a colony founded in the wilderness`);
+  if(!deeds.length&&b<300)return `A certain ${esc(nm)}, master of the ${esc(G.ship.name)}, is said to be making a name in these waters. Nobody we asked had heard of ${G.player.look&&G.player.look.g?'her':'him'}.`;
+  return fix(`The notorious ${esc(nm)}, ${size}, is blamed this week for ${deeds.length?deeds.join(', '):'a great deal of mischief'}. ${b>=300?`The price on ${G.player.look&&G.player.look.g?'her':'his'} head now stands at ${fmt(b)} pieces of eight.`:''} ${G.ship?`${G.player.look&&G.player.look.g?'Her':'His'} ship, the ${esc(G.ship.name)}, ${typeof livery==='function'&&livery()==='black'?'flies black canvas like a funeral barge':'was last seen'} near ${esc(placeName(G.x,G.y))}.`:''}`)}
+function pricesCurrent(here){const out=[];const ports=PORTS.filter(p=>p.id!==here&&Math.hypot(p.x-PORTMAP[here].x,p.y-PORTMAP[here].y)<900);for(const g of TRADE_GOODS){let lo=null,hi=null;for(const p of ports.concat([PORTMAP[here]])){try{refreshPort(p.id)}catch(e){}const v=priceOf(p.id,g);if(!lo||v<lo.v)lo={p,v};if(!hi||v>hi.v)hi={p,v}}if(lo&&hi&&hi.v>lo.v*1.4)out.push({g,lo,hi,m:hi.v/lo.v})}
+  return out.sort((a,b)=>b.m-a.m).slice(0,4)}
+const GOSSIP=['The Governor\'s wife has been seen dancing with a French lieutenant. The Governor has been seen sharpening his sword.','A two-headed calf was born at a plantation near the town. The planter is charging admission.','The price of a good parrot has doubled since a certain pirate made them fashionable.','A merchant swears he saw a sea serpent off the Caymans. He also swears he was sober.','Wigs are worn shorter in London this season, our correspondent writes. Nobody here can afford one anyway.','A tavern keeper complains that sailors are paying in Spanish silver clipped so thin you can read through it.','The bishop has preached against rum. Attendance at mass has fallen.','A ship\'s cat named Admiral has survived three wrecks. Sailors are offering large sums for him.','A runaway apprentice is sought. He is believed to have gone on the account.','The theatre company from Bristol will perform Hamlet, with a happier ending, at the Assembly Rooms.'];
+const NOTICES=['FOR SALE: a fine sloop, lately the property of a gentleman now hanged. Apply at the Admiralty.','WANTED: an able surgeon, sober, for a voyage of indeterminate length. No questions asked.','LOST: one wooden leg, oak, much loved. Reward offered.','PROFESSOR BLAINE\'S ELIXIR cures scurvy, flux, the pox and melancholy. Sixpence the bottle.','Mme. DUVAL, late of Paris, gives lessons in the dance and the French tongue. Discretion assured.','RUM of the finest Barbados distilling, sold by the cask at the Sign of the Anchor.'];
+function gazetteHTML(id){const st=PS(id),f=st.faction,paper=PAPERS[f]||PAPERS.england,iss=issueNo(),seed=iss*31+id.length;const rr=mulberry32(seed),pk=a=>a[Math.floor(rr()*a.length)];
+  const wk=(G.news||[]).filter(n=>n.d>=G.day-10).slice(0,9);const head=wk.find(n=>/hurricane|sunk|dead|war|struck|sack|lost/i.test(n.t))||wk[0];
+  const hl=head?head.t.replace(/\.$/,''):`All quiet upon the Main as ${MONL[calOf(G.day).m]} wears on`;
+  const myB=bountyOf(f),hunting=huntersList().filter(h=>h.state==='hunting'),dead=huntersList().filter(h=>h.state==='dead');
+  const prices=pricesCurrent(id);const storms=(G.storms||[]).filter(s=>s.name);
+  const col=(t,b)=>`<section><h4>${t}</h4>${b}</section>`;
+  return `<div class="gaz"><div class="gmast"><div class="gsm"><span>No. ${iss}</span><span>${dateStr(G.day,1)}</span><span>Price: one real</span></div><div class="gname">${esc(paper)}</div><div class="gsm2">Printed at ${esc(PORTMAP[id].name)} · with the latest advices from the Islands and the Main</div></div>
+   <div class="ghead">${esc(hl)}</div>
+   <div class="gcols">
+    ${col('Of Pirates &amp; Sea Rovers',`<p>${tallTale()}</p>${myB>=300?`<div class="gwant"><b>WANTED</b> by ${FACTIONS[f].name}: <b>${esc(G.player.name)}</b>, ${fmt(myB)} pieces of eight, dead or alive.</div>`:''}`)}
+    ${col('The Shipping News',wk.length?wk.filter(n=>n!==head).slice(0,6).map(n=>`<p>${esc(n.t)}</p>`).join('')||'<p>No arrivals of note.</p>':'<p>No arrivals of note.</p>')}
+    ${col('Prices Current',prices.length?`<p>Our correspondents report:</p>${prices.map(x=>`<p><b>${GOODS[x.g].n}</b>: cheapest at ${esc(x.lo.p.name)} (${Math.round(x.lo.v)}), dearest at ${esc(x.hi.p.name)} (${Math.round(x.hi.v)}).</p>`).join('')}`:'<p>Markets steady.</p>')}
+    ${col('Weather &amp; the Season',`<p>${inSeason()?`It is the hurricane season${peakSeason()?', and the worst of it':''}.`:'The hurricane season is past.'} ${storms.length?storms.map(s=>`The Hurricane of ${esc(s.name)} is abroad near ${esc(placeName(s.x,s.y))}.`).join(' '):'No storms are reported at sea.'}</p>${PORTS.filter(p=>PS(p.id).stormUntil>G.t).map(p=>`<p>${esc(p.name)} is still repairing after the Hurricane of ${esc(PS(p.id).stormName||'')}.</p>`).join('')}`)}
+    ${col('Bounty Hunters',(hunting.length?hunting.map(h=>`<p><b>${esc(huntName(h))}</b>, of the ${esc(h.ship)}, is at sea hunting ${esc(G.player.name)} on behalf of ${FACTIONS[h.f]?FACTIONS[h.f].name:'the Crown'}.</p>`).join(''):'<p>No hunter has yet taken the commission.</p>')+(dead.length?`<p class="muted">Lately deceased: ${dead.map(h=>esc(huntName(h))).join(', ')}.</p>`:''))}
+    ${col('Gossip &amp; Intelligence',`<p>${pk(GOSSIP)}</p><p>${pk(GOSSIP.filter(x=>x!==GOSSIP[0]))}</p>`)}
+    ${col('Notices',`<p class="gad">${pk(NOTICES)}</p><p class="gad">${pk(NOTICES.slice().reverse())}</p>`)}
+   </div></div>`}
+function gazette(id){id=id||S.port;if(!id)return;G.gazRead=G.gazRead||{};const fresh=G.gazRead[id]!==issueNo();G.gazRead[id]=issueNo();const st=PS(id),f=st.faction,myB=bountyOf(f),spun=(G.gazSpin||{})[f]===issueNo();
+  const deathCost=Math.max(250,Math.round(myB*.22)),flatCost=280;
+  openModal(`<div class="mh"><div><div class="lbl">The weekly paper</div><h2>${esc(PAPERS[f]||PAPERS.england)}</h2></div><button class="btn" data-a="gazBack">Close</button></div><div class="mb">${gazetteHTML(id)}
+   <div class="card" style="margin-top:10px"><h3>The printer</h3><p>An inky man in spectacles lets it be known that the next issue is not yet set in type, and that type can be set many ways.${spun?' <b>You have already paid for this week\'s story.</b>':''}</p>
+   <div class="row">${myB>=300?`<button class="btn sm red" data-a="gazSpin" data-k="dead" ${G.gold>=deathCost&&!spun?'':'disabled'}>Report your own death (${fmt(deathCost)}): bounty ×0.6</button>`:''}<button class="btn sm" data-a="gazSpin" data-k="hero" ${G.gold>=flatCost&&!spun?'':'disabled'}>A flattering account (${flatCost}): standing with ${FACTIONS[f].name} +6</button>${G.rival&&G.rival.full?`<button class="btn sm" data-a="gazSpin" data-k="rival" ${G.gold>=200&&!spun?'':'disabled'}>Slander ${esc(G.rival.full)} (200)</button>`:''}</div></div></div>`);
+  if(fresh)G.gold=Math.max(0,G.gold-1)}
+ACT.gazette=()=>gazette();ACT.gazBack=()=>{closeModal();renderPort(true)};
+ACT.gazSpin=d=>{const f=PS(S.port).faction;G.gazSpin=G.gazSpin||{};if(G.gazSpin[f]===issueNo())return;
+  if(d.k==='dead'){const c=Math.max(250,Math.round(bountyOf(f)*.22));if(G.gold<c)return;G.gold-=c;G.bounty[f]=Math.round(bountyOf(f)*.6);news(`${PAPERS[f]} reports that the pirate ${G.player.name} was drowned off ${placeName(G.x+200,G.y)}. Other papers are doubtful.`);log(`The printer sets your obituary in large type. Half the ${FACTIONS[f].adj} believe it; the bounty falls to ${fmt(G.bounty[f])}.`,'good')}
+  else if(d.k==='hero'){if(G.gold<280)return;G.gold-=280;repAdd(f,6);news(`${PAPERS[f]} praises the gallant Captain ${G.player.name}, "a friend to honest commerce".`);log('Next week\'s paper will call you gallant, generous and handsome. The printer is generous with adjectives.','good')}
+  else if(d.k==='rival'){if(G.gold<200||!G.rival)return;G.gold-=200;G.rival.slandered=(G.rival.slandered||0)+1;news(`${PAPERS[f]} reveals that ${G.rival.full} is afraid of the dark and owes money in every port.`);log(`The paper prints a scurrilous piece about ${G.rival.full}. It will reach ${G.rival.full.split(' ')[0]} eventually, and make your nemesis furious.`,'good')}
+  G.gazSpin[f]=issueNo();gazette(S.port)};
+function gazetteCard(id){const st=PS(id),fresh=(G.gazRead||{})[id]!==issueNo();return `<div class="card" style="margin-bottom:8px"><h3>${esc(PAPERS[st.faction]||PAPERS.england)}</h3><p>Issue No. ${issueNo()}, ${dateStr(G.day)}. ${fresh?'<b>A new issue is out.</b> ':''}Shipping news, prices across the islands, hurricanes, bounty hunters, and what people are saying about you.</p><div class="row"><button class="btn sm pri" data-a="gazette">Read the paper (1 real)</button></div></div>`}
+{const _tt=tavernTab;tavernTab=function(id){return gazetteCard(id)+_tt(id)}}
+{const _op=openPort;openPort=function(id){_op(id);try{if(S.inPort&&(G.gazRead||{})[id]!==issueNo()&&G.day>3)setTimeout(()=>{if(S.inPort&&S.port===id)toast(`A boy on the quay is crying the new ${PAPERS[PS(id).faction]||'Gazette'}: "Read all about it!" Find it in the tavern.`)},1400)}catch(e){}}}
+{const css=document.createElement('style');css.textContent=`.gaz{background:#f3ead2;color:#231a10;border:1px solid #a89870;padding:14px 16px;font-family:Georgia,'IM Fell English',serif;box-shadow:inset 0 0 40px rgba(120,90,40,.18)}
+.gmast{text-align:center;border-bottom:3px double #231a10;padding-bottom:6px}.gsm{display:flex;justify-content:space-between;font-size:12px;border-bottom:1px solid #231a10;padding-bottom:3px;gap:8px;flex-wrap:wrap}.gname{font-family:'IM Fell English SC','Pirata One',Georgia,serif;font-size:clamp(26px,6vw,44px);line-height:1.1;margin:6px 0 2px}.gsm2{font-size:12px;font-style:italic}
+.ghead{font-family:'IM Fell English SC',Georgia,serif;font-size:clamp(18px,3.6vw,26px);text-align:center;text-transform:uppercase;line-height:1.15;margin:10px 0;padding-bottom:8px;border-bottom:1px solid #231a10}
+.gcols{column-width:250px;column-gap:20px;column-rule:1px solid rgba(35,26,16,.35)}.gcols section{break-inside:avoid;margin-bottom:10px}.gcols h4{font-family:'IM Fell English SC',Georgia,serif;font-size:16px;margin:0 0 4px;text-align:center;border-bottom:1px solid rgba(35,26,16,.4)}.gcols p{margin:0 0 6px;font-size:14px;line-height:1.35;text-align:justify}
+.gwant{border:2px solid #231a10;padding:6px;text-align:center;font-size:14px;margin:6px 0}.gad{font-size:13px!important;font-style:italic;border-top:1px dotted rgba(35,26,16,.4);padding-top:4px}`;document.body.appendChild(css)}
+
+// ================= island expeditions: uncharted islands to walk, with jungle trails, a spring, a cave, overgrown ruins, wildlife, buried gold and fever =================
+POI_T.isle={n:'Uncharted island',d:'An island on no chart you own. Jungle, a beach, and who knows what inland.'};POI_BTN.isle='Explore the island';
+const ISLE_NAMES=['Isla de los Monos','Cayo Perdido','Gallows Cay','Isla Calavera','Smuggler\'s Rest','Cayo Sombrero','Île aux Chèvres','Isla del Fraile','Turtle Key','Dead Man\'s Key','Isla Verde','Parrot Cay'];
+function isleGen(){if(!G||!G.pois||G.pois.some(p=>p.t==='isle'))return;let k=0,tries=0;while(k<5&&tries<5000){tries++;const x=rand(30,WW-30),y=rand(30,WH-30);if(isLand(x,y))continue;let near=false;for(let a=0;a<8;a++)if(isLand(x+Math.cos(a*.785)*14,y+Math.sin(a*.785)*14)){near=true;break}if(!near)continue;
+  if(PORTS.some(p=>Math.hypot(p.x-x,p.y-y)<110))continue;if(G.pois.some(p=>Math.hypot(p.x-x,p.y-y)<70))continue;if(tries<3500&&fogAt(x,y))continue;G.pois.push({t:'isle',x,y,found:false,done:false,name:ISLE_NAMES[(k*5+Math.floor(x))%ISLE_NAMES.length],seed:Math.floor(x*31+y)});k++}}
+{const _nd=newDay;newDay=function(){_nd();if(G&&!G.over)isleGen()}}
+{const _em=enterMap;enterMap=function(){_em();try{if(G&&G.pois)isleGen()}catch(e){}}}
+{const _pg=ACT.poiGo;ACT.poiGo=function(){const p=poiNear();if(p&&p.t==='isle'){G.target=null;startExpedition(p);return}return _pg()}}
+function startExpedition(p){const rnd=mulberry32((p.seed||777)>>>0),W=46,H=38,ri2=(a,b)=>a+Math.floor(rnd()*(b-a+1));const s=mkScene({kind:'island',w:W,h:H,title:p.name||'An uncharted island',sub:'Expedition',bg:'#1f9fca'});
+  fillT(s,0,0,W,H,T.WATER);const land=[],D=new Float32Array(W*H).fill(9);
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const n=Math.sin(x*.45+p.seed%7)*.07+Math.cos(y*.5+p.seed%5)*.06,d=((x-W/2)/(W*.46))**2+((y-H/2)/(H*.43))**2+n;D[y*W+x]=d;if(d<1){setT(s,x,y,d<.7?T.GRASS:T.SAND,0);land.push([x,y,d])}}
+  const ok=(x,y)=>x>1&&y>1&&x<W-2&&y<H-2&&D[y*W+x]<.66;
+  // landing beach at the south
+  const bx=W/2|0;let by=H-2;while(by>0&&s.t[by*W+bx]===T.WATER)by--;
+  // the sites, one per quarter of the island
+  const site=(cx,cy)=>{for(let r=0;r<12;r++)for(let k=0;k<20;k++){const x=Math.round(cx+(rnd()-.5)*r*2),y=Math.round(cy+(rnd()-.5)*r*2);if(ok(x,y)&&ok(x+2,y+2)&&ok(x-2,y-2))return{x,y}}return{x:W/2|0,y:H/2|0}};
+  const SP=site(W*.28,H*.3),RU=site(W*.62,H*.24),CV=site(W*.78,H*.58),DG=site(W*.24,H*.62);
+  const path=new Set(),carve=(a,b)=>{let x=a.x,y=a.y,g=0;while((x!==b.x||y!==b.y)&&g++<400){if(rnd()<.5&&x!==b.x)x+=Math.sign(b.x-x);else if(y!==b.y)y+=Math.sign(b.y-y);else x+=Math.sign(b.x-x);for(const[dx,dy]of[[0,0],[1,0]]){const X=x+dx,Y=y+dy;if(s.t[Y*W+X]===T.GRASS||s.t[Y*W+X]===T.SAND){setT(s,X,Y,T.DIRT,0);path.add(Y*W+X)}}}};
+  const land0={x:bx,y:by-1};carve(land0,SP);carve(land0,RU);carve(SP,RU);carve(RU,CV);carve(land0,CV);carve(land0,DG);carve(DG,SP);
+  const clear=new Set();const clearAt=(c,r)=>{for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++)clear.add((c.y+dy)*W+c.x+dx)};clearAt(SP,3);clearAt(RU,4);clearAt(CV,3);clearAt(DG,2);clearAt({x:bx,y:by-1},2);
+  // jungle
+  const fruit=[];for(const[x,y,d]of land){const i=y*W+x;if(path.has(i)||clear.has(i))continue;const r=rnd();
+    if(d<.72){if(r<.3)obj(s,r<.18?'tree':'palm',x,y,1,1,{tall:true,block:true,lean:rnd()<.5?-1:1});else if(r<.42)obj(s,'plant',x,y,1,1,{block:false})}
+    else if(d<.95&&r<.06)obj(s,'palm',x,y,1,1,{tall:true,block:false,lean:rnd()<.5?-1:1});else if(d>.8&&r<.012)obj(s,'turtle',x,y,1,1,{block:false})}
+  // fruit trees beside the trail
+  for(const i of path){if(fruit.length>=4)break;const x=i%W,y=(i/W)|0;if(rnd()>.15)continue;const t=s.tall.find(o=>(o.k==='tree'||o.k==='palm')&&o.block!==false&&Math.abs(o.x-x)+Math.abs(o.y-y)===1);if(t&&!t.act){fruit.push(t);act(s,t.x+.5,t.y+.9,'Pick fruit',()=>{if(t.picked){toast('Picked clean.');return}t.picked=1;const n=Math.min(4,Math.max(0,cargoFree()));G.cargo.food+=n;mor(1);toast(pick(['Mangoes, sweet and warm from the sun.','Wild oranges. The scurvy-ridden lads fall on them.','Coconuts. Someone shins up for more.','Guavas, a little sour.'])+(n?` +${n} provisions.`:''))},1.3)}}
+  const E=S.exped={p,scene:s,found:[],sick:0};
+  // the spring
+  for(const[dx,dy]of[[0,0],[1,0],[0,1],[1,1]])setT(s,SP.x+dx,SP.y+dy,T.WATER);obj(s,'rock',SP.x-1,SP.y);obj(s,'plant',SP.x+2,SP.y+1,1,1,{block:false});obj(s,'plant',SP.x-1,SP.y+2,1,1,{block:false});
+  act(s,SP.x+1,SP.y+2.3,'Fill the casks at the spring',()=>{if(E.water){toast('The casks are already brimming.');return}E.water=1;const n=Math.min(30,Math.max(0,cargoFree()));G.cargo.water+=n;mor(2);E.found.push('a fresh spring');toast(`Clear, cold water bubbling out of the rocks. +${n} water. The men duck their heads in it.`)},1.5);
+  // overgrown ruins with a carved clue
+  for(let y=RU.y-2;y<=RU.y+2;y++)for(let x=RU.x-3;x<=RU.x+3;x++)if(s.t[y*W+x]!==T.WATER)setT(s,x,y,T.STONE,0);
+  for(const[dx,dy]of[[-3,-2],[3,-2],[-3,2],[3,2],[-1,-2],[1,-2]])obj(s,'rock',RU.x+dx,RU.y+dy);obj(s,'plant',RU.x-2,RU.y,1,1,{block:false});obj(s,'plant',RU.x+2,RU.y+1,1,1,{block:false});obj(s,'altar',RU.x,RU.y,1,1);
+  const DIRS8=[['north',0,-1],['east',1,0],['south',0,1],['west',-1,0]];let best=DIRS8[0],bn=6;{const dx=DG.x-RU.x,dy=DG.y-RU.y;best=Math.abs(dx)>Math.abs(dy)?DIRS8[dx>0?1:3]:DIRS8[dy>0?2:0];bn=Math.abs(dx)+Math.abs(dy)}
+  act(s,RU.x+.5,RU.y+1.4,'Examine the carved altar',()=>{if(!S.treasure){S.treasure={q:{id:p.seed,exped:true,title:p.name},spot:{x:DG.x+.5,y:DG.y+.5},lmN:'the ruined altar',dir:'',paces:bn,clue:`From the altar, ${Math.abs(DG.x-RU.x)} paces ${DG.x<RU.x?'west':'east'}, then ${Math.abs(DG.y-RU.y)} paces ${DG.y<RU.y?'north':'south'}. Dig beneath the stake.`,tries:0,last:null,scene:s,found:false};E.found.push('ruins older than Spain');renderWHud&&renderWHud()}
+    openModal(`<div class="mh"><div><div class="lbl">The ruins</div><h2>A carved altar</h2></div><button class="btn" data-a="close">Close</button></div><div class="mb"><p class="prose">Vines have split the stones, but the carving on the altar is clear: a serpent coiling toward the ${DG.x<RU.x?'west':'east'}, and beneath it a fresher mark, cut with a knife. Someone buried something here, not so long ago, and left directions for a friend who never came.</p><div class="chart">"From the altar, <b>${Math.abs(DG.x-RU.x)} paces ${DG.x<RU.x?'west':'east'}</b>, then <b>${Math.abs(DG.y-RU.y)} paces ${DG.y<RU.y?'north':'south'}</b>. Dig beneath the stake."</div><p class="muted">Walk it out and press Dig here.</p></div>`)},1.5);
+  obj(s,'stake',DG.x,DG.y+1,1,1,{block:false});
+  // the cave
+  for(const[dx,dy]of[[-2,-1],[-1,-2],[0,-2],[1,-2],[2,-1],[-2,0],[2,0]])obj(s,'rock',CV.x+dx,CV.y+dy);for(const[dx,dy]of[[-1,-1],[0,-1],[1,-1],[-1,0],[1,0]])setT(s,CV.x+dx,CV.y+dy,T.DARK,0);
+  act(s,CV.x+.5,CV.y+1.2,'Enter the cave',()=>caveEvent(E),1.5);
+  // wildlife
+  for(let i=0;i<ri2(2,3);i++){const c=pick(land.filter(l=>l[2]<.8&&!s.b[l[1]*W+l[0]]));if(c)addNPC(s,{x:c[0]+.5,y:c[1]+.5,r:5,animal:'goat',speed:1.4,name:'A wild goat',role:'Goat',line:()=>pick(['The goat regards you with yellow contempt.','The goat eats your hat feather.'])})}
+  for(let i=0;i<ri2(1,3);i++){const c=pick(land.filter(l=>l[2]<.7&&!s.b[l[1]*W+l[0]]));if(c)addNPC(s,{x:c[0]+.5,y:c[1]+.5,r:6,animal:'monkey',speed:2,name:'A monkey',role:'Monkey',line:()=>{if(Math.random()<.3&&G.gold>5){const g=Math.min(G.gold,ri(2,12));G.gold-=g;return `The monkey snatches ${g} coins from your purse and vanishes up a tree, shrieking with laughter.`}return pick(['The monkey throws a nut at you.','The monkey screams abuse from a branch.'])}})}
+  obj(s,'rowboat',bx-1,by+1,3,1,{block:false});act(s,bx+.5,by+.4,'Row back to your ship',()=>ACT.islandLeave());s.spawn={x:bx+.5,y:by-.6};
+  startWalk(s,s.spawn);
+  setTimeout(()=>openModal(`<div class="mh"><div><div class="lbl">An expedition ashore</div><h2>${esc(s.title)}</h2></div></div><div class="mb"><p class="prose">The boat grinds onto a beach no chart of yours has ever shown. Beyond the palms the jungle rises steep and green, loud with birds. Old trails wind inland: animal tracks, or something older.</p><p class="muted">Explore the trails. Look for fresh water, fruit, anything worth carrying off. Don't linger: the swamp air breeds fever. Your boat waits on the beach.</p><div class="row"><button class="btn pri" data-a="close">Into the jungle</button></div></div>`),300)}
+function caveEvent(E){if(E.cave){toast('The cave is empty now, except for the bats.');return}E.cave=1;E.found.push('a cave');const r=Math.random(),P0=PL();
+  if(r<.4){const g=ri(500,1400)+G.player.lvl*60;G.gold+=g;addXP(40);let w=Math.random()<.45?rollWeapon(2):null;const wi=w?gainWeapon(w,'In a cave'):null;
+    vig('The Cave',[{bg:'jungle',chars:[CH(P0,.5,{emo:'happy'})],text:'Twenty yards in, by torchlight: a skeleton propped against a sea chest, a rusted cutlass across its knees. Some pirate\'s last stand, or last hiding place.'}],`You prise open the chest: ${fmt(g)} gold in old Spanish coin${wi?`, and ${rarName(wi)}`:''}.`,[{l:'Take it and go',f:()=>''}]);return}
+  if(r<.65){G.player.hp=Math.max(1,G.player.hp-ri(4,10));E.sick+=1;toast('A storm of bats explodes out of the dark. You stumble out bitten and scratched, and something in the cave water smells of fever.');return}
+  if(r<.85){vig('The Cave',[{bg:'jungle',chars:[CH(Object.assign(randomLook('pirates','crew'),{ag:2}),.35,{emo:'scared'}),CH(P0,.68,{flip:true})],name:'A wild-eyed castaway',text:'A ship! A real ship! Three years I\'ve been on this rock, captain. Marooned for losing at cards. I can hand, reef and steer, and I\'ve not touched a drop of rum in three years.'}],'A marooned sailor has been living in the cave.',[
+      {l:'Sign him on',f:()=>{G.ship.crew+=1;try{const h=hx(mkHand('hand'));h.nick='Castaway';h.loy=85;h.trait=Math.random()<.5?'lucky':'yarner';hands().push(h)}catch(e){}mor(2);return 'He weeps when you hand him a tot of rum, then drinks it in one swallow. The crew have a new favourite.'}},
+      {l:'Leave him a pistol and a bottle',f:()=>'He curses you all the way back to the beach.'}]);return}
+  vig('The Cave',[{bg:'jungle',chars:[CH(P0,.5,{emo:'scared'})],text:'Deep in the cave, painted walls: hunters, canoes, great ships with crosses on their sails, and men falling before them. Below, a heap of offerings, gold and green stone, untouched for a hundred years.'}],'An old shrine of the island\'s first people.',[
+    {l:'Take the gold',f:()=>{const g=ri(900,1800);G.gold+=g;mor(-3);E.sick+=2;return `You fill your coat with ${fmt(g)} gold. The crew are very quiet on the walk back, and two of them swear something followed you out.`}},
+    {l:'Leave it be',f:()=>{mor(2);addXP(30);return 'You leave the offerings where they lie. The crew, who are a superstitious lot, think better of you for it.'}}])}
+// treasure from an expedition is smaller than a real treasure map's
+{const _tr=treasureReward;treasureReward=function(mult){if(S.treasure&&S.treasure.q&&S.treasure.q.exped){S.exped&&S.exped.found.push('buried gold');return _tr(mult*.55)}return _tr(mult)}}
+// leaving: fever risk, and the island goes on your chart
+{const _il=ACT.islandLeave;ACT.islandLeave=function(){const E=S.exped;_il();if(!E)return;S.exped=null;E.p.done=true;E.p.explored=G.day;addXP(30);G.survey=(G.survey||0)+60;
+  const pF=(hasOfficer('surgeon')?.12:.3)+E.sick*.15;let sick=0;if(Math.random()<pF){sick=Math.min(ri(1,3)+E.sick,Math.max(0,effCrew()-2));G.ship.sick+=sick}
+  G.expeds=(G.expeds||0)+1;news(`${G.player.name} has charted an unknown island, ${E.p.name}.`);
+  setTimeout(()=>showEvent(`${E.p.name}`,`You row back to the ship as the sun goes down. ${E.found.length?`Found: ${E.found.join(', ')}.`:'The jungle kept its secrets.'} ${sick?`Fever: ${sick} of the shore party come down with the shakes.`:'Nobody caught the fever, thank God.'} The island goes on your chart.`,[{l:'Weigh anchor',f:()=>''}]),500)}}
+{const _ch=ACT.chart;ACT.chart=function(){const T0=S.treasure;if(!T0&&S.exped){toast('No chart for this island. Explore: someone may have left directions.');return}if(T0&&T0.clue){openModal(`<div class="mh"><h2>The carving</h2><button class="btn" data-a="close">Close</button></div><div class="mb"><div class="chart">"${esc(T0.clue)}"</div><p class="muted">${T0.tries?`You have dug ${T0.tries} hole${T0.tries>1?'s':''}.`:''}</p></div>`);return}return _ch()}}
 
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{if(CUT){cutTick(t);requestAnimationFrame(loop);return}
