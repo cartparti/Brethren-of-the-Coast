@@ -3828,7 +3828,7 @@ function fieldEnd(win){if(R.over)return;if(R.campaign&&R.campaign.kind==='libera
 ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
 
 // ================= settings =================
-const VERSION='1.34';
+const VERSION='1.35';
 const SET_DEF={vol:.8,musVol:.6,diff:'normal',autosave:true,view3d:true,shadows:true,shake:true,uiz:1};
 const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(localStorage.getItem('brethren-settings')||'{}')}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem('brethren-settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -5793,101 +5793,113 @@ function shipRows(s){return s._rows}
 function wFree(s,x,y){return !isBlk(s,x,y)&&s.t[y*s.w+x]!==T.RAIL}
 function stationNPC(s,x,y,o){const L=G_crew();const i=(s._ni=(s._ni||0)+1);const look=o.look||L[(i*5+3)%L.length];return addNPC(s,Object.assign({x,y,wander:false,r:1,name:look._n||(look._n=name()),role:'Crew',look,emo:G.morale<30?'angry':G.morale>70?'happy':'neutral'},o))}
 
+// layout rules for every ship: a clear three-tile aisle down the middle, and everything else lined up against the hull
+function shipZones(R,y,hcx){const[x0,x1]=R(y),L=[],Rt=[];for(let x=x0+1;x<=hcx-2;x++)L.push(x);for(let x=x1-1;x>=hcx+2;x--)Rt.push(x);return[L,Rt]} // each side ordered from the hull inwards
+function wPut(s,k,x,y,o={},w=1,h=1){for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)if(!wFree(s,x+dx,y+dy)||(s._res&&s._res.has((x+dx)+','+(y+dy))))return null;return obj(s,k,x,y,w,h,o)}
+function deckPaint(s,R,top,stern,fc,qd,cx,hcx,masts,docked,h){
+  s.under=g=>{for(let y=top+1;y<stern;y++){const[x0,x1]=R(y);for(let x=x0+1;x<x1;x++){const X=x*TS,Y=y*TS;
+      if(y<=fc||y>=qd)PX(g,X,Y,TS,TS,'rgba(255,226,170,.13)');
+      for(let i=0;i<4;i++){const v=hh(x,y,i+40);if(v%3===0)PX(g,X+i*4,Y+(v>>4)%14,3,1,'rgba(60,34,14,.55)');if(v%5===0)PH(g,X+i*4+1,Y+(v>>6)%15,'rgba(40,22,8,.6)')}
+      if(hh(x,y,77)%9===0)PX(g,X+(hh(x,y,78)%10),Y+(hh(x,y,79)%10),5,4,'rgba(90,60,30,.18)')}}
+    PX(g,(hcx-1)*TS,(fc+1)*TS,3*TS,(qd-fc-1)*TS,'rgba(255,240,210,.05)');
+    for(const by of[fc+1,qd]){const[x0,x1]=R(by);const up=by===fc+1;PX(g,(x0+1)*TS,by*TS-(up?0:3),(x1-x0-1)*TS,3,'rgba(30,14,4,.5)');PX(g,(x0+1)*TS,by*TS+(up?-1:0),(x1-x0-1)*TS,1,'rgba(255,236,190,.55)');
+      for(let k=0;k<2;k++)PX(g,(hcx-1)*TS+2,by*TS+(up?3+k*4:-6-k*4),3*TS-4,2,'rgba(60,34,14,.5)')}
+    for(let y=top;y<=stern;y++){const[x0,x1]=R(y);PX(g,x0*TS-3,y*TS,3,TS,'rgba(255,255,255,'+(.25+(hh(y,1,3)%4)/12)+')');PX(g,(x1+1)*TS,y*TS,7,TS,'rgba(0,30,50,.22)');PX(g,(x1+1)*TS+((hh(y,2,5)%3)),y*TS+(hh(y,3,5)%10),3,2,'rgba(255,255,255,.5)')}
+    for(let i=0;i<5;i++){const yy=(stern+1)*TS+i*5+3;PX(g,cx*TS-10-i*4,yy,6,1.5,'rgba(255,255,255,.45)');PX(g,cx*TS+4+i*4,yy,6,1.5,'rgba(255,255,255,.45)')}
+    PX(g,hcx*TS+5,(top-4)*TS,6,4*TS+4,'#5a3418');PX(g,hcx*TS+6,(top-4)*TS,2,4*TS+4,'#8a5a30');
+    g.strokeStyle='rgba(50,30,15,.6)';g.lineWidth=.7;for(const my of masts){const[x0,x1]=R(my);g.beginPath();for(const[tx,ty]of[[x0,my+2],[x1,my+2],[x0,my-1],[x1,my-1]]){g.moveTo(hcx*TS+8,my*TS+8);g.lineTo(tx*TS+8,ty*TS)}g.stroke()}
+    g.beginPath();g.moveTo(hcx*TS+8,(top-4)*TS);g.lineTo(hcx*TS+8,masts[0]*TS+8);g.stroke();
+    if(docked){PX(g,0,0,3*TS,h*TS,'#a8723e');for(let y=0;y<h;y++)PX(g,0,y*TS+15,3*TS,1,'#7a4a24')}};
+  s.over=g=>{for(const[lx,ly]of s._sternL||[]){const X=lx*TS,Y=ly*TS;const gr=g.createRadialGradient(X,Y,1,X,Y,18);gr.addColorStop(0,'rgba(255,200,110,.45)');gr.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=gr;g.fillRect(X-18,Y-18,36,36);PX(g,X-2,Y-3,4,5,'#3a2414');PX(g,X-1,Y-2,2,3,'#ffd68a')}
+    for(const o of s.objs)if(o.k==='cannon'){const[x0,x1]=R(o.y);const xr=o.dir<0?x0:x1;PX(g,xr*TS+4,o.y*TS+3,8,10,'#2a1a0e');PX(g,xr*TS+4,o.y*TS+3,8,1.5,'#8a5a30')}}}
+
 genDeck=function(docked){const sh=G.ship,[SW,SL,nm]=WDIM[sh.type]||WDIM.sloop,st=shipStats(),w=SW+(docked?14:12),h=SL+8;
   const s=mkScene({kind:'deck',docked,w,h,title:sh.name,sub:`${SHIPS[sh.type].n} · ${docked?'moored at '+PORTMAP[S.port].name:'at sea'}`,bg:'#1f9fca'});fillT(s,0,0,w,h,T.WATER);
   const cx=docked?w/2+1:w/2,top=5;if(docked)fillT(s,0,0,3,h,T.PLANK,0);const rows=shipHull(s,SW,SL,cx,top,T.DECK);s._rows=rows;s._top=top;const hcx=Math.floor(cx-.5);
-  const R=y=>rows[y-top],fc=top+Math.max(3,Math.round(SL*.17)),qd=top+Math.round(SL*.7),stern=top+SL-1;s._fc=fc;s._qd=qd;s._cx=cx;
-  const masts=MASTT[nm].map(t=>top+Math.floor(SL*t));s._masts=masts;
-  // painting: plank seams, raised forecastle and quarterdeck, foam along the hull, bowsprit
-  s.under=g=>{for(let y=top+1;y<stern;y++){const[x0,x1]=R(y);for(let x=x0+1;x<x1;x++){const X=x*TS,Y=y*TS;
-      if(y<=fc||y>=qd)PX(g,X,Y,TS,TS,'rgba(255,226,170,.13)');
-      for(let i=0;i<4;i++){const v=hh(x,y,i+40);if(v%3===0)PX(g,X+i*4,Y+(v>>4)%14,3,1,'rgba(60,34,14,.55)');if(v%5===0){PH(g,X+i*4+1,Y+(v>>6)%15,'rgba(40,22,8,.6)')}}
-      if(hh(x,y,77)%9===0)PX(g,X+(hh(x,y,78)%10),Y+(hh(x,y,79)%10),5,4,'rgba(90,60,30,.18)')}}
-    for(const by of[fc+1,qd]){const[x0,x1]=R(by);const raisedAbove=by===fc+1;PX(g,(x0+1)*TS,by*TS-(raisedAbove?0:3),(x1-x0-1)*TS,3,'rgba(30,14,4,.5)');PX(g,(x0+1)*TS,by*TS+(raisedAbove?-1:0),(x1-x0-1)*TS,1,'rgba(255,236,190,.55)');
-      for(let k=0;k<2;k++)PX(g,(hcx)*TS+2,by*TS+(raisedAbove?3+k*4:-6-k*4),12,2,'rgba(60,34,14,.5)')}
-    for(let y=top;y<=stern;y++){const[x0,x1]=R(y);PX(g,x0*TS-3,y*TS,3,TS,'rgba(255,255,255,'+(.25+(hh(y,1,3)%4)/12)+')');PX(g,(x1+1)*TS,y*TS,7,TS,'rgba(0,30,50,.22)');PX(g,(x1+1)*TS+((hh(y,2,5)%3)),y*TS+(hh(y,3,5)%10),3,2,'rgba(255,255,255,.5)')}
-    for(let i=0;i<5;i++){const yy=(stern+1)*TS+i*5+3;PX(g,cx*TS-10-i*4,yy,6,1.5,'rgba(255,255,255,.45)');PX(g,cx*TS+4+i*4,yy,6,1.5,'rgba(255,255,255,.45)')}
-    PX(g,Math.floor(cx-.5)*TS+5,(top-4)*TS,6,4*TS+4,'#5a3418');PX(g,Math.floor(cx-.5)*TS+6,(top-4)*TS,2,4*TS+4,'#8a5a30');
-    g.strokeStyle='rgba(50,30,15,.6)';g.lineWidth=.7;for(const my of masts){const[x0,x1]=R(my);g.beginPath();g.moveTo(hcx*TS+8,my*TS+8);g.lineTo(x0*TS+8,(my+2)*TS);g.moveTo(hcx*TS+8,my*TS+8);g.lineTo(x1*TS+8,(my+2)*TS);g.moveTo(hcx*TS+8,my*TS+8);g.lineTo(x0*TS+8,(my-1)*TS);g.moveTo(hcx*TS+8,my*TS+8);g.lineTo(x1*TS+8,(my-1)*TS);g.stroke()}
-    g.beginPath();g.moveTo(hcx*TS+8,(top-4)*TS);g.lineTo(hcx*TS+8,masts[0]*TS+8);g.stroke();
-    if(docked){PX(g,0,0,3*TS,h*TS,'#a8723e');for(let y=0;y<h;y++)PX(g,0,y*TS+15,3*TS,1,'#7a4a24')}};
-  s.over=g=>{for(const[lx,ly]of s._sternL||[]){const X=lx*TS,Y=ly*TS;const gr=g.createRadialGradient(X,Y,1,X,Y,18);gr.addColorStop(0,'rgba(255,200,110,.45)');gr.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=gr;g.fillRect(X-18,Y-18,36,36);PX(g,X-2,Y-3,4,5,'#3a2414');PX(g,X-1,Y-2,2,3,'#ffd68a')}for(const o of s.objs)if(o.k==='cannon'){const[x0,x1]=R(o.y);const xr=o.dir<0?x0:x1;PX(g,xr*TS+4,o.y*TS+3,8,10,'#2a1a0e');PX(g,xr*TS+4,o.y*TS+3,8,1.5,'#8a5a30')}};
-  for(const my of masts){obj(s,'mast',hcx,my,1,1,{tall:true,span:SW-1,furl:docked});for(const dx of[-1,1])if(wFree(s,hcx+dx,my+1))obj(s,'coil',hcx+dx,my+1,1,1,{block:false});const[x0,x1]=R(my);if(wFree(s,x0+1,my))obj(s,'pinrail',x0+1,my,1,1,{block:false});if(wFree(s,x1-1,my))obj(s,'pinrail',x1-1,my,1,1,{block:false})}
+  const R=y=>rows[y-top],Z=y=>shipZones(R,y,hcx),fc=top+Math.max(3,Math.round(SL*.17)),qd=top+Math.round(SL*.7),stern=top+SL-1;s._fc=fc;s._qd=qd;s._cx=cx;s._res=new Set();
+  const masts=MASTT[nm].map(t=>top+Math.floor(SL*t));s._masts=masts;deckPaint(s,R,top,stern,fc,qd,cx,hcx,masts,docked,h);
+  // the gangway row stays clear when moored
+  const gy=Math.round((fc+qd)/2)+(masts.includes(Math.round((fc+qd)/2))?1:0);if(docked){for(const x of Z(gy)[0])s._res.add(x+','+gy)}
+  // masts on the centre line; their lines coiled beside them, pin rails on the bulwarks
+  for(const my of masts){obj(s,'mast',hcx,my,1,1,{tall:true,span:SW-1,furl:docked});for(const dx of[-1,1])obj(s,'coil',hcx+dx,my+1,1,1,{block:false});const[L,Rt]=Z(my);if(L[0])wPut(s,'pinrail',L[0],my,{block:false});if(Rt[0])wPut(s,'pinrail',Rt[0],my,{block:false})}
   // guns along the waist, two rows apart, then on the quarterdeck if there are more
-  let n=Math.floor(st.guns/2);const gunRows=[];for(let y=fc+1;y<qd&&gunRows.length<n;y+=2)if(!masts.includes(y))gunRows.push(y);for(let y=qd+1;y<stern-2&&gunRows.length<n;y+=2)gunRows.push(y);
-  for(const y of gunRows){const[x0,x1]=R(y);obj(s,'cannon',x0+1,y,1,1,{dir:-1});obj(s,'cannon',x1-1,y,1,1,{dir:1})}
-  // the helm and the stern
-  const helmY=stern-3;obj(s,'helm',hcx,helmY,1,1,{act:docked?'Cast off':'Take the helm',fn:()=>{if(docked){ACT.leavePort()}else closeWalk()}});
-  if(wFree(s,hcx,stern-1))obj(s,'flagpole',hcx,stern-1,1,1,{tall:true,block:false,color:'player'});
-  {const[x0,x1]=R(stern-1);s._sternL=[[x0+1.2,stern-.6],[x1-.2,stern-.6]];if(SW>=9){if(wFree(s,x0+1,stern-1))obj(s,'bench',x0+1,stern-1,1,1);if(wFree(s,x1-1,stern-1))obj(s,'bench',x1-1,stern-1,1,1)}}
-  // the forecastle: bell, anchors, the galley chimney, chickens
-  {let by=fc;if(!wFree(s,hcx+1,by))by--;obj(s,'bell',hcx+1,by,1,1,{act:'Ring the ship\'s bell',ay:by+1.5,ax:hcx+1.5,fn:()=>{log('DING. DING. The watch changes.');G.morale=clamp(G.morale+.5,0,100)}})}
-  {const ay=top+Math.max(2,Math.round(SL*.1));const[x0,x1]=R(ay);if(x1-x0>=4){if(wFree(s,x0+1,ay))obj(s,'anchor',x0+1,ay,1,1);if(wFree(s,x1-1,ay))obj(s,'anchor',x1-1,ay,1,1)}}
-  {const cy=fc;const[x0,x1]=R(cy);if(wFree(s,x0+1,cy))obj(s,'coop',x0+1,cy,1,1,{act:'Chicken coop',fn:()=>talkFlavor('Chicken coop',pick(['Three hens and a cockerel who thinks he is the captain. Fresh eggs, some days.','The hens have stopped laying. The cook is sharpening his knife and looking thoughtful.','A hen escapes, runs the length of the deck, and is cheered by the whole watch before she is caught.']))});if(wFree(s,x1-1,cy))obj(s,'kegs',x1-1,cy,1,1)}
-  // the waist: hatches, capstan, boats, water butts
+  const n=Math.floor(st.guns/2),gunRows=[];for(let y=fc+1;y<qd&&gunRows.length<n;y+=2)if(!masts.includes(y)&&Z(y)[0].length)gunRows.push(y);for(let y=qd+1;y<stern-2&&gunRows.length<n;y+=2)if(Z(y)[0].length)gunRows.push(y);
+  for(const y of gunRows){const[L,Rt]=Z(y);wPut(s,'cannon',L[0],y,{dir:-1});wPut(s,'cannon',Rt[0],y,{dir:1})}
+  // the quarterdeck: wheel on the centre line, flag and lanterns at the taffrail
+  const helmY=stern-3;obj(s,'helm',hcx,helmY,1,1,{act:docked?'Cast off':'Take the helm',ax:hcx+.5,ay:helmY-.5,fn:()=>{if(docked){ACT.leavePort()}else closeWalk()}});
+  obj(s,'flagpole',hcx,stern-1,1,1,{tall:true,block:false,color:'player'});
+  {const[x0,x1]=R(stern-1);s._sternL=[[x0+1.2,stern-.6],[x1-.2,stern-.6]];const[L,Rt]=Z(stern-1);if(L[0])wPut(s,'bench',L[0],stern-1);if(Rt[0])wPut(s,'bench',Rt[0],stern-1)}
+  {const[L]=Z(qd+1);if(L[0]&&!gunRows.includes(qd+1))wPut(s,'chest',L[0],qd+1)}
+  // the forecastle: bell, coop and kegs against the bulwarks, anchors lashed at the bow
+  {let by=fc;while(by<qd&&(!Z(by)[0].length||gunRows.includes(by)))by++;const[L,Rt]=Z(by);wPut(s,'bell',L[0],by,{act:'Ring the ship\'s bell',ax:L[0]+1.5,ay:by+.5,fn:()=>{log('DING. DING. The watch changes.');G.morale=clamp(G.morale+.5,0,100)}});
+    if(Rt[0])wPut(s,'coop',Rt[0],by,{act:'Chicken coop',ax:Rt[0]-.5,ay:by+.5,fn:()=>talkFlavor('Chicken coop',pick(['Three hens and a cockerel who thinks he is the captain. Fresh eggs, some days.','The hens have stopped laying. The cook is sharpening his knife and looking thoughtful.','A hen escapes, runs the length of the deck, and is cheered by the whole watch before she is caught.']))})}
+  for(let y=top+1;y<fc;y++){const[L,Rt]=Z(y);if(L[0]&&Rt[0]){obj(s,'anchor',L[0],y,1,1,{block:false});obj(s,'anchor',Rt[0],y,1,1,{block:false});break}}
+  // the waist: hatches in the aisle, capstan aft of the mainmast, stores in tidy pairs against the bulwarks
   const midY=masts.length>1?Math.round((masts[0]+masts[1])/2):masts[0]+3;let hy=midY;while(isBlk(s,hcx,hy)||masts.includes(hy))hy++;
   obj(s,'grate',hcx,hy,1,1,{block:false,act:'Go below',ax:hcx+.5,ay:hy+.5,r:1,fn:()=>enterBelow(docked)});
-  {const gy=masts.length>2?Math.round((masts[1]+masts[2])/2):Math.min(qd-1,masts[masts.length-1]+3);if(gy!==hy&&!isBlk(s,hcx,gy)&&!masts.includes(gy))obj(s,'grate',hcx,gy,1,1,{block:false})}
-  {let cy=qd-1;while(cy>fc&&(isBlk(s,hcx,cy)||masts.includes(cy)))cy--;if(cy>hy+1)obj(s,'capstan',hcx,cy,1,1)}
-  if(SW>=9){for(let y=hy+2;y<qd-2;y++){if([0,1].every(dy=>[-1,0,1].every(dx=>!isBlk(s,hcx+dx,y+dy)&&!masts.includes(y+dy)))){obj(s,'rowboat',hcx-1,y,3,2);break}}}
-  for(let y=fc+1;y<qd;y++){const[x0,x1]=R(y);if(gunRows.includes(y)||masts.includes(y))continue;const sideK=['barrel','crate','shot','barrel','kegs','sack'][hh(y,4,9)%6];if(hh(y,5,9)%3!==0){if(wFree(s,x0+1,y))obj(s,sideK,x0+1,y)}else if(wFree(s,x1-1,y))obj(s,sideK==='shot'?'barrel':sideK,x1-1,y)}
-  // stations: helmsman, lookout, a gunner, the bosun; then the rest of the watch
-  const cl=crewLine;if(!docked)stationNPC(s,hcx+1.5,helmY+.6,{role:'Helmsman',name:'Helmsman',line:()=>pick([`Steady as she goes. Wind's ${G.calmUntil>G.t?'dead calm':'out of the '+compass(G.wind)}.`,'She answers the wheel like a lady tonight, captain.','Give me a heading and I\'ll hold it through hell.'])});
-  {const ly=top+1;stationNPC(s,hcx+.5,ly+.6,{role:'Lookout',line:()=>pick(['Nothing but sea and sky, captain.','Sail ho! ...No. Cloud. Sorry, captain.','I can smell land. Don\'t ask me how.','Dolphins off the bow! That\'s good luck, that is.'])})}
-  if(gunRows.length){const gy=gunRows[Math.floor(gunRows.length/2)],[x0]=R(gy);stationNPC(s,x0+2.5,gy+.6,{role:'Gunner',flip:true,line:()=>pick([`${st.guns} guns, captain, and every one of them loaded and dry.`,`${Math.floor(G.cargo.shot)} rounds of shot below. ${G.cargo.shot<st.guns*3?'Not enough for a long fight.':'Plenty for a long fight.'}`,'Run out the guns and let them see our teeth.'])})}
-  {let by=qd-2;stationNPC(s,hcx-.5,by+.6,{role:'Bosun',line:cl})}
-  {const looks=G_crew(),k=Math.min(8,Math.ceil(G.ship.crew/6));for(let i=0;i<k;i++)for(let t=0;t<40;t++){const y=fc+1+Math.floor(Math.random()*(qd-fc-1)),[x0,x1]=R(y),x=x0+1+Math.floor(Math.random()*Math.max(1,x1-x0-1));if(!isBlk(s,x,y)){addNPC(s,{x:x+.5,y:y+.5,r:3,name:looks[(i+4)%looks.length]._n||(looks[(i+4)%looks.length]._n=name()),role:'Crew',look:looks[(i+4)%looks.length],emo:G.morale<30?'angry':G.morale>70?'happy':'neutral',line:cl});break}}}
-  for(const o of G.officers){for(let t=0;t<40;t++){const y=top+2+Math.floor(Math.random()*(SL-4)),[x0,x1]=R(y),x=x0+1+Math.floor(Math.random()*Math.max(1,x1-x0-1));if(!isBlk(s,x,y)){addNPC(s,{x:x+.5,y:y+.5,r:3,name:o.name,role:CLASSES[o.cls].n,look:o.look,weapon:officerBlade(o),emo:o.hp<o.maxhp*.4?'hurt':'neutral',line:()=>officerLine(o)});break}}}
-  if(docked){const gy=Math.round((fc+qd)/2)+(masts.includes(Math.round((fc+qd)/2))?1:0);const x0=R(gy)[0];for(let x=3;x<=x0;x++)setT(s,x,gy,T.PLANK,0);act(s,1.5,gy+.5,'Go ashore',()=>enterTown(S.port,'ship'),1.5);s.spawn={x:x0+1.5,y:gy+.5}}else s.spawn={x:hcx+.5,y:helmY-1.5};
-  s.hatchAt={x:hcx+.5,y:hy+1.4};return s};
+  {const g2=masts.length>2?Math.round((masts[1]+masts[2])/2):Math.min(qd-1,masts[masts.length-1]+3);if(g2!==hy&&!masts.includes(g2))obj(s,'grate',hcx,g2,1,1,{block:false})}
+  {let cy=qd-1;while(cy>hy+1&&(isBlk(s,hcx,cy)||masts.includes(cy)||s.objs.some(o=>o.k==='grate'&&o.y===cy)))cy--;if(cy>hy+1)obj(s,'capstan',hcx,cy,1,1)}
+  const PAT=['barrel','barrel',null,'crate','crate',null,'kegs','shot',null];let pi=0;
+  for(let y=fc+1;y<qd;y++){if(gunRows.includes(y)||masts.includes(y))continue;const[L,Rt]=Z(y);const k=PAT[pi++%PAT.length];if(!k)continue;if(L[0])wPut(s,k,L[0],y);if(Rt[0])wPut(s,k==='shot'?'barrel':k,Rt[0],y)}
+  // stations: helmsman behind the wheel, lookout in the bows, a gunner and the bosun at the aisle's edge
+  const cl=crewLine;if(!docked)stationNPC(s,hcx+.5,helmY+1.2,{role:'Helmsman',name:'Helmsman',view:'b',line:()=>pick([`Steady as she goes. Wind's ${G.calmUntil>G.t?'dead calm':'out of the '+compass(G.wind)}.`,'She answers the wheel like a lady tonight, captain.','Give me a heading and I\'ll hold it through hell.'])});
+  stationNPC(s,hcx+.5,top+1.7,{role:'Lookout',line:()=>pick(['Nothing but sea and sky, captain.','Sail ho! ...No. Cloud. Sorry, captain.','I can smell land. Don\'t ask me how.','Dolphins off the bow! That\'s good luck, that is.'])});
+  if(gunRows.length){const gyy=gunRows[Math.floor(gunRows.length/2)];stationNPC(s,hcx-.6,gyy+.6,{role:'Gunner',flip:true,line:()=>pick([`${st.guns} guns, captain, and every one of them loaded and dry.`,`${Math.floor(G.cargo.shot)} rounds of shot below. ${G.cargo.shot<st.guns*3?'Not enough for a long fight.':'Plenty for a long fight.'}`,'Run out the guns and let them see our teeth.'])})}
+  stationNPC(s,hcx+1.6,qd-1.4,{role:'Bosun',line:cl});
+  {const looks=G_crew(),k=Math.min(5,Math.ceil(G.ship.crew/10));for(let i=0;i<k;i++)for(let t=0;t<40;t++){const y=t<20?fc+1+Math.floor((i+.5)*(qd-fc-1)/k)+(t>>1)%3:fc+1+Math.floor(Math.random()*(qd-fc-1)),x=t<20?(i%2?hcx+1:hcx-1):hcx-1+Math.floor(Math.random()*3);if(!isBlk(s,x,y)){const L=looks[(i+4)%looks.length];addNPC(s,{x:x+.5,y:y+.5,r:2,name:L._n||(L._n=name()),role:'Crew',look:L,emo:G.morale<30?'angry':G.morale>70?'happy':'neutral',line:cl});break}}}
+  for(const o of G.officers){for(let t=0;t<40;t++){const y=fc+1+Math.floor(Math.random()*(stern-fc-2)),x=hcx-1+Math.floor(Math.random()*3);if(!isBlk(s,x,y)){addNPC(s,{x:x+.5,y:y+.5,r:2,name:o.name,role:CLASSES[o.cls].n,look:o.look,weapon:officerBlade(o),emo:o.hp<o.maxhp*.4?'hurt':'neutral',line:()=>officerLine(o)});break}}}
+  if(docked){const x0=R(gy)[0];for(let x=3;x<=x0;x++)setT(s,x,gy,T.PLANK,0);act(s,1.5,gy+.5,'Go ashore',()=>enterTown(S.port,'ship'),1.5);s.spawn={x:x0+1.5,y:gy+.5}}else s.spawn={x:hcx+.5,y:helmY-1.5};
+  s.hatchAt={x:hcx+.5,y:hy+1.5};delete s._res;return s};
 
-genBelow=function(docked){const sh=G.ship,[SW,SL0,nm]=WDIM[sh.type]||WDIM.sloop,slots=sh.modules.length,SL=Math.max(SL0,slots*4+12),st=shipStats(),w=SW+4,h=SL+4;
+genBelow=function(docked){const sh=G.ship,[SW,SL0]=WDIM[sh.type]||WDIM.sloop,slots=sh.modules.length,SL=Math.max(SL0,slots*4+12),st=shipStats(),w=SW+4,h=SL+4;
   const s=mkScene({kind:'below',docked,w,h,title:sh.name,sub:'Below decks',bg:'#0c0705',voidC:'#0c0705'});fillT(s,0,0,w,h,T.VOID);const cx=w/2,top=2;const rows=shipHull(s,SW,SL,cx,top,T.DARK);s._rows=rows;s._top=top;
-  const R=y=>rows[y-top],hcx=Math.floor(cx-.5),stern=top+SL-1,r0=top+3,cabin=stern-6,per=Math.max(3,Math.floor((cabin-r0)/Math.max(1,slots)));s.lanterns=[];s.signs=[];s.posts=[];
-  const wide=SW>=9,wall=y=>{const[x0,x1]=R(y);for(let x=x0;x<=x1;x++)if(x<hcx-1||x>hcx+1)setT(s,x,y,T.RAIL)};
-  const lantern=(y,x=hcx)=>{if(!isBlk(s,x,y)){obj(s,'lantern',x,y,1,1,{block:false});s.lanterns.push({x:x+.5,y:y+.5})}};
-  const sides=(y,k,o={},inner=false)=>{const[x0,x1]=R(y);const put=(x,oo)=>{if(wFree(s,x,y))obj(s,k,x,y,1,1,oo)};put(x0+1,o);put(x1-1,Object.assign({},o,o.dir?{dir:-o.dir}:{}));if(inner&&wide&&x1-x0>=8){put(x0+2,o);put(x1-2,Object.assign({},o,o.dir?{dir:-o.dir}:{}))}};
-  // the cable tier in the bow
-  {const y=top+1;const[x0,x1]=R(y+1);if(wFree(s,hcx,y+1))obj(s,'coil',hcx,y+1,1,1,{block:false});if(x1-x0>=3){if(wFree(s,x0+1,y+1))obj(s,'sack',x0+1,y+1);if(wFree(s,x1-1,y+1))obj(s,'barrel',x1-1,y+1)}lantern(r0-1)}
-  sh.modules.forEach((m,i)=>{const y0=r0+i*per,y1=Math.min(cabin-1,y0+per-1);wall(y0);const ys=y0+1;
-    s.signs.push({x:hcx+.5,y:y0,text:m?MODROOM[m]:'Empty berth'});
-    const mid=Math.min(y1,ys+Math.floor((y1-ys)/2)+1);
-    for(let y=ys;y<=y1;y++){
-      if(m==='battery'){sides(y,'cannon',{dir:-1});if(wide&&y%2===0)sides(y,'shot',{},true)}
-      else if(m==='hold'){const fr=Math.max(.45,cargoUsed()/Math.max(1,st.cargo))+.2;const[x0,x1]=R(y);for(let x=x0+1;x<x1;x++)if((x<hcx-1||x>hcx+1)&&Math.random()<fr)obj(s,['crate','barrel','sack','crate'][hh(x,y,13)%4],x,y)}
-      else if(m==='quarters'){sides(y,'hammock',{block:false});if(wide)sides(y,'chest',{},true)}
-      else if(m==='galley'){if(y===ys){const[x0,x1]=R(y);if(wFree(s,x0+1,y)&&wFree(s,x0+2,y)&&x0+2<hcx-1)obj(s,'stove',x0+1,y,2,1);else if(wFree(s,x0+1,y))obj(s,'stove',x0+1,y,1,1);if(wFree(s,x1-1,y))obj(s,'barrel',x1-1,y)}else{const[x0,x1]=R(y);if(wFree(s,x0+1,y))obj(s,'sack',x0+1,y);if(wFree(s,x1-1,y))obj(s,'table',x1-1,y)}}
-      else if(m==='sickbay')sides(y,'cot',{});
-      else if(m==='magazine'){sides(y,'kegs',{});if(wide)sides(y,'shot',{},true)}
-      else if(m==='planking')sides(y,'timber',{},true);else if(m==='canvas')sides(y,'sails',{},true);
-      else if(m==='carpenter'){if(y===ys){const[x0,x1]=R(y);if(wFree(s,x0+1,y)&&wFree(s,x0+2,y)&&x0+2<hcx-1)obj(s,'workbench',x0+1,y,2,1);if(wFree(s,x1-1,y))obj(s,'timber',x1-1,y)}else sides(y,'timber',{})}
-      else if(m==='armory'){const[x0,x1]=R(y);if(wFree(s,x0+1,y))obj(s,'swords',x0+1,y);if(wFree(s,x1-1,y))obj(s,y%2?'guns':'chest',x1-1,y)}
-      else if(!m&&y===ys+1)sides(y,'sack',{})}
+  const R=y=>rows[y-top],hcx=Math.floor(cx-.5),Z=y=>shipZones(R,y,hcx),stern=top+SL-1,r0=top+3,cabin=stern-6,per=Math.max(4,Math.floor((cabin-r0)/Math.max(1,slots)));s.lanterns=[];s.signs=[];s.posts=[];
+  const wall=y=>{const[x0,x1]=R(y);for(let x=x0;x<=x1;x++)if(x<hcx-1||x>hcx+1)setT(s,x,y,T.RAIL)};
+  const lantern=(y,x=hcx)=>{obj(s,'lantern',x,y,1,1,{block:false});s.lanterns.push({x:x+.5,y:y+.5})};
+  // place k on both sides: col 0 is against the hull, higher cols step towards the aisle
+  const both=(y,k,col=0,o={})=>{const[L,Rt]=Z(y);if(L[col]!=null)wPut(s,k,L[col],y,o);if(Rt[col]!=null)wPut(s,k,Rt[col],y,Object.assign({},o,o.dir?{dir:-o.dir}:{}))};
+  obj(s,'coil',hcx,top+1,1,1,{block:false});lantern(r0-1);
+  sh.modules.forEach((m,i)=>{const y0=r0+i*per,y1=Math.min(cabin-1,y0+per-1);wall(y0);const ys=y0+1,nR=y1-ys+1,mid=ys+Math.floor(nR/2);s.signs.push({x:hcx+.5,y:y0,text:m?MODROOM[m]:'Empty berth'});
+    for(let y=ys;y<=y1;y++){const r=y-ys,[L,Rt]=Z(y),inner=Math.max(L.length,Rt.length)-1;
+      if(m==='battery'){both(y,'cannon',0,{dir:-1});if(inner>=1&&r%2===1)both(y,'shot',1)}
+      else if(m==='hold'){const fill=Math.max(.45,cargoUsed()/Math.max(1,st.cargo));if(r<Math.ceil(nR*fill)||r===0)for(let c=0;c<=inner;c++)both(y,['crate','barrel','sack','crate'][(c+r)%2===0?0:1+(c%3)],c)}
+      else if(m==='quarters'){both(y,'hammock',0,{block:false});if(inner>=1&&r%2===0)both(y,'chest',1)}
+      else if(m==='galley'){if(r===0){if(L[0]!=null)wPut(s,'stove',L[0],y);if(Rt[0]!=null)wPut(s,'barrel',Rt[0],y)}else if(r===1){if(L[0]!=null)wPut(s,'barrel',L[0],y);if(Rt[0]!=null)wPut(s,'table',Rt[0],y)}else both(y,'sack',0)}
+      else if(m==='sickbay'){both(y,'cot',0);if(inner>=1&&r===nR-1)both(y,'chest',1)}
+      else if(m==='magazine'){both(y,'kegs',0);if(inner>=1&&r%2===0)both(y,'shot',1)}
+      else if(m==='planking'){both(y,'timber',0);if(inner>=1&&r%2===0)both(y,'timber',1)}
+      else if(m==='canvas'){both(y,'sails',0);if(inner>=1&&r%2===0)both(y,'sails',1)}
+      else if(m==='carpenter'){if(r===0){if(L[0]!=null)wPut(s,'workbench',L[0],y);if(Rt[0]!=null)wPut(s,'timber',Rt[0],y)}else both(y,'timber',0)}
+      else if(m==='armory'){if(L[0]!=null)wPut(s,'swords',L[0],y);if(Rt[0]!=null)wPut(s,r%2?'chest':'guns',Rt[0],y)}
+      else if(!m&&r===1)both(y,'sack',0)}
     if(m!=='magazine')lantern(mid);
-    // people at work
-    const[mx0,mx1]=R(mid);
-    if(m==='galley')stationNPC(s,hcx-.5,ys+1.6,{role:'Cook',line:()=>pick(['Burgoo again tonight, captain. Same as last night. Same as tomorrow.','The weevils in the biscuit are the only fresh meat we\'ve got.',`Food for ${Math.floor(G.cargo.food/(G.ship.crew/10||1))} days, if nobody\'s greedy.`,'Taste this. No? Wise man.'])});
-    if(m==='battery'&&y1>ys)stationNPC(s,mx0+2.5,mid+.6,{role:'Gun captain',flip:true,line:()=>pick(['We drill twice a day. Three broadsides in five minutes, or no rum.','Mind the breeching ropes, captain. A loose gun will kill a man faster than the enemy.'])});
-    if(m==='quarters'){let k=0;for(const o of s.objs)if(o.k==='hammock'&&o.y>=ys&&o.y<=y1&&k<2&&Math.random()<.7){addNPC(s,{x:o.x+.5,y:o.y+.6,wander:false,pose:'down',name:name(),role:'Off watch',look:G_crew()[(k*3+7)%16],emo:'happy',line:()=>pick(['Zzz... five more minutes, mother...','Is it my watch already? It can\'t be my watch.','Mmf. Wake me if we\'re sinking. Or if there\'s rum.'])});k++}}
+    if(m==='galley')stationNPC(s,hcx-.6,ys+.6,{role:'Cook',line:()=>pick(['Burgoo again tonight, captain. Same as last night. Same as tomorrow.','The weevils in the biscuit are the only fresh meat we\'ve got.',`Food for ${Math.floor(G.cargo.food/(G.ship.crew/10||1))} days, if nobody\'s greedy.`,'Taste this. No? Wise man.'])});
+    if(m==='battery')stationNPC(s,hcx-.6,mid+.6,{role:'Gun captain',flip:true,line:()=>pick(['We drill twice a day. Three broadsides in five minutes, or no rum.','Mind the breeching ropes, captain. A loose gun will kill a man faster than the enemy.'])});
+    if(m==='quarters'){let k=0;for(const o of s.objs)if(o.k==='hammock'&&o.y>=ys&&o.y<=y1&&k<2&&(o.y+o.x)%2===0){addNPC(s,{x:o.x+.5,y:o.y+.6,wander:false,pose:'down',name:name(),role:'Off watch',look:G_crew()[(k*3+7)%16],emo:'happy',line:()=>pick(['Zzz... five more minutes, mother...','Is it my watch already? It can\'t be my watch.','Mmf. Wake me if we\'re sinking. Or if there\'s rum.'])});k++}}
     if(m==='sickbay'){let k=0;for(const o of s.objs)if(o.k==='cot'&&o.y>=ys&&o.y<=y1&&k<Math.min(G.ship.sick,6)){addNPC(s,{x:o.x+.5,y:o.y+.7,wander:false,pose:'down',name:name(),role:'Sick sailor',look:G_crew()[k%16],emo:'hurt',line:()=>pick(['Water... please...','Tell my mother... I\'m fine.','Is it the scurvy, captain? Am I losing my teeth?']),talk:true});k++}}
-    if(m)act(s,cx,ys+.9,MODROOM[m],()=>talkFlavor(MODROOM[m],roomText(m)),1.2)});
-  // masts come down through the deck to the keel
-  const below0=slots?r0+slots*per:r0;for(const t of MASTT[nm]){let y=top+Math.floor(SL*t);if(y>=cabin-1)continue;if(s.t[y*s.w+hcx]===T.RAIL)y++;if(!isBlk(s,hcx,y)&&!s.lanterns.some(l=>Math.floor(l.y)===y)){obj(s,'mtrunk',hcx,y,1,1,{block:false});blockR(s,hcx,y,1,1);s.posts.push({x:hcx+.5,y:y+.5,r:.3})}}
-  // the great cabin: stern windows, desk, chart table, cot, a lantern
-  wall(cabin);const[cx0,cx1]=R(cabin+1);obj(s,'desk',hcx-1,cabin+2,3,1,{act:'Captain\'s desk',ax:hcx+.5,ay:cabin+3.5,fn:()=>ACT.openCaptain()});obj(s,'chart',cx0+1,cabin+1,2,1,{act:'Chart table',ax:cx0+2,ay:cabin+2.5,fn:()=>(window.questLog?questLog():ACT.openQuests())});obj(s,'bed',cx1-2,cabin+1,2,2,{c:'#8a2a1c'});obj(s,'chest',cx1-1,cabin+3,1,1,{act:'Ship\'s papers',ax:cx1-.5,ay:cabin+4.6,fn:()=>ACT.openShip()});obj(s,'rug',hcx-1,cabin+4,3,1,{block:false,c:'#5e1a12'});
-  if(wFree(s,cx0+1,cabin+3))obj(s,'chair',cx0+1,cabin+3,1,1);if(wFree(s,hcx,cabin+1))obj(s,'lantern',hcx,cabin+1,1,1,{block:false});s.lanterns.push({x:hcx+.5,y:cabin+1.5});s.signs.push({x:hcx+.5,y:cabin,text:'Great cabin'});
-  let hy=top+Math.floor(SL*.52);while(isBlk(s,hcx,hy)||s.t[hy*s.w+hcx]===T.RAIL)hy++;obj(s,'ladder',hcx,hy,1,1,{block:false,act:'Climb to the deck',ax:hcx+.5,ay:hy+.5,r:1,fn:()=>enterShip(docked,true)});s.spawn={x:hcx+.5,y:hy+1.5};
-  // painting: warm oiled planks, ribs along the hull, shadows by the walls, stern windows
+    if(m)act(s,cx,ys+.6,MODROOM[m],()=>talkFlavor(MODROOM[m],roomText(m)),1.1)});
+  // the great cabin: desk under the stern windows, chart table and chair to port, cot and papers to starboard
+  wall(cabin);s.signs.push({x:hcx+.5,y:cabin,text:'Great cabin'});{const c1=cabin+1,[L,Rt]=Z(c1),[L3,R3]=Z(cabin+3);
+    obj(s,'desk',hcx-1,stern-1,3,1,{act:'Captain\'s desk',ax:hcx+.5,ay:stern-1.4,fn:()=>ACT.openCaptain()});
+    if(L.length>=2)wPut(s,'chart',L[0],c1,{act:'Chart table',ax:L[1]+1.5,ay:c1+.5,fn:()=>(window.questLog?questLog():ACT.openQuests())},2,1);else wPut(s,'chart',L[0],c1,{act:'Chart table',ax:L[0]+1.5,ay:c1+.5,fn:()=>(window.questLog?questLog():ACT.openQuests())});
+    if(Rt.length>=2)wPut(s,'bed',Rt[1],c1,{c:'#8a2a1c'},2,2);else wPut(s,'bed',Rt[0],c1,{c:'#8a2a1c'},1,2);
+    if(R3[0]!=null)wPut(s,'chest',R3[0],cabin+3,{act:'Ship\'s papers',ax:R3[0]-.5,ay:cabin+3.5,fn:()=>ACT.openShip()});if(L3[0]!=null)wPut(s,'chair',L3[0],cabin+3);
+    obj(s,'rug',hcx-1,cabin+2,3,2,{block:false,c:'#5e1a12'});lantern(c1)}
+  let hy=top+Math.floor(SL*.52);while(s.t[hy*s.w+hcx]===T.RAIL||s.lanterns.some(l=>Math.floor(l.y)===hy))hy++;obj(s,'ladder',hcx,hy,1,1,{block:false,act:'Climb to the deck',ax:hcx+.5,ay:hy+.5,r:1,fn:()=>enterShip(docked,true)});s.spawn={x:hcx+.5,y:hy+1.5};if(isBlk(s,hcx,hy+1))s.spawn={x:hcx+.5,y:hy+.5};
+  belowPaint(s,R,top,stern,hcx);
+  // a few hands about their business in the aisle; officers too
+  {const looks=G_crew(),k=Math.min(3,Math.ceil(G.ship.crew/15));for(let i=0;i<k;i++)for(let t=0;t<40;t++){const y=t<20?r0+Math.floor((i+.5)*(cabin-r0)/k)+(t>>1)%3:r0+Math.floor(Math.random()*(cabin-r0)),x=t<20?(i%2?hcx-1:hcx+1):hcx-1+Math.floor(Math.random()*3);if(!isBlk(s,x,y)){const L2=looks[(i+9)%looks.length];addNPC(s,{x:x+.5,y:y+.5,r:2,name:L2._n||(L2._n=name()),role:'Crew',look:L2,emo:G.morale<30?'angry':G.morale>70?'happy':'neutral',line:crewLine});break}}}
+  for(const o of G.officers){for(let t=0;t<40;t++){const y=r0+Math.floor(Math.random()*(stern-r0-1)),x=hcx-1+Math.floor(Math.random()*3);if(!isBlk(s,x,y)){addNPC(s,{x:x+.5,y:y+.5,r:2,name:o.name,role:CLASSES[o.cls].n,look:o.look,weapon:officerBlade(o),emo:o.hp<o.maxhp*.4?'hurt':'neutral',line:()=>officerLine(o)});break}}}
+  return s};
+function belowPaint(s,R,top,stern,hcx){
   s.under=g=>{for(let y=top;y<=stern;y++){const[x0,x1]=R(y);for(let x=x0;x<=x1;x++){const t=s.t[y*s.w+x],X=x*TS,Y=y*TS;
-      if(t===T.DARK){const base='#8e6038';PX(g,X,Y,TS,TS,base);for(let i=0;i<4;i++){PX(g,X+i*4,Y,3,TS,shade(base,.84+((hh(x,y,i)%10)/55)));const v=hh(x,y,i+20);if(v%4===0)PX(g,X+i*4,Y+(v>>4)%14,3,1,'rgba(50,28,10,.5)')}
-        if(x===x0+1||x===x1-1)PX(g,X,Y,TS,TS,'rgba(20,10,4,.28)');if(x===x0+2||x===x1-2)PX(g,X,Y,TS,TS,'rgba(20,10,4,.1)')}
+      if(t===T.DARK){const base=x>=hcx-1&&x<=hcx+1?'#946640':'#865a34';PX(g,X,Y,TS,TS,base);for(let i=0;i<4;i++){PX(g,X+i*4,Y,3,TS,shade(base,.84+((hh(x,y,i)%10)/55)));const v=hh(x,y,i+20);if(v%4===0)PX(g,X+i*4,Y+(v>>4)%14,3,1,'rgba(50,28,10,.5)')}
+        if(x===x0+1||x===x1-1)PX(g,X,Y,TS,TS,'rgba(20,10,4,.22)');if(x===hcx-1)PX(g,X,Y,1,TS,'rgba(30,16,6,.35)');if(x===hcx+1)PX(g,X+TS-1,Y,1,TS,'rgba(30,16,6,.35)')}
       else if(t===T.RAIL&&(x===x0||x===x1)){PX(g,X,Y,TS,TS,'#3a2414');PX(g,x===x0?X+10:X,Y,6,TS,'#5a3a20');PX(g,x===x0?X+10:X,Y+7,6,2,'#2a1a0e');PX(g,x===x0?X+11:X+1,Y+1,1,TS-2,'#7a5230')}
       else if(t===T.RAIL){PX(g,X,Y,TS,TS,'#4a2c16');PX(g,X,Y+2,TS,2,'#6a4426');PX(g,X+(hh(x,y,2)%2?4:11),Y+4,1,TS-4,'#2a1a0e')}}}
     const[sx0,sx1]=R(stern);for(let x=sx0+1;x<sx1;x++){PX(g,x*TS+2,stern*TS+2,12,10,'#2a1a0e');PX(g,x*TS+3,stern*TS+3,10,8,'#9ad4ec');PX(g,x*TS+8,stern*TS+3,1,8,'#2a1a0e');PX(g,x*TS+3,stern*TS+7,10,1,'#2a1a0e');PX(g,x*TS+3,stern*TS+3,4,3,'rgba(255,255,255,.5)')}
     const gr=g.createLinearGradient(0,(stern-3)*TS,0,stern*TS);gr.addColorStop(0,'rgba(160,215,240,0)');gr.addColorStop(1,'rgba(160,215,240,.22)');g.fillStyle=gr;g.fillRect((sx0+1)*TS,(stern-3)*TS,(sx1-sx0-1)*TS,3*TS)};
-  s.over=g=>{if(window.THREE&&S.view3d!==false&&SET.view3d!==false)return;g.font="bold 8px 'Pirata One', Georgia, serif";g.textAlign='center';for(const sg of s.signs){const X=sg.x*TS,Y=sg.y*TS+8,tw=g.measureText(sg.text).width+10;PX(g,X-tw/2-1,Y-6,tw+2,12,'#2a1a0e');PX(g,X-tw/2,Y-5,tw,10,'#5a3a20');g.fillStyle='#ffe2a0';g.fillText(sg.text,X,Y+3)}};
-  shipFolk(s,false,rows,top);return s};
-
+  s.over=g=>{if(window.THREE&&S.view3d!==false&&SET.view3d!==false)return;g.font="bold 8px 'Pirata One', Georgia, serif";g.textAlign='center';for(const sg of s.signs){const X=sg.x*TS,Y=sg.y*TS+8,tw=g.measureText(sg.text).width+10;PX(g,X-tw/2-1,Y-6,tw+2,12,'#2a1a0e');PX(g,X-tw/2,Y-5,tw,10,'#5a3a20');g.fillStyle='#ffe2a0';g.fillText(sg.text,X,Y+3)}}}
 // 3D: lower partitions, ribs, lanterns, hanging signs, bowsprit, wale and stern lights
 function lampMesh(T3,x,y,z){const g=new T3.Group();const body=new T3.Mesh(new T3.BoxGeometry(.2,.28,.2),new T3.MeshBasicMaterial({color:0xffcf7a}));g.add(body);const cap=new T3.Mesh(new T3.BoxGeometry(.26,.06,.26),lam(0x2a1a0e));cap.position.y=.17;g.add(cap);const gl=glowSprite('rgba(255,186,96,1)',2.2);g.add(gl);g.position.set(x,y,z);return g}
 function signSprite(T3,text){const c=cvs2(192,40,g=>{g.fillStyle='#3a2414';g.fillRect(0,0,192,40);g.fillStyle='#8a5a30';g.fillRect(3,3,186,34);g.fillStyle='#2a1a0e';g.fillRect(6,6,180,28);g.font="22px 'Pirata One', Georgia, serif";g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe2a0';g.fillText(text,96,21)});const t=new T3.CanvasTexture(c);t.minFilter=T3.LinearFilter;t.magFilter=T3.LinearFilter;const sp=new T3.Sprite(new T3.SpriteMaterial({map:t,transparent:true}));sp.scale.set(2.2,.46,1);return sp}
@@ -5986,6 +5998,33 @@ setInterval(()=>{const b=document.querySelector('#side [data-a="questLog"]');if(
       ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ffd45a';ctx.strokeStyle='#2b1a0e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-10);ctx.lineTo(-3,0);ctx.lineTo(-8,10);ctx.closePath();ctx.fill();ctx.stroke();ctx.setTransform(dpr,0,0,dpr,0,0);
       const lx=ax-Math.cos(a)*22,ly=ay-Math.sin(a)*22;ctx.font="12px 'Pirata One',Georgia,serif";ctx.textAlign=Math.cos(a)>.3?'right':Math.cos(a)<-.3?'left':'center';ctx.lineWidth=3;ctx.strokeStyle='rgba(20,10,4,.85)';ctx.strokeText(w.n,lx,ly+4);ctx.fillStyle='#ffe7b8';ctx.fillText(w.n,lx,ly+4)}}
   ctx.restore()}}
+
+// ================= every walkable scene gets a tidy-up pass: no sealed pockets, no stranded people, no unreachable prompts =================
+const WF_HARD=new Set([T.WATER,T.WALL,T.VOID,T.RAIL]);
+const WF_MOV=new Set(['barrel','crate','keg','kegs','sack','stall','rock','plant','flowers','hay','cart','bench','stool','chair','timber','net','ropes','coop','shot','logs','crop','stake','chest']);
+function wfBFS(s){const W=s.w,H=s.h,seen=new Uint8Array(W*H);const sx=Math.floor(s.spawn.x),sy=Math.floor(s.spawn.y);if(sx<0||sy<0||sx>=W||sy>=H)return seen;const q=[[sx,sy]];seen[sy*W+sx]=1;
+  while(q.length){const[x,y]=q.pop();for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=W||ny>=H||seen[ny*W+nx]||isBlk(s,nx,ny))continue;seen[ny*W+nx]=1;q.push([nx,ny])}}return seen}
+function wfNearest(s,seen,x,y,maxR=6){x=Math.floor(x);y=Math.floor(y);let best=null,bd=1e9;for(let dy=-maxR;dy<=maxR;dy++)for(let dx=-maxR;dx<=maxR;dx++){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=s.w||ny>=s.h||!seen[ny*s.w+nx])continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=[nx,ny]}}return best}
+function fixWalk(s){if(!s||!s.spawn||s._wfix)return;s._wfix=1;try{
+  if(isBlk(s,s.spawn.x,s.spawn.y)){const all=new Uint8Array(s.w*s.h);for(let i=0;i<all.length;i++)all[i]=!s.b[i]?1:0;const n=wfNearest(s,all,s.spawn.x,s.spawn.y,8);if(n)s.spawn={x:n[0]+.5,y:n[1]+.5}}
+  let seen=wfBFS(s);
+  // open sealed pockets by moving one small loose prop out of the way (never walls, buildings or counters)
+  if(s.kind!=='interior'&&s.kind!=='below'&&s.kind!=='deck'){for(let pass=0;pass<6;pass++){const comp=new Int32Array(s.w*s.h).fill(-1);let opened=false,cid=0;
+    for(let i=0;i<s.w*s.h&&!opened;i++){if(seen[i]||comp[i]>=0||s.b[i]||WF_HARD.has(s.t[i]))continue;const cells=[i],st=[i];comp[i]=cid;while(st.length){const j=st.pop(),x=j%s.w,y=(j/s.w)|0;for(const[dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=s.w||ny>=s.h)continue;const k=ny*s.w+nx;if(comp[k]>=0||seen[k]||s.b[k]||WF_HARD.has(s.t[k]))continue;comp[k]=cid;cells.push(k);st.push(k)}}
+      if(cells.length>=3){const touch=(o,want)=>{for(let y=o.y-1;y<=o.y+o.h;y++)for(let x=o.x-1;x<=o.x+o.w;x++){if(x<0||y<0||x>=s.w||y>=s.h)continue;if(x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h)continue;if(want(y*s.w+x))return true}return false};
+        const o=s.objs.find(o=>WF_MOV.has(o.k)&&o.block!==false&&!o.act&&touch(o,k=>comp[k]===cid)&&touch(o,k=>seen[k]));
+        if(o){s.objs.splice(s.objs.indexOf(o),1);for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++)if(!WF_HARD.has(s.t[y*s.w+x]))s.b[y*s.w+x]=0;opened=true}}
+      cid++}
+    if(!opened)break;seen=wfBFS(s)}}
+  // people: wanderers come out of corners; keepers behind counters can be talked to across them
+  for(const n of s.npcs){if(n.pose==='down')continue;const k=Math.floor(n.y)*s.w+Math.floor(n.x);if(seen[k])continue;const t=wfNearest(s,seen,n.x,n.y,7);if(!t)continue;
+    if(n.wander===false){n.talkR=Math.max(1.25,Math.hypot(t[0]+.5-n.x,t[1]+.5-(n.y-.2))+.45)}else{n.x=n.hx=t[0]+.5;n.y=n.hy=t[1]+.5;n.path=null}}
+  // prompts: anything you cannot stand next to gets its prompt moved to the nearest spot you can
+  for(const a of s.acts){const x=Math.floor(a.x),y=Math.floor(a.y);let ok=false;for(let dy=-1;dy<=1&&!ok;dy++)for(let dx=-1;dx<=1;dx++){const nx=x+dx,ny=y+dy;if(nx>=0&&ny>=0&&nx<s.w&&ny<s.h&&seen[ny*s.w+nx]){ok=true;break}}
+    if(ok)continue;const t=wfNearest(s,seen,a.x,a.y,8);if(t){a.x=t[0]+.5;a.y=t[1]+.5;a.r=Math.max(a.r||1.3,1.3)}}
+}catch(e){console.warn('fixWalk',e)}}
+{const _sw=startWalk;startWalk=function(s,pos){fixWalk(s);if(pos&&s&&isBlk(s,pos.x,pos.y)&&s.spawn)pos=s.spawn;return _sw(s,pos)}}
+{const _aa=allActs;allActs=function(){const a=_aa();for(const x of a)if(x.npc&&x.npc.talkR)x.r=x.npc.talkR;return a}}
 
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{if(CUT){cutTick(t);requestAnimationFrame(loop);return}
