@@ -3828,7 +3828,7 @@ function fieldEnd(win){if(R.over)return;if(R.campaign&&R.campaign.kind==='libera
 ACT.fieldDone=()=>{closeModal();const q=S.fq;if(q&&PORTMAP[q.to])openPort(q.to)};
 
 // ================= settings =================
-const VERSION='1.33';
+const VERSION='1.34';
 const SET_DEF={vol:.8,musVol:.6,diff:'normal',autosave:true,view3d:true,shadows:true,shake:true,uiz:1};
 const SET=Object.assign({},SET_DEF,(()=>{try{return JSON.parse(localStorage.getItem('brethren-settings')||'{}')}catch(e){return{}}})());
 function saveSet(){try{localStorage.setItem('brethren-settings',JSON.stringify(SET))}catch(e){}applySet()}
@@ -5770,6 +5770,222 @@ addEventListener('pagehide',()=>{try{if(G&&!G.over&&!CUT&&(S.screen==='map'||S.s
 document.addEventListener('contextmenu',e=>{if(e.target&&(e.target.tagName==='CANVAS'))e.preventDefault()});
 // the device rotated: re-fit everything once the browser settles
 addEventListener('orientationchange',()=>setTimeout(()=>{try{resize();if(S.screen==='map'&&typeof clampCam==='function')clampCam();if(G&&S.screen==='map')hud()}catch(e){}},250));
+
+// ================= ships you can walk: a proper deck and a lived-in lower deck =================
+const WDIM={pinnace:[7,17,1],sloop:[7,20,1],schooner:[9,22,2],brigantine:[9,26,2],fluyt:[11,28,3],frigate:[11,33,3],galleon:[13,37,3]};
+const MASTT={1:[.42],2:[.33,.6],3:[.28,.48,.66]};
+// new props, painted for the 2D view and the 3D floor
+{const _po=paintObj;paintObj=function(g,o,s){const X=o.x*TS,Y=o.y*TS,Wd=o.w*TS,Ht=o.h*TS,k=o.k;
+  const disc=(x,y,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill()};
+  if(k==='grate'){PX(g,X+1,Y+1,Wd-2,Ht-2,'#4a2c16');PX(g,X+2,Y+2,Wd-4,Ht-4,'#1c1008');for(let i=0;i<Wd-4;i+=3)PX(g,X+2+i,Y+2,1.4,Ht-4,'#9a6a3a');for(let j=0;j<Ht-4;j+=3)PX(g,X+2,Y+2+j,Wd-4,1.4,'#8a5a30');PX(g,X+1,Y+Ht-2,Wd-2,1,'rgba(0,0,0,.35)');return}
+  if(k==='coop'){PX(g,X+1,Y+3,Wd-2,Ht-4,'#7a4a24');PX(g,X+2,Y+4,Wd-4,Ht-7,'#3a2414');for(let i=0;i<Wd-4;i+=2)PX(g,X+2+i,Y+4,1,Ht-7,'#a8723e');disc(X+6,Y+8,1.6,'#f4efe4');PX(g,X+6.8,Y+7.6,1.2,.8,'#d8a020');PX(g,X+5.6,Y+6.2,1,1,'#c8322a');PX(g,X+1,Y+2,Wd-2,1.4,'#5a3418');return}
+  if(k==='shot'){PX(g,X+2,Y+11,12,3,'#5a3418');const b=[[5,10],[8,10],[11,10],[6.5,7.6],[9.5,7.6],[8,5.2]];for(const[x,y]of b){disc(X+x,Y+y,1.7,'#1c1c1e');PH(g,X+x-.8,Y+y-.9,'#8a8a90')}return}
+  if(k==='sack'){disc(X+8,Y+10,5,'#a8905e');disc(X+8,Y+9,4.4,'#c8b080');PX(g,X+6.5,Y+3.5,3,2,'#b09868');PX(g,X+6,Y+5,4,.8,'#6a4a2a');PX(g,X+6,Y+12,4,.6,'rgba(0,0,0,.15)');return}
+  if(k==='post'){disc(X+8,Y+9,3.6,'rgba(0,0,0,.3)');disc(X+8,Y+8,3,'#5a3418');disc(X+7.3,Y+7.3,1.2,'#8a5a30');return}
+  if(k==='mtrunk'){disc(X+8,Y+9,5.6,'rgba(0,0,0,.35)');disc(X+8,Y+8,5,'#6a4426');g.strokeStyle='#3a2414';g.lineWidth=.8;g.beginPath();g.arc(X+8,Y+8,3.2,0,Math.PI*2);g.stroke();disc(X+6.6,Y+6.6,1.4,'#9a6a3a');return}
+  if(k==='lantern'){const gr=g.createRadialGradient(X+8,Y+8,1,X+8,Y+8,26);gr.addColorStop(0,'rgba(255,200,110,.42)');gr.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=gr;g.fillRect(X-20,Y-20,56,56);PX(g,X+5.5,Y+5,5,6,'#3a2414');PX(g,X+6.5,Y+6,3,4,'#ffd68a');PX(g,X+7.2,Y+3,1.6,2,'#2a1a0e');return}
+  if(k==='pinrail'){PX(g,X,Y+5,Wd,3,'#6a4426');for(let i=2;i<Wd;i+=3){PX(g,X+i,Y+3,1.4,6,'#c8a26e');PX(g,X+i-.3,Y+3,2,1.2,'#e8c88e')}return}
+  if(k==='coil'){g.strokeStyle='#b89458';g.lineWidth=1.3;for(const r of[5,3.4,1.8]){g.beginPath();g.arc(X+8,Y+8,r,0,Math.PI*2);g.stroke()}g.strokeStyle='#7a5a30';g.lineWidth=.5;g.beginPath();g.arc(X+8,Y+8,4.2,0,Math.PI*2);g.stroke();return}
+  return _po(g,o,s)}}
+Object.assign(P3H,{coop:.6,shot:.3,sack:.42});
+
+function shipRows(s){return s._rows}
+function wFree(s,x,y){return !isBlk(s,x,y)&&s.t[y*s.w+x]!==T.RAIL}
+function stationNPC(s,x,y,o){const L=G_crew();const i=(s._ni=(s._ni||0)+1);const look=o.look||L[(i*5+3)%L.length];return addNPC(s,Object.assign({x,y,wander:false,r:1,name:look._n||(look._n=name()),role:'Crew',look,emo:G.morale<30?'angry':G.morale>70?'happy':'neutral'},o))}
+
+genDeck=function(docked){const sh=G.ship,[SW,SL,nm]=WDIM[sh.type]||WDIM.sloop,st=shipStats(),w=SW+(docked?14:12),h=SL+8;
+  const s=mkScene({kind:'deck',docked,w,h,title:sh.name,sub:`${SHIPS[sh.type].n} · ${docked?'moored at '+PORTMAP[S.port].name:'at sea'}`,bg:'#1f9fca'});fillT(s,0,0,w,h,T.WATER);
+  const cx=docked?w/2+1:w/2,top=5;if(docked)fillT(s,0,0,3,h,T.PLANK,0);const rows=shipHull(s,SW,SL,cx,top,T.DECK);s._rows=rows;s._top=top;const hcx=Math.floor(cx-.5);
+  const R=y=>rows[y-top],fc=top+Math.max(3,Math.round(SL*.17)),qd=top+Math.round(SL*.7),stern=top+SL-1;s._fc=fc;s._qd=qd;s._cx=cx;
+  const masts=MASTT[nm].map(t=>top+Math.floor(SL*t));s._masts=masts;
+  // painting: plank seams, raised forecastle and quarterdeck, foam along the hull, bowsprit
+  s.under=g=>{for(let y=top+1;y<stern;y++){const[x0,x1]=R(y);for(let x=x0+1;x<x1;x++){const X=x*TS,Y=y*TS;
+      if(y<=fc||y>=qd)PX(g,X,Y,TS,TS,'rgba(255,226,170,.13)');
+      for(let i=0;i<4;i++){const v=hh(x,y,i+40);if(v%3===0)PX(g,X+i*4,Y+(v>>4)%14,3,1,'rgba(60,34,14,.55)');if(v%5===0){PH(g,X+i*4+1,Y+(v>>6)%15,'rgba(40,22,8,.6)')}}
+      if(hh(x,y,77)%9===0)PX(g,X+(hh(x,y,78)%10),Y+(hh(x,y,79)%10),5,4,'rgba(90,60,30,.18)')}}
+    for(const by of[fc+1,qd]){const[x0,x1]=R(by);const raisedAbove=by===fc+1;PX(g,(x0+1)*TS,by*TS-(raisedAbove?0:3),(x1-x0-1)*TS,3,'rgba(30,14,4,.5)');PX(g,(x0+1)*TS,by*TS+(raisedAbove?-1:0),(x1-x0-1)*TS,1,'rgba(255,236,190,.55)');
+      for(let k=0;k<2;k++)PX(g,(hcx)*TS+2,by*TS+(raisedAbove?3+k*4:-6-k*4),12,2,'rgba(60,34,14,.5)')}
+    for(let y=top;y<=stern;y++){const[x0,x1]=R(y);PX(g,x0*TS-3,y*TS,3,TS,'rgba(255,255,255,'+(.25+(hh(y,1,3)%4)/12)+')');PX(g,(x1+1)*TS,y*TS,7,TS,'rgba(0,30,50,.22)');PX(g,(x1+1)*TS+((hh(y,2,5)%3)),y*TS+(hh(y,3,5)%10),3,2,'rgba(255,255,255,.5)')}
+    for(let i=0;i<5;i++){const yy=(stern+1)*TS+i*5+3;PX(g,cx*TS-10-i*4,yy,6,1.5,'rgba(255,255,255,.45)');PX(g,cx*TS+4+i*4,yy,6,1.5,'rgba(255,255,255,.45)')}
+    PX(g,Math.floor(cx-.5)*TS+5,(top-4)*TS,6,4*TS+4,'#5a3418');PX(g,Math.floor(cx-.5)*TS+6,(top-4)*TS,2,4*TS+4,'#8a5a30');
+    g.strokeStyle='rgba(50,30,15,.6)';g.lineWidth=.7;for(const my of masts){const[x0,x1]=R(my);g.beginPath();g.moveTo(hcx*TS+8,my*TS+8);g.lineTo(x0*TS+8,(my+2)*TS);g.moveTo(hcx*TS+8,my*TS+8);g.lineTo(x1*TS+8,(my+2)*TS);g.moveTo(hcx*TS+8,my*TS+8);g.lineTo(x0*TS+8,(my-1)*TS);g.moveTo(hcx*TS+8,my*TS+8);g.lineTo(x1*TS+8,(my-1)*TS);g.stroke()}
+    g.beginPath();g.moveTo(hcx*TS+8,(top-4)*TS);g.lineTo(hcx*TS+8,masts[0]*TS+8);g.stroke();
+    if(docked){PX(g,0,0,3*TS,h*TS,'#a8723e');for(let y=0;y<h;y++)PX(g,0,y*TS+15,3*TS,1,'#7a4a24')}};
+  s.over=g=>{for(const[lx,ly]of s._sternL||[]){const X=lx*TS,Y=ly*TS;const gr=g.createRadialGradient(X,Y,1,X,Y,18);gr.addColorStop(0,'rgba(255,200,110,.45)');gr.addColorStop(1,'rgba(255,170,80,0)');g.fillStyle=gr;g.fillRect(X-18,Y-18,36,36);PX(g,X-2,Y-3,4,5,'#3a2414');PX(g,X-1,Y-2,2,3,'#ffd68a')}for(const o of s.objs)if(o.k==='cannon'){const[x0,x1]=R(o.y);const xr=o.dir<0?x0:x1;PX(g,xr*TS+4,o.y*TS+3,8,10,'#2a1a0e');PX(g,xr*TS+4,o.y*TS+3,8,1.5,'#8a5a30')}};
+  for(const my of masts){obj(s,'mast',hcx,my,1,1,{tall:true,span:SW-1,furl:docked});for(const dx of[-1,1])if(wFree(s,hcx+dx,my+1))obj(s,'coil',hcx+dx,my+1,1,1,{block:false});const[x0,x1]=R(my);if(wFree(s,x0+1,my))obj(s,'pinrail',x0+1,my,1,1,{block:false});if(wFree(s,x1-1,my))obj(s,'pinrail',x1-1,my,1,1,{block:false})}
+  // guns along the waist, two rows apart, then on the quarterdeck if there are more
+  let n=Math.floor(st.guns/2);const gunRows=[];for(let y=fc+1;y<qd&&gunRows.length<n;y+=2)if(!masts.includes(y))gunRows.push(y);for(let y=qd+1;y<stern-2&&gunRows.length<n;y+=2)gunRows.push(y);
+  for(const y of gunRows){const[x0,x1]=R(y);obj(s,'cannon',x0+1,y,1,1,{dir:-1});obj(s,'cannon',x1-1,y,1,1,{dir:1})}
+  // the helm and the stern
+  const helmY=stern-3;obj(s,'helm',hcx,helmY,1,1,{act:docked?'Cast off':'Take the helm',fn:()=>{if(docked){ACT.leavePort()}else closeWalk()}});
+  if(wFree(s,hcx,stern-1))obj(s,'flagpole',hcx,stern-1,1,1,{tall:true,block:false,color:'player'});
+  {const[x0,x1]=R(stern-1);s._sternL=[[x0+1.2,stern-.6],[x1-.2,stern-.6]];if(SW>=9){if(wFree(s,x0+1,stern-1))obj(s,'bench',x0+1,stern-1,1,1);if(wFree(s,x1-1,stern-1))obj(s,'bench',x1-1,stern-1,1,1)}}
+  // the forecastle: bell, anchors, the galley chimney, chickens
+  {let by=fc;if(!wFree(s,hcx+1,by))by--;obj(s,'bell',hcx+1,by,1,1,{act:'Ring the ship\'s bell',ay:by+1.5,ax:hcx+1.5,fn:()=>{log('DING. DING. The watch changes.');G.morale=clamp(G.morale+.5,0,100)}})}
+  {const ay=top+Math.max(2,Math.round(SL*.1));const[x0,x1]=R(ay);if(x1-x0>=4){if(wFree(s,x0+1,ay))obj(s,'anchor',x0+1,ay,1,1);if(wFree(s,x1-1,ay))obj(s,'anchor',x1-1,ay,1,1)}}
+  {const cy=fc;const[x0,x1]=R(cy);if(wFree(s,x0+1,cy))obj(s,'coop',x0+1,cy,1,1,{act:'Chicken coop',fn:()=>talkFlavor('Chicken coop',pick(['Three hens and a cockerel who thinks he is the captain. Fresh eggs, some days.','The hens have stopped laying. The cook is sharpening his knife and looking thoughtful.','A hen escapes, runs the length of the deck, and is cheered by the whole watch before she is caught.']))});if(wFree(s,x1-1,cy))obj(s,'kegs',x1-1,cy,1,1)}
+  // the waist: hatches, capstan, boats, water butts
+  const midY=masts.length>1?Math.round((masts[0]+masts[1])/2):masts[0]+3;let hy=midY;while(isBlk(s,hcx,hy)||masts.includes(hy))hy++;
+  obj(s,'grate',hcx,hy,1,1,{block:false,act:'Go below',ax:hcx+.5,ay:hy+.5,r:1,fn:()=>enterBelow(docked)});
+  {const gy=masts.length>2?Math.round((masts[1]+masts[2])/2):Math.min(qd-1,masts[masts.length-1]+3);if(gy!==hy&&!isBlk(s,hcx,gy)&&!masts.includes(gy))obj(s,'grate',hcx,gy,1,1,{block:false})}
+  {let cy=qd-1;while(cy>fc&&(isBlk(s,hcx,cy)||masts.includes(cy)))cy--;if(cy>hy+1)obj(s,'capstan',hcx,cy,1,1)}
+  if(SW>=9){for(let y=hy+2;y<qd-2;y++){if([0,1].every(dy=>[-1,0,1].every(dx=>!isBlk(s,hcx+dx,y+dy)&&!masts.includes(y+dy)))){obj(s,'rowboat',hcx-1,y,3,2);break}}}
+  for(let y=fc+1;y<qd;y++){const[x0,x1]=R(y);if(gunRows.includes(y)||masts.includes(y))continue;const sideK=['barrel','crate','shot','barrel','kegs','sack'][hh(y,4,9)%6];if(hh(y,5,9)%3!==0){if(wFree(s,x0+1,y))obj(s,sideK,x0+1,y)}else if(wFree(s,x1-1,y))obj(s,sideK==='shot'?'barrel':sideK,x1-1,y)}
+  // stations: helmsman, lookout, a gunner, the bosun; then the rest of the watch
+  const cl=crewLine;if(!docked)stationNPC(s,hcx+1.5,helmY+.6,{role:'Helmsman',name:'Helmsman',line:()=>pick([`Steady as she goes. Wind's ${G.calmUntil>G.t?'dead calm':'out of the '+compass(G.wind)}.`,'She answers the wheel like a lady tonight, captain.','Give me a heading and I\'ll hold it through hell.'])});
+  {const ly=top+1;stationNPC(s,hcx+.5,ly+.6,{role:'Lookout',line:()=>pick(['Nothing but sea and sky, captain.','Sail ho! ...No. Cloud. Sorry, captain.','I can smell land. Don\'t ask me how.','Dolphins off the bow! That\'s good luck, that is.'])})}
+  if(gunRows.length){const gy=gunRows[Math.floor(gunRows.length/2)],[x0]=R(gy);stationNPC(s,x0+2.5,gy+.6,{role:'Gunner',flip:true,line:()=>pick([`${st.guns} guns, captain, and every one of them loaded and dry.`,`${Math.floor(G.cargo.shot)} rounds of shot below. ${G.cargo.shot<st.guns*3?'Not enough for a long fight.':'Plenty for a long fight.'}`,'Run out the guns and let them see our teeth.'])})}
+  {let by=qd-2;stationNPC(s,hcx-.5,by+.6,{role:'Bosun',line:cl})}
+  {const looks=G_crew(),k=Math.min(8,Math.ceil(G.ship.crew/6));for(let i=0;i<k;i++)for(let t=0;t<40;t++){const y=fc+1+Math.floor(Math.random()*(qd-fc-1)),[x0,x1]=R(y),x=x0+1+Math.floor(Math.random()*Math.max(1,x1-x0-1));if(!isBlk(s,x,y)){addNPC(s,{x:x+.5,y:y+.5,r:3,name:looks[(i+4)%looks.length]._n||(looks[(i+4)%looks.length]._n=name()),role:'Crew',look:looks[(i+4)%looks.length],emo:G.morale<30?'angry':G.morale>70?'happy':'neutral',line:cl});break}}}
+  for(const o of G.officers){for(let t=0;t<40;t++){const y=top+2+Math.floor(Math.random()*(SL-4)),[x0,x1]=R(y),x=x0+1+Math.floor(Math.random()*Math.max(1,x1-x0-1));if(!isBlk(s,x,y)){addNPC(s,{x:x+.5,y:y+.5,r:3,name:o.name,role:CLASSES[o.cls].n,look:o.look,weapon:officerBlade(o),emo:o.hp<o.maxhp*.4?'hurt':'neutral',line:()=>officerLine(o)});break}}}
+  if(docked){const gy=Math.round((fc+qd)/2)+(masts.includes(Math.round((fc+qd)/2))?1:0);const x0=R(gy)[0];for(let x=3;x<=x0;x++)setT(s,x,gy,T.PLANK,0);act(s,1.5,gy+.5,'Go ashore',()=>enterTown(S.port,'ship'),1.5);s.spawn={x:x0+1.5,y:gy+.5}}else s.spawn={x:hcx+.5,y:helmY-1.5};
+  s.hatchAt={x:hcx+.5,y:hy+1.4};return s};
+
+genBelow=function(docked){const sh=G.ship,[SW,SL0,nm]=WDIM[sh.type]||WDIM.sloop,slots=sh.modules.length,SL=Math.max(SL0,slots*4+12),st=shipStats(),w=SW+4,h=SL+4;
+  const s=mkScene({kind:'below',docked,w,h,title:sh.name,sub:'Below decks',bg:'#0c0705',voidC:'#0c0705'});fillT(s,0,0,w,h,T.VOID);const cx=w/2,top=2;const rows=shipHull(s,SW,SL,cx,top,T.DARK);s._rows=rows;s._top=top;
+  const R=y=>rows[y-top],hcx=Math.floor(cx-.5),stern=top+SL-1,r0=top+3,cabin=stern-6,per=Math.max(3,Math.floor((cabin-r0)/Math.max(1,slots)));s.lanterns=[];s.signs=[];s.posts=[];
+  const wide=SW>=9,wall=y=>{const[x0,x1]=R(y);for(let x=x0;x<=x1;x++)if(x<hcx-1||x>hcx+1)setT(s,x,y,T.RAIL)};
+  const lantern=(y,x=hcx)=>{if(!isBlk(s,x,y)){obj(s,'lantern',x,y,1,1,{block:false});s.lanterns.push({x:x+.5,y:y+.5})}};
+  const sides=(y,k,o={},inner=false)=>{const[x0,x1]=R(y);const put=(x,oo)=>{if(wFree(s,x,y))obj(s,k,x,y,1,1,oo)};put(x0+1,o);put(x1-1,Object.assign({},o,o.dir?{dir:-o.dir}:{}));if(inner&&wide&&x1-x0>=8){put(x0+2,o);put(x1-2,Object.assign({},o,o.dir?{dir:-o.dir}:{}))}};
+  // the cable tier in the bow
+  {const y=top+1;const[x0,x1]=R(y+1);if(wFree(s,hcx,y+1))obj(s,'coil',hcx,y+1,1,1,{block:false});if(x1-x0>=3){if(wFree(s,x0+1,y+1))obj(s,'sack',x0+1,y+1);if(wFree(s,x1-1,y+1))obj(s,'barrel',x1-1,y+1)}lantern(r0-1)}
+  sh.modules.forEach((m,i)=>{const y0=r0+i*per,y1=Math.min(cabin-1,y0+per-1);wall(y0);const ys=y0+1;
+    s.signs.push({x:hcx+.5,y:y0,text:m?MODROOM[m]:'Empty berth'});
+    const mid=Math.min(y1,ys+Math.floor((y1-ys)/2)+1);
+    for(let y=ys;y<=y1;y++){
+      if(m==='battery'){sides(y,'cannon',{dir:-1});if(wide&&y%2===0)sides(y,'shot',{},true)}
+      else if(m==='hold'){const fr=Math.max(.45,cargoUsed()/Math.max(1,st.cargo))+.2;const[x0,x1]=R(y);for(let x=x0+1;x<x1;x++)if((x<hcx-1||x>hcx+1)&&Math.random()<fr)obj(s,['crate','barrel','sack','crate'][hh(x,y,13)%4],x,y)}
+      else if(m==='quarters'){sides(y,'hammock',{block:false});if(wide)sides(y,'chest',{},true)}
+      else if(m==='galley'){if(y===ys){const[x0,x1]=R(y);if(wFree(s,x0+1,y)&&wFree(s,x0+2,y)&&x0+2<hcx-1)obj(s,'stove',x0+1,y,2,1);else if(wFree(s,x0+1,y))obj(s,'stove',x0+1,y,1,1);if(wFree(s,x1-1,y))obj(s,'barrel',x1-1,y)}else{const[x0,x1]=R(y);if(wFree(s,x0+1,y))obj(s,'sack',x0+1,y);if(wFree(s,x1-1,y))obj(s,'table',x1-1,y)}}
+      else if(m==='sickbay')sides(y,'cot',{});
+      else if(m==='magazine'){sides(y,'kegs',{});if(wide)sides(y,'shot',{},true)}
+      else if(m==='planking')sides(y,'timber',{},true);else if(m==='canvas')sides(y,'sails',{},true);
+      else if(m==='carpenter'){if(y===ys){const[x0,x1]=R(y);if(wFree(s,x0+1,y)&&wFree(s,x0+2,y)&&x0+2<hcx-1)obj(s,'workbench',x0+1,y,2,1);if(wFree(s,x1-1,y))obj(s,'timber',x1-1,y)}else sides(y,'timber',{})}
+      else if(m==='armory'){const[x0,x1]=R(y);if(wFree(s,x0+1,y))obj(s,'swords',x0+1,y);if(wFree(s,x1-1,y))obj(s,y%2?'guns':'chest',x1-1,y)}
+      else if(!m&&y===ys+1)sides(y,'sack',{})}
+    if(m!=='magazine')lantern(mid);
+    // people at work
+    const[mx0,mx1]=R(mid);
+    if(m==='galley')stationNPC(s,hcx-.5,ys+1.6,{role:'Cook',line:()=>pick(['Burgoo again tonight, captain. Same as last night. Same as tomorrow.','The weevils in the biscuit are the only fresh meat we\'ve got.',`Food for ${Math.floor(G.cargo.food/(G.ship.crew/10||1))} days, if nobody\'s greedy.`,'Taste this. No? Wise man.'])});
+    if(m==='battery'&&y1>ys)stationNPC(s,mx0+2.5,mid+.6,{role:'Gun captain',flip:true,line:()=>pick(['We drill twice a day. Three broadsides in five minutes, or no rum.','Mind the breeching ropes, captain. A loose gun will kill a man faster than the enemy.'])});
+    if(m==='quarters'){let k=0;for(const o of s.objs)if(o.k==='hammock'&&o.y>=ys&&o.y<=y1&&k<2&&Math.random()<.7){addNPC(s,{x:o.x+.5,y:o.y+.6,wander:false,pose:'down',name:name(),role:'Off watch',look:G_crew()[(k*3+7)%16],emo:'happy',line:()=>pick(['Zzz... five more minutes, mother...','Is it my watch already? It can\'t be my watch.','Mmf. Wake me if we\'re sinking. Or if there\'s rum.'])});k++}}
+    if(m==='sickbay'){let k=0;for(const o of s.objs)if(o.k==='cot'&&o.y>=ys&&o.y<=y1&&k<Math.min(G.ship.sick,6)){addNPC(s,{x:o.x+.5,y:o.y+.7,wander:false,pose:'down',name:name(),role:'Sick sailor',look:G_crew()[k%16],emo:'hurt',line:()=>pick(['Water... please...','Tell my mother... I\'m fine.','Is it the scurvy, captain? Am I losing my teeth?']),talk:true});k++}}
+    if(m)act(s,cx,ys+.9,MODROOM[m],()=>talkFlavor(MODROOM[m],roomText(m)),1.2)});
+  // masts come down through the deck to the keel
+  const below0=slots?r0+slots*per:r0;for(const t of MASTT[nm]){let y=top+Math.floor(SL*t);if(y>=cabin-1)continue;if(s.t[y*s.w+hcx]===T.RAIL)y++;if(!isBlk(s,hcx,y)&&!s.lanterns.some(l=>Math.floor(l.y)===y)){obj(s,'mtrunk',hcx,y,1,1,{block:false});blockR(s,hcx,y,1,1);s.posts.push({x:hcx+.5,y:y+.5,r:.3})}}
+  // the great cabin: stern windows, desk, chart table, cot, a lantern
+  wall(cabin);const[cx0,cx1]=R(cabin+1);obj(s,'desk',hcx-1,cabin+2,3,1,{act:'Captain\'s desk',ax:hcx+.5,ay:cabin+3.5,fn:()=>ACT.openCaptain()});obj(s,'chart',cx0+1,cabin+1,2,1,{act:'Chart table',ax:cx0+2,ay:cabin+2.5,fn:()=>(window.questLog?questLog():ACT.openQuests())});obj(s,'bed',cx1-2,cabin+1,2,2,{c:'#8a2a1c'});obj(s,'chest',cx1-1,cabin+3,1,1,{act:'Ship\'s papers',ax:cx1-.5,ay:cabin+4.6,fn:()=>ACT.openShip()});obj(s,'rug',hcx-1,cabin+4,3,1,{block:false,c:'#5e1a12'});
+  if(wFree(s,cx0+1,cabin+3))obj(s,'chair',cx0+1,cabin+3,1,1);if(wFree(s,hcx,cabin+1))obj(s,'lantern',hcx,cabin+1,1,1,{block:false});s.lanterns.push({x:hcx+.5,y:cabin+1.5});s.signs.push({x:hcx+.5,y:cabin,text:'Great cabin'});
+  let hy=top+Math.floor(SL*.52);while(isBlk(s,hcx,hy)||s.t[hy*s.w+hcx]===T.RAIL)hy++;obj(s,'ladder',hcx,hy,1,1,{block:false,act:'Climb to the deck',ax:hcx+.5,ay:hy+.5,r:1,fn:()=>enterShip(docked,true)});s.spawn={x:hcx+.5,y:hy+1.5};
+  // painting: warm oiled planks, ribs along the hull, shadows by the walls, stern windows
+  s.under=g=>{for(let y=top;y<=stern;y++){const[x0,x1]=R(y);for(let x=x0;x<=x1;x++){const t=s.t[y*s.w+x],X=x*TS,Y=y*TS;
+      if(t===T.DARK){const base='#8e6038';PX(g,X,Y,TS,TS,base);for(let i=0;i<4;i++){PX(g,X+i*4,Y,3,TS,shade(base,.84+((hh(x,y,i)%10)/55)));const v=hh(x,y,i+20);if(v%4===0)PX(g,X+i*4,Y+(v>>4)%14,3,1,'rgba(50,28,10,.5)')}
+        if(x===x0+1||x===x1-1)PX(g,X,Y,TS,TS,'rgba(20,10,4,.28)');if(x===x0+2||x===x1-2)PX(g,X,Y,TS,TS,'rgba(20,10,4,.1)')}
+      else if(t===T.RAIL&&(x===x0||x===x1)){PX(g,X,Y,TS,TS,'#3a2414');PX(g,x===x0?X+10:X,Y,6,TS,'#5a3a20');PX(g,x===x0?X+10:X,Y+7,6,2,'#2a1a0e');PX(g,x===x0?X+11:X+1,Y+1,1,TS-2,'#7a5230')}
+      else if(t===T.RAIL){PX(g,X,Y,TS,TS,'#4a2c16');PX(g,X,Y+2,TS,2,'#6a4426');PX(g,X+(hh(x,y,2)%2?4:11),Y+4,1,TS-4,'#2a1a0e')}}}
+    const[sx0,sx1]=R(stern);for(let x=sx0+1;x<sx1;x++){PX(g,x*TS+2,stern*TS+2,12,10,'#2a1a0e');PX(g,x*TS+3,stern*TS+3,10,8,'#9ad4ec');PX(g,x*TS+8,stern*TS+3,1,8,'#2a1a0e');PX(g,x*TS+3,stern*TS+7,10,1,'#2a1a0e');PX(g,x*TS+3,stern*TS+3,4,3,'rgba(255,255,255,.5)')}
+    const gr=g.createLinearGradient(0,(stern-3)*TS,0,stern*TS);gr.addColorStop(0,'rgba(160,215,240,0)');gr.addColorStop(1,'rgba(160,215,240,.22)');g.fillStyle=gr;g.fillRect((sx0+1)*TS,(stern-3)*TS,(sx1-sx0-1)*TS,3*TS)};
+  s.over=g=>{if(window.THREE&&S.view3d!==false&&SET.view3d!==false)return;g.font="bold 8px 'Pirata One', Georgia, serif";g.textAlign='center';for(const sg of s.signs){const X=sg.x*TS,Y=sg.y*TS+8,tw=g.measureText(sg.text).width+10;PX(g,X-tw/2-1,Y-6,tw+2,12,'#2a1a0e');PX(g,X-tw/2,Y-5,tw,10,'#5a3a20');g.fillStyle='#ffe2a0';g.fillText(sg.text,X,Y+3)}};
+  shipFolk(s,false,rows,top);return s};
+
+// 3D: lower partitions, ribs, lanterns, hanging signs, bowsprit, wale and stern lights
+function lampMesh(T3,x,y,z){const g=new T3.Group();const body=new T3.Mesh(new T3.BoxGeometry(.2,.28,.2),new T3.MeshBasicMaterial({color:0xffcf7a}));g.add(body);const cap=new T3.Mesh(new T3.BoxGeometry(.26,.06,.26),lam(0x2a1a0e));cap.position.y=.17;g.add(cap);const gl=glowSprite('rgba(255,186,96,1)',2.2);g.add(gl);g.position.set(x,y,z);return g}
+function signSprite(T3,text){const c=cvs2(192,40,g=>{g.fillStyle='#3a2414';g.fillRect(0,0,192,40);g.fillStyle='#8a5a30';g.fillRect(3,3,186,34);g.fillStyle='#2a1a0e';g.fillRect(6,6,180,28);g.font="22px 'Pirata One', Georgia, serif";g.textAlign='center';g.textBaseline='middle';g.fillStyle='#ffe2a0';g.fillText(text,96,21)});const t=new T3.CanvasTexture(c);t.minFilter=T3.LinearFilter;t.magFilter=T3.LinearFilter;const sp=new T3.Sprite(new T3.SpriteMaterial({map:t,transparent:true}));sp.scale.set(2.2,.46,1);return sp}
+function ship3D(s,X){const T3=THREE,sc=X.scene,rows=s._rows,top=s._top;if(!rows)return;
+  if(s.kind==='below'){
+    const kill=[];sc.traverse(o=>{if(o.isHemisphereLight){o.intensity=.95;o.color.setHex(0xffe0b0);o.groundColor.setHex(0x4a2e18)}else if(o.isDirectionalLight)o.intensity=.4;else if(o.isPointLight)kill.push(o)});kill.forEach(o=>o.parent.remove(o));
+    if(sc.fog){sc.fog.near=16;sc.fog.far=38}
+    sc.children.forEach(m=>{if(!m.isMesh||!m.geometry||!m.geometry.parameters||m.geometry.parameters.height!==2.4)return;const x=Math.floor(m.position.x),y=Math.floor(m.position.z),r=rows[y-top];if(!r)return;if(x===r[0]||x===r[1])return;m.scale.y=.4;m.position.y=2.4*.4/2});
+    const ribs=[];for(let i=0;i<rows.length;i+=2){const[x0,x1]=rows[i];ribs.push([x0+1.05,top+i+.5],[x1-.05,top+i+.5])}
+    const rg=new T3.BoxGeometry(.14,2.3,.22),rm=new T3.InstancedMesh(rg,lam(0x6a4426),ribs.length),M=new T3.Matrix4();ribs.forEach(([x,z],i)=>{M.makeTranslation(x,1.15,z);rm.setMatrixAt(i,M)});sc.add(rm);
+    const cg=new T3.BoxGeometry(1,.1,1.08),walls=[];for(let i=0;i<rows.length;i++){const[x0,x1]=rows[i];walls.push([x0+.5,top+i+.5],[x1+.5,top+i+.5])}const cm=new T3.InstancedMesh(cg,lam(0x7a5230),walls.length);walls.forEach(([x,z],i)=>{M.makeTranslation(x,2.44,z);cm.setMatrixAt(i,M)});sc.add(cm);
+    for(const p of s.posts||[]){const m=new T3.Mesh(new T3.CylinderGeometry(p.r,p.r*1.1,2.8,10),lam(0x6a4426));m.position.set(p.x,1.4,p.y);m.castShadow=true;sc.add(m);const band=new T3.Mesh(new T3.CylinderGeometry(p.r*1.15,p.r*1.15,.12,10),lam(0x2a2a2a));band.position.set(p.x,.9,p.y);sc.add(band)}
+    const L=s.lanterns||[];L.forEach(l=>sc.add(lampMesh(T3,l.x,1.95,l.y)));const pick4=L.length<=4?L:[0,1,2,3].map(i=>L[Math.round(i*(L.length-1)/3)]);for(const l of pick4){const pl=new T3.PointLight(0xffb868,1.25,10,1.4);pl.position.set(l.x,1.7,l.y);sc.add(pl)}
+    for(const sg of s.signs||[]){const sp=signSprite(T3,sg.text);sp.position.set(sg.x,1.45,sg.y+.55);sc.add(sp)}
+    const st=rows.length-1,[sx0,sx1]=rows[st];const win=new T3.Mesh(new T3.PlaneGeometry(sx1-sx0-1,.9),new T3.MeshBasicMaterial({color:0xa8dcf0,transparent:true,opacity:.55}));win.rotation.x=-Math.PI/2;win.position.set((sx0+sx1+1)/2,.02,top+st+.5);sc.add(win)}
+  else if(s.kind==='deck'){
+    for(const f of X.flags)if(!f.sail){f.m.scale.set(.6,.6,1);f.m.position.x-=2.6*.2;f.m.position.y+=.35}
+    const cx=s._cx,fx=Math.floor(cx-.5)+.5,a=.32,len=4.6,dir=new T3.Vector3(0,Math.sin(a),-Math.cos(a));const bs=new T3.Mesh(new T3.CylinderGeometry(.07,.13,len,8),lam(0x6a4426));bs.position.set(fx,.75+dir.y*len/2,top+.6+dir.z*len/2);bs.rotation.x=-(Math.PI/2-a);bs.castShadow=true;sc.add(bs);
+    const tip=new T3.Vector3(fx,.75+dir.y*len,top+.6+dir.z*len);
+    if(!s.docked&&s._masts){const spc=SHIPSPEC[G.ship.type]||SHIPSPEC.sloop,hm=(spc.masts[0]||[0,12])[1],my=s._masts[0]+.5;const geo=new T3.BufferGeometry();geo.setAttribute('position',new T3.Float32BufferAttribute([tip.x,tip.y,tip.z,fx,hm*.72,my-.1,fx,1.1,top+1.2],3));geo.computeVertexNormals();const jib=new T3.Mesh(geo,new T3.MeshLambertMaterial({color:0xf2eadb,side:T3.DoubleSide,transparent:true,opacity:.85}));sc.add(jib)}
+    {const ln=[tip.x,tip.y,tip.z,fx,(SHIPSPEC[G.ship.type]||SHIPSPEC.sloop).masts[0][1]*.95,s._masts?s._masts[0]+.5:top+5];const lg=new T3.BufferGeometry();lg.setAttribute('position',new T3.Float32BufferAttribute(ln,3));sc.add(new T3.LineSegments(lg,new T3.LineBasicMaterial({color:0x2a1a0e})))}
+    const caps=[];for(let y=0;y<s.h;y++)for(let x=0;x<s.w;x++)if(s.t[y*s.w+x]===T.RAIL)caps.push([x+.5,y+.5]);const M=new T3.Matrix4(),cm=new T3.InstancedMesh(new T3.BoxGeometry(1.04,.09,1.04),lam(0x9a6a38),caps.length);caps.forEach(([x,z],i)=>{M.makeTranslation(x,.79,z);cm.setMatrixAt(i,M)});cm.castShadow=true;sc.add(cm);
+    {const P=[];rows.forEach(([x0],i)=>P.push([x0-.02,top+i]));P.push([rows[rows.length-1][0]-.02,top+rows.length]);for(let i=rows.length-1;i>=0;i--)P.push([rows[i][1]+1.02,top+i+1]);P.push([rows[0][1]+1.02,top]);
+      const geo=new T3.ExtrudeGeometry(hullShape(P),{depth:.2,bevelEnabled:false});geo.rotateX(Math.PI/2);const band=new T3.Mesh(geo,lam(0xc08a2a));band.position.y=-.12;sc.add(band);
+      const geo2=new T3.ExtrudeGeometry(hullShape(P.map(([x,z])=>[x,z])),{depth:.08,bevelEnabled:false});geo2.rotateX(Math.PI/2);const blk=new T3.Mesh(geo2,lam(0x14100c));blk.position.y=-.36;sc.add(blk)}
+    const pg=new T3.BoxGeometry(.06,.3,.42),ports=[];for(const o of s.objs)if(o.k==='cannon'){const r=rows[o.y-top];if(r)ports.push([o.dir<0?r[0]-.04:r[1]+1.04,o.y+.5])}if(ports.length){const pm=new T3.InstancedMesh(pg,lam(0x1a0e08),ports.length);ports.forEach(([x,z],i)=>{M.makeTranslation(x,.42,z);pm.setMatrixAt(i,M)});sc.add(pm)}
+    for(const[x,z]of s._sternL||[])sc.add(lampMesh(T3,x,1.55,z))}}
+{const _b3=build3D;build3D=function(s){const X=_b3(s);if(s.kind==='deck'||s.kind==='below'){try{ship3D(s,X)}catch(e){console.warn('ship3D',e)}}return X}}
+
+// ================= the quest log: every job, errand and adventure in one place =================
+function qCat(q){if(q.type==='side'&&(q.k==='fleet'||q.k==='flota'))return['Treasure fleet','#a8801c'];return({story:['Side story','#8a2a1c'],side:['Adventure','#2a6a8a'],deliver:[q.company?'Company cargo':'Delivery','#6a5a1c'],job:['Contract','#4a6a2a'],bounty:['Bounty','#8a3a1c'],treasure:['Treasure map','#a8801c']})[q.type]||['Quest','#5a3418']}
+function qGroup(q){return q.type==='bounty'?'bounty':q.type==='deliver'||q.type==='job'?'work':'adv'}
+function qOpen(q){return !q.failed&&(!q.done||(q.type==='bounty'&&!q.paid))}
+function qDesc(q){if(q.type==='bounty'&&q.done&&!q.paid)return `Done. Collect ${q.reward} gold from any ${FACTIONS[q.faction].adj} governor.`;
+  return(q.type==='story'||q.type==='side')?(q.desc||''):q.type==='job'?(q.desc||''):q.type==='deliver'?`Carry ${q.qty} ${GOODS[q.good].n.toLowerCase()} to ${PORTMAP[q.to].name}.`:q.type==='bounty'?`Last seen near ${PORTMAP[q.near]?PORTMAP[q.near].name:'the islands'}. ${FACTIONS[q.faction].name} pays on proof.`:q.type==='treasure'?`A map marks buried treasure${q.island?' on '+q.island:''}. Sail there, go ashore and dig.`:(q.desc||'')}
+function qMeta(q){const m=[];const w=typeof questWhere==='function'?questWhere(q):null;if(w)m.push(`<span>⚓ ${esc(w.n)}</span>`);
+  if(q.deadline&&qOpen(q)&&!(q.type==='bounty'&&q.done)){const left=q.deadline-G.day;m.push(`<span class="${left<=3?'bad':left<=7?'warn':''}">⏳ Day ${q.deadline} · ${left<0?'overdue':left===0?'due today':left+' day'+(left===1?'':'s')+' left'}</span>`)}
+  if(q.reward)m.push(`<span class="good">✦ ${typeof q.reward==='number'?fmt(q.reward)+' gold':esc(q.reward)}</span>`);
+  if(q.status==='done'||q.done&&!qOpen(q))m.push(`<span class="good">Completed</span>`);if(q.failed)m.push(`<span class="bad">Failed</span>`);return m.join('')}
+function qCard(q,open){const[cat,col]=qCat(q),tr=G.trackQ===q.id;
+  const prog=q.type==='job'&&q.jt==='hunt'&&q.count?`<div class="qbar"><i style="width:${Math.min(100,Math.round((q.progress||0)/q.count*100))}%"></i></div><div class="muted" style="font-size:12px">${q.progress||0} of ${q.count}</div>`:'';
+  return `<div class="qcard ${tr?'trk':''} ${open?'':'old'}"><div class="qtop"><span class="qcat" style="background:${col}">${cat}</span>${tr?'<span class="qtrk">Tracking</span>':''}</div><b class="qt">${esc(q.title)}</b><p class="qd">${esc(qDesc(q))}</p>${prog}<div class="qm">${qMeta(q)}</div>
+    ${open?`<div class="row qb">${typeof questBtns==='function'?questBtns(q).replace(/^<div class="row" style="margin-top:6px">|<\/div>$/g,''):''}${typeof questWhere==='function'&&questWhere(q)?`<button class="btn sm" data-a="qTrack" data-q="${q.id}">${tr?'Stop tracking':'Track on chart'}</button>`:''}</div>`:''}</div>`}
+function questLog(tab){if(!G)return;if(G.tut)G.tut.log=true;tab=tab||S.qtab||'active';S.qtab=tab;
+  const all=G.quests,open=all.filter(qOpen),done=all.filter(q=>!qOpen(q)).slice().reverse();
+  const groups={active:open,adv:open.filter(q=>qGroup(q)==='adv'),work:open.filter(q=>qGroup(q)==='work'),bounty:open.filter(q=>qGroup(q)==='bounty'),done};
+  const T=[['active','All active'],['adv','Adventures'],['work','Contracts'],['bounty','Bounties'],['done','Completed']];
+  let list=groups[tab]||open;if(tab!=='done')list=list.slice().sort((a,b)=>(b.id===G.trackQ)-(a.id===G.trackQ)||(a.deadline||9e9)-(b.deadline||9e9));
+  let extra='';
+  if(tab==='active'||tab==='adv'){if(G.rival&&G.rival.alive)extra+=`<div class="qcard"><div class="qtop"><span class="qcat" style="background:#3a1a2a">Nemesis</span></div><b class="qt">Settle the score with ${esc(G.rival.full)}</b><p class="qd">Your sworn enemy sails the ${esc(G.rival.shipName||'Caribbean')}. You have bested them ${G.rival.beat||0} of 3 times. Beat them for good and the sea will remember it.</p></div>`}
+  const empty={active:'Nothing on the books. Taverns, governors and strangers in the street all offer work.',adv:'No adventures under way. Listen for rumours in the taverns.',work:'No contracts. Taverns, merchants and governors hire captains.',bounty:'No bounties. Governors post them on their notice boards.',done:'Nothing finished yet.'}[tab];
+  openModal(`<div class="mh"><div><div class="lbl">${open.length} active · ${all.filter(q=>q.done&&!q.failed).length} completed</div><h2>Quest Log</h2></div><div class="row"><button class="btn" data-a="openQuests">Captain's Log</button><button class="btn" data-a="close">Close</button></div></div>
+   <div class="mb"><div class="tabs">${T.map(([k,n])=>`<button class="tab ${tab===k?'on':''}" data-a="qTab" data-t="${k}">${n}${k!=='done'&&groups[k].length?` <span class="qn">${groups[k].length}</span>`:''}</button>`).join('')}</div>
+   <div class="qlist">${extra}${list.map(q=>qCard(q,tab!=='done')).join('')||(extra?'':`<p class="muted">${empty}</p>`)}</div></div>`,true)}
+ACT.questLog=()=>questLog();ACT.qTab=d=>questLog(d.t);
+ACT.qTrack=d=>{const id=+d.q;G.trackQ=G.trackQ===id?null:id;questLog()};
+// a gentler "set course" from the log also tracks the quest
+{const _lg=ACT.logGo;ACT.logGo=function(d){G.trackQ=+d.q;return _lg(d)}}
+// finished or failed quests stop being tracked
+setInterval(()=>{if(G&&G.trackQ){const q=G.quests.find(x=>x.id===G.trackQ);if(!q||!qOpen(q))G.trackQ=null}},1500);
+
+{const st=document.createElement('style');st.textContent=`
+.qlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px;margin-top:10px}
+.qcard{background:rgba(255,248,230,.75);border:2px solid #b08a5a;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;gap:5px;color:#3f220f}
+.qcard.trk{border-color:#d9a83a;box-shadow:0 0 0 2px rgba(217,168,58,.45)}.qcard.old{opacity:.78}
+.qtop{display:flex;gap:6px;align-items:center}.qcat{font:600 10.5px var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:#fff3d6;padding:2px 7px;border-radius:4px}
+.qtrk{font:600 10.5px var(--f-mono);color:#8a5a10;text-transform:uppercase;letter-spacing:.06em}
+.qt{font:400 19px var(--f-display);line-height:1.15}.qd{margin:0;font-size:13.5px;line-height:1.4}
+.qm{display:flex;flex-wrap:wrap;gap:4px 12px;font:500 12px var(--f-mono)}.qm .warn{color:#a8601c}
+.qb{gap:6px;flex-wrap:wrap;margin-top:2px}
+.qbar{height:7px;background:rgba(90,52,24,.2);border-radius:4px;overflow:hidden}.qbar i{display:block;height:100%;background:#4a8a2a}
+.qn{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#a8401c;color:#fff;font:600 11px var(--f-mono);line-height:18px;text-align:center;margin-left:3px}
+@media (max-width:640px){.qlist{grid-template-columns:1fr}}
+`;document.body.appendChild(st)}
+
+// how to open it: the side menu, the walk HUD menu, the pause menu, the Captain's Log, and J
+{const lb=document.querySelector('#side [data-a="openQuests"]');if(lb)lb.insertAdjacentHTML('afterend','<button class="btn" data-a="questLog">Quests</button>')}
+{const _ps=ACT.pause;ACT.pause=function(){_ps();const m=document.querySelector('#mp .pmenu');if(m)m.querySelector('[data-a="flagFromPause"]').insertAdjacentHTML('beforebegin','<button class="btn big" data-a="questLog">Quest log</button>')}}
+{const _oq2=ACT.openQuests;ACT.openQuests=function(){_oq2();const h=document.querySelector('#mp .mh');if(h&&!h.querySelector('[data-a="questLog"]')){const c=h.querySelector('[data-a="close"]');if(c)c.insertAdjacentHTML('beforebegin','<button class="btn pri" data-a="questLog" style="margin-left:auto;margin-right:6px">Quest log</button>')}}}
+addEventListener('keydown',e=>{if(e.key&&e.key.toLowerCase()==='j'&&G&&!S.modal&&!CUT&&!e.metaKey&&!e.ctrlKey&&(S.screen==='map'||S.screen==='walk')&&!(e.target&&/INPUT|TEXTAREA/.test(e.target.tagName))){e.stopImmediatePropagation();e.preventDefault();questLog()}},true);
+{const _rw=renderWHud;renderWHud=function(){_rw();const w=document.querySelector('#whud .wbtns');if(!w||!G||w.querySelector('[data-a="questLog"]'))return;const n=G.quests.filter(qOpen).length;const cap=w.querySelector('[data-a="openCaptain"]');const html=`<button class="btn" data-a="questLog">Quests${n?` <span class="qn">${n}</span>`:''}</button>`;if(cap)cap.insertAdjacentHTML('afterend',html);else w.insertAdjacentHTML('beforeend',html)}}
+// a count on the side-menu button
+setInterval(()=>{const b=document.querySelector('#side [data-a="questLog"]');if(!b||!G)return;const n=G.quests.filter(qOpen).length,h=`Quests${n?` <span class="qn">${n}</span>`:''}`;if(b._h!==h){b._h=h;b.innerHTML=h}},1000);
+
+// pins on the sea chart for every open quest; the tracked one pulses, with an arrow when it is off screen
+{const _rm=renderMap;renderMap=function(){_rm();if(!G||G.over||typeof questWhere!=='function')return;const now=performance.now();ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);
+  const sx=wx=>(wx-cam.x)*cam.z+W/2,sy=wy=>(wy-cam.y)*cam.z+H/2;
+  for(const q of G.quests){if(!qOpen(q))continue;let w;try{w=questWhere(q)}catch(e){w=null}if(!w)continue;const x=sx(w.x),y=sy(w.y),tr=q.id===G.trackQ,col=qCat(q)[1];
+    const on=x>-20&&y>-20&&x<W+20&&y<H+20;
+    if(on){const r=tr?9+Math.sin(now/260)*1.5:6;ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(x,y+2,r*.7,r*.3,0,0,7);ctx.fill();
+      ctx.fillStyle=tr?'#ffd45a':col;ctx.strokeStyle='#2b1a0e';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x-r,y-r*1.2,x-r,y-r*2.6,x,y-r*2.6);ctx.bezierCurveTo(x+r,y-r*2.6,x+r,y-r*1.2,x,y);ctx.fill();ctx.stroke();
+      ctx.fillStyle=tr?'#3f220f':'#fff3d6';ctx.font=`700 ${tr?11:9}px Georgia,serif`;ctx.textAlign='center';ctx.fillText('!',x,y-r*1.55);
+      if(tr){ctx.font="13px 'Pirata One',Georgia,serif";ctx.lineWidth=3;ctx.strokeStyle='rgba(20,10,4,.85)';ctx.strokeText(q.title,x,y-r*2.6-6);ctx.fillStyle='#ffe7b8';ctx.fillText(q.title,x,y-r*2.6-6)}}
+    else if(tr){const cxs=W/2,cys=H/2,a=Math.atan2(y-cys,x-cxs),m=34,ex=clamp(cxs+Math.cos(a)*9999,m,W-m),ey=clamp(cys+Math.sin(a)*9999,m+70,H-m-90);
+      const k=Math.min((W/2-m)/Math.abs(Math.cos(a)||1e-6),(H/2-m-80)/Math.abs(Math.sin(a)||1e-6));const ax=cxs+Math.cos(a)*k,ay=cys+Math.sin(a)*k;
+      ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ffd45a';ctx.strokeStyle='#2b1a0e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(14,0);ctx.lineTo(-8,-10);ctx.lineTo(-3,0);ctx.lineTo(-8,10);ctx.closePath();ctx.fill();ctx.stroke();ctx.setTransform(dpr,0,0,dpr,0,0);
+      const lx=ax-Math.cos(a)*22,ly=ay-Math.sin(a)*22;ctx.font="12px 'Pirata One',Georgia,serif";ctx.textAlign=Math.cos(a)>.3?'right':Math.cos(a)<-.3?'left':'center';ctx.lineWidth=3;ctx.strokeStyle='rgba(20,10,4,.85)';ctx.strokeText(w.n,lx,ly+4);ctx.fillStyle='#ffe7b8';ctx.fillText(w.n,lx,ly+4)}}
+  ctx.restore()}}
 
 function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   try{if(CUT){cutTick(t);requestAnimationFrame(loop);return}
