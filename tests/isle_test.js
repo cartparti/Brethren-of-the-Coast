@@ -1,0 +1,20 @@
+const {GAME,THREEJS}=require('./_game');
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const errs=[];
+const c=await b.newContext({viewport:{width:1280,height:800}});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n')[1]));
+await p.addInitScript(()=>localStorage.setItem('brethren-settings',JSON.stringify({cutscenes:false,tutorial:false,view3d:false})));
+await p.goto(GAME);await p.waitForTimeout(800);
+await p.evaluate(()=>{ACT.toCreate();});await p.waitForTimeout(200);await p.evaluate(()=>{ACT.crStep({s:'2'});});await p.waitForTimeout(200);await p.evaluate(()=>ACT.crGo());await p.waitForTimeout(1500);
+const r=await p.evaluate(()=>{closeModal&&closeModal();ACT.leavePort();fogEnsure();isleGen();const I=G.pois.filter(p=>p.t==='isle');const p0=I[0];p0.found=true;G.x=p0.x;G.y=p0.y;G.target=null;hud();return{isles:I.length,btn:!!document.querySelector('[data-a=poiGo]'),name:p0.name}});
+await p.evaluate(()=>{cam.x=G.x;cam.y=G.y;cam.z=2});await p.waitForTimeout(300);await p.screenshot({path:'isle_map.png'});
+await p.evaluate(()=>ACT.poiGo());await p.waitForTimeout(1200);await p.evaluate(()=>closeModal());await p.waitForTimeout(300);
+r.scene=await p.evaluate(()=>{const s=S.scene;const seen=wfBFS(s);const bad=s.acts.filter(a=>{const x=Math.floor(a.x),y=Math.floor(a.y);for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const k=(y+dy)*s.w+x+dx;if(seen[k])return false}return true}).map(a=>a.label);return{kind:s.kind,acts:s.acts.map(a=>a.label),unreach:bad,npcs:s.npcs.length}});
+await p.screenshot({path:'isle_walk.png'});
+await p.evaluate(()=>{SET.view3d=true;S.view3d=true;startWalk(S.scene,S.me?{x:S.me.x,y:S.me.y}:S.scene.spawn)});await p.waitForTimeout(1500);await p.screenshot({path:'isle_3d.png'});
+// altar -> clue -> dig at spot
+r.dig=await p.evaluate(()=>{const a=S.scene.acts.find(a=>/altar/.test(a.label));a.fn();closeModal();const T0=S.treasure;S.me.x=T0.spot.x;S.me.y=T0.spot.y;const g=G.gold;const rnd=Math.random;Math.random=()=>.9;ACT.digHere();Math.random=rnd;return{clue:T0.clue,g}});
+await p.waitForTimeout(800);r.gold=await p.evaluate(()=>G.gold);
+await p.evaluate(()=>{closeModal();const a=S.scene.acts.find(a=>/cave/.test(a.label));a.fn()});await p.waitForTimeout(400);await p.evaluate(()=>{const bs=[...document.querySelectorAll('#mp button')];if(bs.length)bs[0].click()});await p.waitForTimeout(300);
+await p.evaluate(()=>{closeModal();const a=S.scene.acts.find(a=>/spring/.test(a.label));a.fn();ACT.islandLeave()});await p.waitForTimeout(900);
+r.after=await p.evaluate(()=>({screen:S.screen,done:G.pois.find(p=>p.t==='isle'&&p.done)!=null,modal:document.querySelector('#mp .prose')&&document.querySelector('#mp .prose').textContent.slice(0,200)}));
+console.log(JSON.stringify(r));console.log('ERRORS',errs);await b.close()})();

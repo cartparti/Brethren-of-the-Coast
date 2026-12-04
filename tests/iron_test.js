@@ -1,0 +1,37 @@
+const {GAME,THREEJS}=require('./_game');
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1280,height:800}});
+const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message+' @ '+(e.stack||'').split('\n')[1]));
+await p.goto(GAME);await p.waitForTimeout(800);
+await p.click('[data-a="toCreate"]');await p.click('[data-a="crStep"][data-s="2"]');await p.click('[data-a="crGo"]');await p.waitForTimeout(1600);
+const shot=async(n)=>{await p.waitForTimeout(1300);await p.screenshot({path:n})};
+console.log('prologue',await p.evaluate(()=>!!CUT&&CUT.shots.length));await shot('i_pro0.png');
+for(let i=0;i<4;i++){await p.keyboard.press('Space');await p.keyboard.press('Space')}await shot('i_pro4.png');
+await p.evaluate(()=>cutEnd());
+// chapter 1
+await p.evaluate(()=>{closeModal();G.day=4;G.story.accepted=true;openPort(G.home)});await p.waitForTimeout(900);await shot('i_ch1a.png');
+await p.keyboard.press('Space');await p.keyboard.press('Space');await shot('i_ch1b.png');
+await p.evaluate(()=>{while(CUT)cutNext()});await p.waitForTimeout(300);
+console.log('ch1',await p.evaluate(()=>JSON.stringify({q:G.quests.filter(q=>q.type==='story').map(q=>q.title),ship:!!G.ships.find(s=>s.story==='benevolence')})));
+await p.evaluate(()=>{closeModal();ACT.leavePort();const s=G.ships.find(s=>s.story==='benevolence');encounter(s)});await p.waitForTimeout(300);await p.screenshot({path:'i_slaver_enc.png'});
+await p.evaluate(()=>{const s=G.ships.find(s=>s.story==='benevolence');closeModal();showLoot(s,true)});await p.waitForTimeout(500);await p.screenshot({path:'i_free.png'});
+await p.click('[data-a="freeAs"][data-m="crew"]');await p.waitForTimeout(400);
+await p.evaluate(()=>{ACT.lend({m:'free'})});await p.waitForTimeout(1500);await shot('i_hold.png');await p.evaluate(()=>{while(CUT)cutNext()});
+console.log('freed',await p.evaluate(()=>JSON.stringify({freed:G.stats.freed,pass:G.passengers,crew:G.ship.crew,ab:Math.round(G.abolition),ch:G.story.ch,step:G.story.step,cove:G.story.coveKnown})));
+// cove ch2
+await p.evaluate(()=>{const c=coveXY();G.x=c.x;G.y=c.y;cam.x=c.x;cam.y=c.y;cam.z=1.6;S.follow=false;closeModal();hud()});await p.waitForTimeout(500);await p.screenshot({path:'i_covemap.png'});
+await p.evaluate(()=>coveVisit());await shot('i_cove1.png');await p.keyboard.press('Space');await p.keyboard.press('Space');await shot('i_amina.png');await p.evaluate(()=>{while(CUT)cutNext()});
+await p.evaluate(()=>{G.cargo.medicine=20;G.cargo.shot=40;closeModal();coveVisit()});await p.waitForTimeout(300);await p.evaluate(()=>{while(CUT)cutNext()});
+console.log('ch3',await p.evaluate(()=>G.story.ch+' '+G.story.step+' officers '+G.officers.map(o=>o.name).join(',')+' ledger '+!!G.ships.find(s=>s.story==='ledger')));
+await p.evaluate(()=>{const s=G.ships.find(s=>s.story==='ledger');finishShip(s)});await p.waitForTimeout(1300);await p.evaluate(()=>{while(CUT){cutNext()}});
+console.log('ch4',await p.evaluate(()=>G.story.ch+' '+G.story.step+' plant '+G.story.plantPort));
+await p.evaluate(()=>{openPort(G.story.plantPort)});await p.waitForTimeout(900);await shot('i_plant.png');await p.evaluate(()=>{while(CUT)cutNext()});await p.waitForTimeout(1500);await p.screenshot({path:'i_uprising.png'});
+console.log('battle',await p.evaluate(()=>S.screen+' '+R.campaign.kind+' meSide '+R.meSide+' '+$('#bhud').textContent.slice(0,80)));
+await p.evaluate(()=>{for(const u of R.units)if(u.side!==R.meSide)u.hp=0});await p.waitForTimeout(2600);await p.evaluate(()=>{while(CUT)cutNext()});
+console.log('ch5',await p.evaluate(()=>G.story.ch+' '+G.story.step+' crown '+!!G.ships.find(s=>s.story==='ironcrown')+' freed '+G.stats.freed));
+await p.evaluate(()=>{const s=G.ships.find(s=>s.story==='ironcrown');startBattle(s);B.over=true;startBoarding(false)});await p.waitForTimeout(800);
+console.log('boss',await p.evaluate(()=>BD.foes.map(f=>f.name+':'+f.cls).join(', ')));
+await p.evaluate(()=>{for(const u of BD.foes.splice(0)){u.hp=0;BD.downed.push(u)}boardEnd(true,true)});await p.waitForTimeout(500);await p.evaluate(()=>ACT.lend({m:'free'}));await p.waitForTimeout(1400);
+for(let i=0;i<3;i++){await p.keyboard.press('Space');await p.keyboard.press('Space')}await shot('i_gazette.png');await p.evaluate(()=>{while(CUT)cutNext()});await p.waitForTimeout(400);
+console.log('end',await p.evaluate(()=>JSON.stringify({ch:G.story.ch,ab:G.abolition,slavers:G.ships.filter(s=>s.slaver).length,ach:Object.keys(ACHS).join(',')})));
+console.log('ERRORS',JSON.stringify(errs));await b.close()})();

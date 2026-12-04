@@ -1,0 +1,34 @@
+const {GAME,THREEJS}=require('./_game');
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const ctx=await b.newContext({viewport:{width:1280,height:800}});
+await ctx.route('**/three.min.js',r=>r.fulfill({path:THREEJS,contentType:'application/javascript'}));
+const p=await ctx.newPage();await p.addInitScript(()=>{try{const s=JSON.parse(localStorage.getItem("brethren-settings")||"{}");s.cutscenes=false;localStorage.setItem("brethren-settings",JSON.stringify(s))}catch(e){}});const errs=[];p.on('pageerror',e=>errs.push(e.message+' @ '+(e.stack||'').split('\n').slice(1,3).join(' | ')));p.on('console',m=>{if(m.type()==='error'&&!/ERR_|Failed to load/.test(m.text()))errs.push('CON '+m.text())});
+await p.goto(GAME);await p.waitForTimeout(800);
+await p.click('[data-a="toCreate"]');await p.click('[data-a="crStep"][data-s="2"]');await p.click('[data-a="crGo"]');await p.waitForTimeout(1500);
+console.log('3d',await p.evaluate(()=>({use3d:S.use3d,ok:W3.ok,three:!!window.THREE})));
+await p.keyboard.down('w');await p.waitForTimeout(900);await p.keyboard.up('w');await p.waitForTimeout(300);
+await p.screenshot({path:'d_town.png'});
+const go=async(name,fn,wait=900)=>{await p.evaluate(fn);await p.waitForTimeout(wait);await p.screenshot({path:name})};
+await go('d_tavern.png',()=>{const c=S.towns[S.port];enterInterior(S.port,c.scene.blds.find(x=>x.role==='tavern'));S.me.y-=3});
+await go('d_gov.png',()=>{const c=S.towns[S.port];enterInterior(S.port,c.scene.blds.find(x=>x.role==='gov'));S.me.y-=3});
+await go('d_fort.png',()=>{const c=S.towns[S.port];const fb=c.scene.blds.find(x=>x.kind==='fort');enterFortTown(S.port,fb);S.me.y-=5});
+await go('d_deck.png',()=>{enterShip(true)});
+await go('d_below.png',()=>{enterBelow(true)});
+await go('d_havana.png',()=>{S.port='havana';S.visit=genVisit('havana');enterTown('havana','ship');S.me.y-=6});
+await go('d_nassau.png',()=>{S.port='nassau';S.visit=genVisit('nassau');enterTown('nassau','ship');S.me.y-=5});
+// colony: sail near an empty coast
+const r=await p.evaluate(()=>{ACT.leavePort();G.gold=20000;G.cargo.timber=200;G.cargo.stone=200;G.ship.crew=50;
+  const isl=ISLANDS.find(i=>i.name==='Isla de Pinos');const[wx,wy]=findWater(isl.x,isl.y+isl.r+14);G.x=wx;G.y=wy;hud();const f=canFoundHere();ACT.foundAsk();ACT.foundCol();
+  const c=G.colonies[0];if(!c)return 'no colony '+JSON.stringify(f);for(const k of Object.keys(CBUILD)){ACT.colBuild({k});ACT.colBuild({k})}G.gold=20000;for(let i=0;i<3;i++)ACT.colBuild({k:'houses'});c.pop=60;c.garrison=20;closeModal();S.colRebuild=true;enterColony(c.id);S.me.y-=8;return c.name+' '+JSON.stringify(c.b)});
+console.log('colony',r);await p.waitForTimeout(1200);await p.screenshot({path:'d_colony.png'});
+await go('d_manor.png',()=>{const cc=S.colRooms[S.colony];const b=cc.scene.blds.find(x=>x.role==='manor');enterColRoom(colOf(S.colony),b,'manor');S.me.y-=3});
+await go('d_colpanel.png',()=>openColony('build'),400);
+await p.evaluate(()=>{closeModal();for(let i=0;i<5;i++)newDay()});
+await go('d_colfort.png',()=>{closeModal();const cc=S.colRooms[S.colony];const fb=cc.scene.blds.find(x=>x.kind==='fort');enterColRoom(colOf(S.colony),fb,'fort');S.me.y-=4});
+await p.evaluate(()=>{closeWalk()});await p.waitForTimeout(400);await p.screenshot({path:'d_map.png'});
+// phone
+await p.setViewportSize({width:390,height:844});await p.waitForTimeout(300);await p.screenshot({path:'d_phone_map.png'});
+await p.evaluate(()=>{S.port='portroyal';S.visit=genVisit('portroyal');enterTown('portroyal','ship');S.me.y-=4});await p.waitForTimeout(900);await p.screenshot({path:'d_phone_town.png'});
+await p.evaluate(()=>{openService('market')});await p.waitForTimeout(300);await p.screenshot({path:'d_phone_market.png'});
+await p.evaluate(()=>{ACT.closePort();openColony('store')});await p.waitForTimeout(300);await p.screenshot({path:'d_phone_col.png'});
+console.log('ERRORS',JSON.stringify(errs,null,1));await b.close()})();

@@ -1,0 +1,17 @@
+const {GAME,THREEJS}=require('./_game');
+const {chromium}=require('playwright');
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-webgl','--ignore-gpu-blocklist']});const ctx=await b.newContext({viewport:{width:1280,height:800}});
+await ctx.route('**/three.min.js',r=>r.fulfill({path:THREEJS,contentType:'application/javascript'}));
+const p=await ctx.newPage();await p.addInitScript(()=>{try{const s=JSON.parse(localStorage.getItem("brethren-settings")||"{}");s.cutscenes=false;localStorage.setItem("brethren-settings",JSON.stringify(s))}catch(e){}});const errs=[];p.on('pageerror',e=>errs.push(e.message+' @ '+(e.stack||'').split('\n')[1]));
+await p.goto(GAME);await p.waitForTimeout(800);
+await p.click('[data-a="toCreate"]');await p.click('[data-a="crStep"][data-s="2"]');await p.waitForTimeout(300);await p.screenshot({path:'s_create_rags.png'});
+console.log('tabs',await p.evaluate(()=>[...document.querySelectorAll('[data-a="etab"]')].map(b=>b.textContent).join(',')));
+await p.click('[data-a="crGo"]');await p.waitForTimeout(1500);
+console.log(await p.evaluate(()=>JSON.stringify({gold:G.gold,ship:G.ship.type,crew:G.ship.crew,officers:G.officers.length,gear:G.player.gear,cargo:G.cargo,look:{hat:LK.hat[G.player.look.hat],shirt:LK.shirt[G.player.look.sh],pants:LK.pants[G.player.look.pa],shoes:LK.shoes[G.player.look.so],coat:LK.coat[G.player.look.ct]}})));
+await p.screenshot({path:'s_start_town.png'});
+await p.evaluate(()=>enterShip(true));await p.waitForTimeout(800);await p.screenshot({path:'s_start_deck.png'});
+console.log('deck path',await p.evaluate(()=>{const s=S.scene;const pth=findPath(s,S.me.x,S.me.y,s.hatchAt.x,s.hatchAt.y-1);return !!pth}));
+await p.evaluate(()=>{ACT.leavePort();const sh=G.ships[0];startBattle(sh);B.over=true;startBoarding(false)});await p.waitForTimeout(500);
+console.log('skills',await p.evaluate(()=>BD.allies[0].skills.join(',')));await p.screenshot({path:'s_start_board.png'});
+await p.evaluate(()=>{BD.over=true;$('#board').hidden=true;enterMap();ACT.openCaptain()});await p.waitForTimeout(300);await p.screenshot({path:'s_start_cap.png'});
+console.log('ERRORS',JSON.stringify(errs));await b.close()})();

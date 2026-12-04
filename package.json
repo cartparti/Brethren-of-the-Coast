@@ -1,0 +1,12 @@
+{
+  "name": "brethren-of-the-coast",
+  "private": true,
+  "description": "Browser test suite for the game in web/index.html",
+  "scripts": {
+    "test": "node tests/run.js",
+    "test:quick": "node tests/run.js --quick"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}
