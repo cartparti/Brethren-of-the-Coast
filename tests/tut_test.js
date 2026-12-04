@@ -23,7 +23,7 @@ await p.evaluate(()=>{closeModal();ACT.leavePort();G.target={x:G.x+60,y:G.y}});a
 await p.evaluate(()=>{const s=spawnShip('merchant');encounter(s)});await p.waitForTimeout(900);console.log('after hail',await st());
 await p.evaluate(()=>{closeModal();const o=PORTS.find(x=>x.id!==G.tut.first&&welcome(PS(x.id).faction));openPort(o.id)});await p.waitForTimeout(1500);await p.evaluate(()=>{while(CUT)cutNext();closeModal()});await p.waitForTimeout(900);console.log('after port2',await p.evaluate(()=>G.tut.i+' '+document.querySelector('#tut').textContent.slice(0,60)));
 // optional story: offer at day 6, decline, no slavers
-console.log('story',await p.evaluate(()=>{closeModal();G.day=7;G.story={};const r=Math.random;Math.random=()=>.1;storyCheckPort(G.home);Math.random=r;return 'ch '+G.story.ch+' asked '+G.story.asked}));await p.waitForTimeout(1200);
+console.log('story',await p.evaluate(()=>{closeModal();G.day=7;G.story={};const r=Math.random;Math.random=()=>.1;storyCheckPort(G.home);Math.random=r;return 'ch '+G.story.ch+' asked '+G.story.asked}));await p.waitForFunction(()=>/Old Sailor/.test($('#mp').textContent),null,{timeout:8000}).catch(()=>{});
 console.log('offer',await p.evaluate(()=>$('#mp').textContent.slice(0,80)));await p.screenshot({path:'u_offer.png'});
 console.log('decline',await p.evaluate(()=>{ACT.evc({i:'1'});closeModal();for(let i=0;i<30;i++)slaverTick();return 'slavers '+G.ships.filter(s=>s.slaver).length+' ch '+G.story.ch}));
 console.log('accept',await p.evaluate(()=>{G.story.askAgain=0;const r=Math.random;Math.random=()=>.1;storyCheckPort(G.home);Math.random=r;return 1}));await p.waitForTimeout(1200);await p.evaluate(()=>ACT.evc({i:'0'}));await p.waitForTimeout(600);
