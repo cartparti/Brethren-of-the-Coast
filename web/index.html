@@ -3858,6 +3858,8 @@ function slotsModal(mode){const back=G&&S.screen!=='title'?'pause':'mainMenu';
       <div class="svbtns">${mode==='load'?`<button class="btn sm pri" data-a="loadSlot" data-k="${s.k}" ${m&&!m.over?'':'disabled'}>Load</button>`:auto?'':`<button class="btn sm pri" data-a="saveSlot" data-k="${s.k}">${m?'Overwrite':'Save here'}</button>`}${m?`<button class="btn sm" data-a="expSlot" data-k="${s.k}">Export</button>`:''}${auto&&mode==='save'?'':`<button class="btn sm" data-a="impSlot" data-k="${s.k}" data-m="${mode}">Import</button>`}${m?`<button class="btn sm red" data-a="delSlot" data-k="${s.k}" data-m="${mode}">Delete</button>`:''}</div></div>`}).join('')}</div></div>`)}
 // ================= save versions, migrations, export and import =================
 const SAVE_VER=2;
+// inside the claude.ai viewer, files are handed over through its downloads capability
+const DLCAP=window.claude&&typeof window.claude.use==='function'?window.claude.use('downloads').catch(()=>null):null;
 function validSave(g){return !!(g&&typeof g==='object'&&g.player&&g.player.name&&g.ship&&g.cargo&&typeof g.day==='number'&&typeof g.x==='number')}
 const MIGRATIONS={
   1:g=>{g.storms=Array.isArray(g.storms)?g.storms:[];g.wrecks=Array.isArray(g.wrecks)?g.wrecks:[];g.colonies=g.colonies||[];g.flags=g.flags||{};g.stats=g.stats||{};
@@ -3867,8 +3869,11 @@ const MIGRATIONS={
 function migrateSave(g){let v=g.saveVer||1;if(v>SAVE_VER)setTimeout(()=>toast('This save comes from a newer version of the game. Some things may not work.'),60);
   while(v<SAVE_VER){try{MIGRATIONS[v]&&MIGRATIONS[v](g)}catch(e){console.error('migration',v,e)}v++}g.saveVer=Math.max(g.saveVer||1,SAVE_VER);return g}
 ACT.expSlot=d=>{try{const raw=localStorage.getItem(d.k);if(!raw)return;const g=JSON.parse(raw);const nm=(g.player&&g.player.name||'captain').replace(/[^\w-]+/g,'_');
-  const blob=new Blob([JSON.stringify({game:'brethren-of-the-coast',ver:VERSION,saveVer:g.saveVer||1,at:Date.now(),data:g})],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`brethren-${nm}-day${g.day}.json`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Save exported.')}catch(e){toast('Could not export that save.')}};
+  const txt=JSON.stringify({game:'brethren-of-the-coast',ver:VERSION,saveVer:g.saveVer||1,at:Date.now(),data:g}),fn=`brethren-${nm}-day${g.day}.json`;
+  if(DLCAP){DLCAP.then(dl=>{if(!dl)return plainDL(txt,fn);dl.save({filename:fn,data:txt}).then(()=>toast('Save exported.')).catch(e=>{if(e&&e.code!=='declined')toast('Could not export that save here.')})});return}
+  plainDL(txt,fn)}catch(e){toast('Could not export that save.')}};
+function plainDL(txt,fn){try{const blob=new Blob([txt],{type:'application/json'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500);toast('Save exported.')}catch(e){toast('Could not export that save.')}};
 ACT.impSlot=d=>{const has=localStorage.getItem(d.k)!=null;if(has&&S.confirmImp!==d.k){S.confirmImp=d.k;toast('This slot has a save. Tap Import again to replace it.');return}S.confirmImp=null;
   const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.style.display='none';document.body.appendChild(inp);
   inp.onchange=()=>{const f=inp.files&&inp.files[0];inp.remove();if(!f)return;if(f.size>5e6){toast('That file is too big to be a save.');return}
