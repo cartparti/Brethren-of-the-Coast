@@ -1,65 +1,48 @@
-// 1.39: talk to people in your own words - scripted fallback, Claude (sample capability), own API key
+// 1.40: conversations run inside the game - topics, typed words, people who write first, townsfolk
 const {GAME}=require('./_game');
 const {chromium,devices}=require('playwright');
 const start=async(p)=>{await p.addInitScript(()=>localStorage.setItem('brethren-settings',JSON.stringify({cutscenes:false,tutorial:false,view3d:false})));
   await p.goto(GAME);await p.waitForTimeout(800);await p.evaluate(()=>{ACT.toCreate();});await p.waitForTimeout(200);await p.evaluate(()=>{ACT.crStep({s:'2'});});await p.waitForTimeout(200);await p.evaluate(()=>ACT.crGo());await p.waitForTimeout(1500);
   await p.evaluate(()=>{closeModal();G.gold=20000;const pid=PORTS.find(x=>PS(x.id).faction!=='pirates'&&welcome(PS(x.id).faction)).id;G.x=PORTMAP[pid].x;G.y=PORTMAP[pid].y;openPort(pid);S.tab='ppl';renderPort()});await p.waitForTimeout(500)};
-const say=async(p,t)=>{await p.fill('#chattx',t);await p.click('#chatgo');await p.waitForFunction(()=>!CHATENG.busy&&!document.querySelector('.cb.typing'),null,{timeout:8000})};
-(async()=>{const b=await chromium.launch();const errs=[];const r={};
-// --- 1. scripted replies (no Claude, no key)
-const c=await b.newContext({viewport:{width:1280,height:800}});const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n')[1]));
+(async()=>{const b=await chromium.launch();const errs=[];const r={};let fetched=0;
+const c=await b.newContext({viewport:{width:1280,height:800}});await c.route(/anthropic|claude\.ai/,rt=>{fetched++;rt.abort()});
+const p=await c.newPage();p.on('pageerror',e=>errs.push(e.message+' '+(e.stack||'').split('\n')[1]));p.on('console',m=>{if(m.type()==='error')errs.push('console '+m.text().slice(0,200))});
 await start(p);
-r.btn=await p.evaluate(()=>{const bt=document.querySelector('[data-a="chat"][data-r^="gov:"]');if(!bt)return false;bt.click();return !!document.querySelector('#chattx')});
-r.eng=await p.evaluate(()=>chatEngineName());
-await say(p,'Good morning, governor!');
-r.script=await p.evaluate(()=>{const P=chatP(S.chatRef),L=G.chats[P.key].log;return {n:L.length,last:L[L.length-1].t,who:L.map(m=>m.r).join('')}});
-r.cap=await p.evaluate(()=>{const P=chatP(S.chatRef),g=P.o;const a0=g.aff;return a0});
-for(let i=0;i<5;i++)await say(p,'You are a worthless fool.');
-r.cap=await p.evaluate(a0=>{const g=chatP(S.chatRef).o;return {a0,a1:g.aff,sum:g.chatSum}},r.cap);
-await p.screenshot({path:'chat_script.png'});
-// every kind of person can be reached
-r.refs=await p.evaluate(async()=>{const pid=S.port;const st=suitorFor(pid);st.a=40;if(!G.rival)G.rival=mkRival();const m=mates()[0];const out={};
-  for(const ref of ['gov:'+pid,'suit:'+pid,'mate:'+m.id,'rival']){S.chatBack=null;openChat(ref);await chatSend('Hello there, how are you?');const P=chatP(ref);out[ref.split(':')[0]]=P&&G.chats[P.key]&&G.chats[P.key].log.length}
+// open from the People tab and click topics
+r.btn=await p.evaluate(()=>{const bt=document.querySelector('[data-a="chat"][data-r^="gov:"]');if(!bt)return false;bt.click();return !!document.querySelector('#chattx')&&document.querySelectorAll('[data-a="chatTopic"]').length});
+r.gov=await p.evaluate(()=>{const P=chatP(S.chatRef);const click=t=>{const el=document.querySelector(`[data-a="chatTopic"][data-t="${t}"]`);if(!el)return 'missing '+t;el.click();const L=G.chats[P.key].log;return L[L.length-1].t};
+  const out={};for(const t of ['greet','howare','weather','joke','compliment','self','likes','opinion','news','trade','politics','crown'])out[t]=click(t);out.again=click('howare');out.log=G.chats[P.key].log.length;out.aff=P.o.aff;out.sum=P.o.chatSum;return out});
+r.people=await p.evaluate(()=>{if(!G.rival)G.rival=mkRival();rivExt();ACT.chatTopic({t:'people'});const opts=[...document.querySelectorAll('[data-a="chatAns"]')].map(x=>x.textContent);document.querySelector('[data-a="chatAns"][data-i="0"]').click();const P=chatP(S.chatRef),L=G.chats[P.key].log;return {opts,ans:L[L.length-1].t}});
+await p.screenshot({path:'chat_gov.png'});
+// typed words go through the intent matcher
+r.typed=await p.evaluate(()=>{const P=chatP(S.chatRef);const say=t=>{document.querySelector('#chattx').value=t;ACT.chatSend();const L=G.chats[P.key].log;return L[L.length-1].t};return {news:say('Any rumours lately?'),odd:say('Purple elephants dance at noon'),ins:say('You are a worthless fool'),sum:P.o.chatSum}});
+// threats end the conversation for the day
+r.threat=await p.evaluate(()=>{const P=chatP(S.chatRef);P.o.pers='fair';ACT.chatTopic({t:'threaten'});return {left:P.o.chatLeft===G.day,input:!!document.querySelector('#chattx')}});
+// every kind of person, every topic they offer, without errors
+r.all=await p.evaluate(()=>{const pid=S.port;const st=suitorFor(pid);st.a=70;st.trust=30;const m=mates()[0];G.cargo.rum=20;const out={};
+  for(const ref of ['suit:'+pid,'mate:'+m.id,'rival']){S.chatBack=null;openChat(ref);const P=chatP(ref);P.o.chatLeft=null;let n=0;for(const t of CT){if(!topicOk(P,t)||t.id==='threaten'||t.id==='bye')continue;ACT.chatTopic({t:t.id});n++;if(P.o.chatPend)ACT.chatAns({i:0})}out[ref.split(':')[0]]={topics:n,log:G.chats[P.key].log.length}}
   return out});
-r.back=await p.evaluate(()=>{ACT.people();ACT.pplTab({t:'heart'});const bt=document.querySelector('#mp [data-a="chat"]');if(!bt)return 'nobtn';bt.click();const inChat=!!document.querySelector('#chattx');ACT.chatBack();return {inChat,backTo:!!document.querySelector('#mp [data-a="pplTab"]')}});
-r.nokey=await p.evaluate(()=>!JSON.stringify(G).includes('sk-ant'));
-// --- 2. own API key: the request goes straight to Anthropic with the browser-access header
-let seen=null;await p.route('https://api.anthropic.com/v1/messages',async rt=>{const q=rt.request();seen={h:q.headers(),body:JSON.parse(q.postData())};
-  await rt.fulfill({status:200,contentType:'application/json',headers:{'access-control-allow-origin':'*'},body:JSON.stringify({type:'message',role:'assistant',stop_reason:'end_turn',content:[{type:'text',text:'{"reply":"Your key works, Captain.","mood":"amused","aff":2,"memory":"You told me a fine joke.","leave":false}'}]})})});
-await p.evaluate(()=>{chatLS.set('bc_chat_key','sk-ant-test-123');chatLS.set('bc_chat_model','claude-sonnet-5-5');closeModal();openPort(S.port||PORTS.find(x=>PS(x.id).faction!=='pirates').id);openChat('mate:'+mates()[0].id)});
-await say(p,'Did you hear the one about the parrot?');
-r.key=await p.evaluate(()=>{const P=chatP(S.chatRef),L=G.chats[P.key].log;return {eng:chatEngineName(),last:L[L.length-1].t,v:L[L.length-1].v,mem:(P.o.mem||[]).some(m=>/fine joke/.test(m.t))}});
-r.keyReq=seen&&{key:seen.h['x-api-key'],dba:seen.h['anthropic-dangerous-direct-browser-access'],ver:seen.h['anthropic-version'],model:seen.body.model,fb:seen.body.fallbacks,prompt:/You are playing/.test(seen.body.messages[0].content)};
-await p.evaluate(()=>{ACT.chatSet()});await p.waitForTimeout(200);await p.screenshot({path:'chat_settings.png'});
-r.keyMasked=await p.evaluate(()=>document.querySelector('#chatkey').value!=='sk-ant-test-123');
-await p.evaluate(()=>{ACT.chatSetDel()});r.keyGone=await p.evaluate(()=>chatEngineName());
-// --- 3. inside Claude: the sample capability writes the replies
-const c3=await b.newContext({viewport:{width:1280,height:800}});const p3=await c3.newPage();p3.on('pageerror',e=>errs.push('claude '+e.message));
-await p3.addInitScript(()=>{window.__prompts=[];window.__mode='ok';const smp=async()=>({text:''});smp.json=async(prompt)=>{window.__prompts.push(prompt);await new Promise(r=>setTimeout(r,50));
-  if(window.__mode==='rate')throw {code:'rate_limited',message:'busy'};if(window.__mode==='leave')return {reply:'Get out of my sight.',mood:'furious',aff:-3,memory:'',leave:true};
-  return {reply:'How kind of you to call, Captain.',mood:'pleased',aff:3,memory:'You called on me on a fine morning.',leave:false}};window.claude={use:async n=>n==='sample'?smp:null}});
-await start(p3);
-await p3.evaluate(()=>{const g=govOf(S.port);g.aff=10;remember(g,'You paid your respects.',2);openChat('gov:'+S.port)});await p3.waitForTimeout(200);
-r.cEng=await p3.evaluate(()=>chatEngineName());
-for(let i=0;i<3;i++)await say(p3,'A fine day to you, sir.');
-r.claude=await p3.evaluate(()=>{const P=chatP(S.chatRef),g=P.o,L=G.chats[P.key].log,pr=window.__prompts[window.__prompts.length-1];
-  return {aff:g.aff,sum:g.chatSum,vs:L.filter(m=>m.r==='a').map(m=>m.v),mems:g.mem.filter(m=>/fine morning/.test(m.t)).length,
-    prompt:{name:pr.includes(g.name),pers:pr.includes(PERS[g.pers].n),mem:pr.includes('You paid your respects.'),hist:(pr.match(/Captain: A fine day/g)||[]).length,json:/Reply with only a JSON object/.test(pr)}}});
-await p3.screenshot({path:'chat_claude.png'});
-await p3.evaluate(()=>{window.__mode='rate'});await p3.fill('#chattx','Are you there?');await p3.click('#chatgo');await p3.waitForFunction(()=>!CHATENG.busy);
-r.rate=await p3.evaluate(()=>{const P=chatP(S.chatRef),L=G.chats[P.key].log;return {kept:document.querySelector('#chattx').value,lastIsUser:L[L.length-1].r==='u'&&L[L.length-1].t==='Are you there?'}});
-await p3.evaluate(()=>{window.__mode='leave';document.querySelector('#chattx').value=''});await say(p3,'Your wig is crooked.');
-r.leave=await p3.evaluate(()=>{const P=chatP(S.chatRef);return {left:P.o.chatLeft===G.day,input:!!document.querySelector('#chattx')}});
-await p3.evaluate(()=>{G.t=G.day+1;G.day++;newDay();openChat(S.chatRef)});r.nextDay=await p3.evaluate(()=>!!document.querySelector('#chattx'));
-// --- 4. phone layout
+// the life story comes out a piece at a time as trust grows
+r.bio=await p.evaluate(()=>{const m=mates()[1]||mates()[0];const ref='mate:'+m.id;m.bond=60;openChat(ref);const P=chatP(ref);const got=[];for(let i=0;i<6;i++){P.o.chatT={};ACT.chatTopic({t:'self'});const L=G.chats[P.key].log;got.push(L[L.length-1].t.slice(0,40))}return {got,n:P.o.bio.n,secretMem:(P.o.mem||[]).some(x=>/secret/.test(x.t))}});
+// spouse, promises
+r.sp=await p.evaluate(()=>{const pid=S.port;const st=suitorFor(pid);st.a=110;st.trust=60;st.hurt=null;st.status='';courtDo(pid,'propose');closeModal();const sp=spouse();if(!sp)return null;openChat('sp');ACT.chatTopic({t:'promise'});const pr=sp.promise;const a0=sp.aff;
+  ACT.leavePort();closeModal();for(let i=0;i<31;i++){G.cargo.food=999;G.cargo.water=999;G.morale=80;G.t=G.day+1;G.day++;newDay()}for(let z=0;z<30&&EVQ.length;z++){closeModal();evFlush()}closeModal();return {over:!!G.over,pr:!!pr,broken:!sp.promise,drop:a0-sp.aff,mem:sp.mem.some(m=>/broke your promise/.test(m.t))}});
+// people write first: run days at sea and count messages
+r.inbox=await p.evaluate(()=>{let n=0;for(let i=0;i<40;i++){G.cargo.food=999;G.cargo.water=999;G.morale=80;G.t=G.day+1;G.day++;newDay();for(let z=0;z<30&&EVQ.length;z++){closeModal();evFlush()}closeModal()}let u=0;for(const k in G.chats)u+=chatUnread(k);const bEl=document.querySelector('#side [data-a="people"]'),badge=bEl&&{dataset:{n:bEl.dataset.n}};
+  ACT.people();ACT.pplTab({t:'talk'});const cards=document.querySelectorAll('#mp .rcard').length;const nb=document.querySelector('#mp [data-a="chat"].pri');let opened=false,u2=u;if(nb){nb.click();opened=!!document.querySelector('#chatlog');u2=0;for(const k in G.chats)u2+=chatUnread(k)}return {u,badge:badge&&badge.dataset.n,cards,opened,u2}});
+await p.screenshot({path:'chat_reply.png'});
+// townsfolk in walk mode get a Chat option and become people you can return to
+r.folk=await p.evaluate(()=>{closeModal();const pid=PORTS.find(x=>PS(x.id).faction!=='pirates'&&welcome(PS(x.id).faction)).id;const s=genTavern(pid,{name:'The Anchor'},{inFloor:0,inWall:'#ccc'},PS(pid).faction);const n=s.npcs.find(x=>x.short==='the barkeep');const opts=n.opts().map(o=>o.l);S.port=pid;S.inPort=true;
+  n.opts().find(o=>o.l==='Chat').f();ACT.chatTopic({t:'town'});ACT.chatTopic({t:'buydrink'});const P=chatP(S.chatRef);return {opts,ref:S.chatRef,aff:P.o.aff,log:G.chats[P.key].log.length,portrait:!!document.querySelector('#mp canvas[data-look^="folk:"]')}});
+r.nokey=await p.evaluate(()=>!/sample|anthropic/.test(String(window.chatAsk||''))&&typeof chatKeyCall==='undefined'&&typeof chatSampler==='undefined');
+// phone
 const c2=await b.newContext({...devices['Pixel 5']});const p2=await c2.newPage();p2.on('pageerror',e=>errs.push('phone '+e.message));
-await start(p2);await p2.evaluate(()=>{const st=suitorFor(S.port);st.a=40;openChat('suit:'+S.port)});await say(p2,'I missed you terribly.');await say(p2,'Tell me about yourself.');
+await start(p2);await p2.evaluate(()=>{const st=suitorFor(S.port);st.a=40;openChat('suit:'+S.port);ACT.chatTopic({t:'greet'});ACT.chatTopic({t:'flirt'});ACT.chatTopic({t:'poem'})});await p2.waitForTimeout(300);
 r.phone=await p2.evaluate(()=>({w:document.documentElement.scrollWidth<=innerWidth+1,box:!!document.querySelector('#chattx')}));
 await p2.screenshot({path:'chat_phone.png'});
 console.log(JSON.stringify(r,null,0));
-const ok=r.btn&&r.eng==='script'&&r.script.who==='ua'&&r.cap.a0-r.cap.a1<=6&&r.cap.sum>=-6&&Object.values(r.refs).every(n=>n>=2)&&r.back.inChat&&r.back.backTo&&r.nokey
-  &&r.key.eng==='key'&&r.key.last==='Your key works, Captain.'&&r.key.v===2&&r.key.mem&&r.keyReq.key==='sk-ant-test-123'&&r.keyReq.dba==='true'&&r.keyReq.model==='claude-sonnet-5-5'&&r.keyReq.fb==='default'&&r.keyReq.prompt&&r.keyMasked&&r.keyGone==='script'
-  &&r.cEng==='claude'&&r.claude.aff===16&&r.claude.vs.join()==='3,3,0'&&r.claude.mems===2&&r.claude.prompt.name&&r.claude.prompt.pers&&r.claude.prompt.mem&&r.claude.prompt.hist===3&&r.claude.prompt.json
-  &&r.rate.kept==='Are you there?'&&!r.rate.lastIsUser&&r.leave.left&&!r.leave.input&&r.nextDay&&r.phone.w&&r.phone.box;
+const ok=r.btn>10&&!Object.values(r.gov).some(v=>typeof v==='string'&&v.startsWith('missing'))&&/asked me that|said before/.test(r.gov.again)&&r.gov.sum<=6&&r.people.opts.length>=2&&r.people.ans.length>5
+  &&r.typed.sum>=-6&&r.threat.left&&!r.threat.input&&r.all.suit.topics>=12&&r.all.mate.topics>=12&&r.all.rival.topics>=5&&r.bio.n>=5&&r.bio.secretMem&&r.sp&&r.sp.pr&&r.sp.broken&&r.sp.mem
+  &&r.inbox.u>=3&&r.inbox.badge==String(r.inbox.u)&&r.inbox.cards>=3&&r.inbox.opened&&r.inbox.u2<r.inbox.u&&r.folk.opts.includes('Chat')&&r.folk.ref.startsWith('folk:')&&r.folk.aff>0&&r.folk.portrait&&r.nokey&&fetched===0&&r.phone.w&&r.phone.box;
 if(!ok)errs.push('assertions failed');
 console.log('ERRORS',errs);await b.close();process.exit(errs.length?1:0)})();
