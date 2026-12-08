@@ -967,7 +967,7 @@ function outfitTab(id){const g=G.player.gear;const slots={blade:'Blades',gun:'Fi
 ACT.buyItem=d=>{const it=ITEMS[d.k],g=G.player.gear;const cost=Math.max(0,it.c-Math.floor(ITEMS[g[it.slot]].c*.4));if(G.gold<cost)return;G.gold-=cost;g[it.slot]=d.k;log(`You buy a ${it.n}.`,'good');renderPort()};
 
 ACT.collect=d=>{const q=G.quests.find(x=>x.id===+d.q);q.paid=true;G.gold+=q.reward;repAdd(q.faction,10);log(`Bounty paid: ${q.reward} gold.`,'good');renderPort()};
-ACT.pardon=()=>{const f=PS(S.port).faction;const c=Math.ceil(Math.abs(G.rep[f])*40);if(G.gold<c)return;G.gold-=c;G.rep[f]=0;log(`${FACTIONS[f].name} pardons you.`,'good');renderPort()};
+ACT.pardon=()=>{const f=PS(S.port).faction;const c=Math.ceil(Math.abs(G.rep[f])*40*govMul(f));if(G.gold<c)return;G.gold-=c;G.rep[f]=0;log(`${FACTIONS[f].name} pardons you.`,'good');renderPort()};
 ACT.marque=()=>{const f=PS(S.port).faction;G.gold-=500;G.marque=f;repAdd(f,5);log(`You are now a privateer sailing for ${FACTIONS[f].name}.`,'good');renderPort()};
 ACT.takeBounty=d=>{const b=S.visit.bounty,f=PS(S.port).faction;b.taken=true;const s=spawnShip('pirate','pirates',b.near,{type:pick(['brigantine','schooner','frigate']),special:true,captain:b.pirate});s.crew=Math.round(SHIPS[s.type].crew*.9);const q={id:G.nextId++,type:'bounty',title:`Take the pirate ${b.pirate}`,near:b.near,ship:s.id,faction:f,reward:b.reward};s.bounty=q.id;G.quests.push(q);log(`Bounty accepted: hunt ${b.pirate} near ${PORTMAP[b.near].name}.`);renderPort()};
 ACT.garrison=()=>{const st=PS(S.port);G.ship.crew-=10;st.garrison+=10;renderPort()};
@@ -2239,7 +2239,7 @@ function govTab(id){const p=PORTMAP[id],st=PS(id),f=st.faction,v=S.visit,pir=f==
   <div class="tw"><table class="t"><thead><tr><th>Power</th><th>Standing</th><th style="text-align:right">Score</th><th style="text-align:right">Merit</th><th>Towards ${FACTIONS[f].name}</th></tr></thead><tbody>${POWERS.map(k=>`<tr><td>${flag(k)} ${FACTIONS[k].name}${G.allegiance===k?' <b class="good">(yours)</b>':''}</td><td>${repWord(G.rep[k])}</td><td class="n">${Math.round(G.rep[k])}</td><td class="n">${meritOf(k)}</td><td>${k===f?'—':atWar(k,f)?'<span class="bad">At war</span>':'<span class="muted">Peace</span>'}</td></tr>`).join('')}</tbody></table></div>`;
   const ready=G.quests.filter(q=>q.type==='bounty'&&q.done&&!q.paid&&q.faction===f);
   if(ready.length)h+=`<div class="card"><h3>Bounties to collect</h3>${ready.map(q=>`<div class="row" style="justify-content:space-between"><span>${esc(q.title)}</span><button class="btn sm pri" data-a="collect" data-q="${q.id}">Collect ${q.reward}</button></div>`).join('')}</div>`;
-  h+=`${careerCards(id)}<div class="cards">${allegianceCard(f)}${!pir&&G.rep[f]<0?`<div class="card"><h3>Pardon</h3><p>The governor will forgive past offences against ${FACTIONS[f].name} for a price.</p><button class="btn sm" data-a="pardon" ${G.gold<Math.abs(G.rep[f])*40?'disabled':''}>Buy pardon (${Math.ceil(Math.abs(G.rep[f])*40)} gold)</button></div>`:''}</div>`;
+  h+=`${careerCards(id)}<div class="cards">${allegianceCard(f)}${!pir&&G.rep[f]<0?`<div class="card"><h3>Pardon</h3><p>The governor will forgive past offences against ${FACTIONS[f].name} for a price.</p><button class="btn sm" data-a="pardon" ${G.gold<Math.abs(G.rep[f])*40*govMul(f)?'disabled':''}>Buy pardon (${Math.ceil(Math.abs(G.rep[f])*40*govMul(f))} gold)</button></div>`:''}</div>`;
   h+=`<h3>${pir?'Council business':'Commissions'}</h3>${G.rep[f]<-10?`<p class="muted">They will not give work to someone they distrust this much.</p>`:''}<div class="cards">${(v.jobs||[]).map((j,i)=>jobCard(j,i,f)).join('')}${!pir&&v.bounty&&G.rep[f]>=0?(()=>{const b=v.bounty;return `<div class="card"><p>The pirate ${esc(b.pirate)} has been taking ${FACTIONS[f].adj} ships near ${esc(PORTMAP[b.near].name)}. ${b.reward} gold for proof he is taken or sunk.</p><button class="btn sm" data-a="takeBounty" ${b.taken?'disabled':''}>${b.taken?'Accepted':'Accept'}</button></div>`})():''}</div>`;
   return h}
 
@@ -3626,9 +3626,9 @@ function guardStop(pid,f){if(S.modal||S.screen!=='walk')return;const b=bountyOf(
 ACT.gsBribe=()=>{const g=S.gs;G.gold-=g.bribe;closeModal();log(`The sergeant pockets ${fmt(g.bribe)} gold and suddenly finds the poster very hard to read.`,'good')};
 ACT.gsTalk=()=>{const g=S.gs;closeModal();if(Math.random()<.35+lead()*.06){log('"Never heard of him," you say. "Ugly fellow." The sergeant laughs and waves you through.','good')}else{const fine=Math.min(G.gold,Math.round(g.bribe*2));G.gold-=fine;G.player.hp=Math.max(1,G.player.hp-6);log(`He is not fooled. It takes ${fmt(fine)} gold and a cracked rib to get away from his men.`,'bad')}};
 ACT.gsRun=()=>{closeModal();G.player.hp=Math.max(1,G.player.hp-4);repAdd(S.gs.f,-3);log('Musket balls chase you down the quay. You make it to the boats with a graze and leave in a hurry.','bad');closeWalk&&closeWalk();setTimeout(()=>{if(S.port)ACT.leavePort()},300)};
-function bountyCard(id){const f=PS(id).faction;if(f==='pirates'||PS(id).owner==='player')return'';const b=bountyOf(f);if(b<=0)return'';const cost=Math.round(b*1.25);
+function bountyCard(id){const f=PS(id).faction;if(f==='pirates'||PS(id).owner==='player')return'';const b=bountyOf(f);if(b<=0)return'';const cost=Math.round(b*1.25*govMul(f));
   return `<div class="card" style="margin-top:8px"><h3>${flag(f)} A royal pardon</h3><p>${FACTIONS[f].name} offers ${fmt(b)} gold for your head. For ${fmt(cost)} gold the governor will sign a pardon and the posters come down.</p><button class="btn pri sm" data-a="pardon" data-f="${f}" ${G.gold>=cost?'':'disabled'}>Buy a pardon</button></div>`}
-ACT.pardon=d=>{const f=d.f,cost=Math.round(bountyOf(f)*1.25);if(G.gold<cost)return;G.gold-=cost;G.bounty[f]=0;repAdd(f,8);for(const k in S.towns)if(PS(k)&&PS(k).faction===f)delete S.towns[k];log(`The governor signs your pardon with a flourish. ${FACTIONS[f].name} no longer wants you.`,'good');renderPort()};
+ACT.pardon=d=>{const f=d.f,cost=Math.round(bountyOf(f)*1.25*govMul(f));if(G.gold<cost)return;G.gold-=cost;G.bounty[f]=0;repAdd(f,8);for(const k in S.towns)if(PS(k)&&PS(k).faction===f)delete S.towns[k];log(`The governor signs your pardon with a flourish. ${FACTIONS[f].name} no longer wants you.`,'good');renderPort()};
 {const _gv=govTab;govTab=function(id){return _gv(id)+bountyCard(id)}}
 
 // ================= a companion: parrot, monkey, dog or ship's cat =================
@@ -6428,6 +6428,448 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
   }catch(e){console.error(e)}
   requestAnimationFrame(loop)}
 {const _lp=loop;let lastF=0;loop=function(t){if(SET.lowpower&&t-lastF<30&&!CUT){requestAnimationFrame(loop);return}lastF=t;_lp(t)}}
+// ================= relationships: governors, mayors, sweethearts, spouse, nemesis and crewmates who remember you =================
+const PERS={
+  greedy:{n:'Greedy',d:'Gold opens every door with him. Gifts count double.'},
+  pious:{n:'Pious',d:'Values charity and mercy. Despises cruelty and the slave trade.'},
+  ambitious:{n:'Ambitious',d:'Wants victories, rank and a captain who wins.'},
+  cruel:{n:'Ruthless',d:'Loves a hanging. Admires a captain who shows pirates no mercy.'},
+  fair:{n:'Fair-minded',d:'Respects honest dealing and promises kept.'},
+  vain:{n:'Vain',d:'Flattery and fine gifts go a long way.'},
+  romantic:{n:'Romantic',d:'Lives for letters, walks and grand gestures. Long absences wound.'},
+  adventurous:{n:'Adventurous',d:'Hungry for tales of the sea, and maybe a voyage of their own.'},
+  jealous:{n:'Jealous',d:'Gives their whole heart, and will not share yours.'},
+  shy:{n:'Shy',d:'Slow to warm, but true once won. Trust matters more than gifts.'}
+};
+const GOV_PERS=['greedy','pious','ambitious','cruel','fair','vain'],LOVE_PERS=['romantic','adventurous','jealous','shy','pious','ambitious','vain'];
+const LIKES={jewel:{n:'jewellery',g:'a pearl necklace'},books:{n:'books and poetry',g:'a book of verse bound in red leather'},curio:{n:'curiosities from far places',g:'a carved ivory compass'},
+  cloth:{n:'fine clothes',g:'a bolt of Chinese silk'},music:{n:'music',g:'a little silver flute'},sweets:{n:'sweets and good wine',g:'a case of Madeira and a box of marzipan'}};
+const TITLES={england:['Sir','Lady'],spain:['Don','Doña'],france:['Monsieur le Comte','Madame la Comtesse'],dutch:['Mynheer','Mevrouw'],pirates:['Captain','Captain']};
+const HERIT_OF={england:'english',spain:'spanish',france:'french',dutch:'dutch'};
+const relName=(f,fem)=>{const h=HERIT_OF[f];return heritageName((h&&typeof HER_BY!=='undefined'&&HER_BY[h])?h:pick(HERITAGES).id,fem)};
+const ppl=()=>{G.ppl=G.ppl||{};return G.ppl};
+function relUnique(nm,re){const taken=new Set([...Object.values(G.ppl||{}).map(p=>p.name.replace(/^(Sir|Lady|Don|Doña|Monsieur le Comte|Madame la Comtesse|Mynheer|Mevrouw|Captain|Mayor) /,'')),...Object.values(G.court||{}).map(c=>c.name)]);for(let i=0;i<8&&taken.has(nm);i++)nm=re();return nm}
+function remember(o,t,v){if(!o)return;o.mem=o.mem||[];o.mem.push({d:G.day,t,v:v||0});if(o.mem.length>16)o.mem.shift()}
+const affNudge=(o,v,t)=>{o.aff=clamp((o.aff||0)+v,-100,100);if(t)remember(o,t,v);return o.aff};
+const regard=a=>a>=70?['Devoted to you','good']:a>=40?['A firm friend','good']:a>=15?['Friendly','good']:a>-10?['Neutral','']:a>-35?['Cold','bad']:a>-65?['Hostile','bad']:['Your sworn enemy','bad'];
+const loveWord=(a,st)=>st&&st.status==='jilted'?['Heartbroken','bad']:st&&st.status==='ended'?['It is over between you','muted']:st&&st.hurt?['Hurt and angry','bad']:a>=100?['Head over heels','good']:a>=75?['In love with you','good']:a>=50?['Your sweetheart','good']:a>=25?['Warming to you','']:a>0?['Curious about you','']:['A stranger','muted'];
+const bondWord=b=>b>=75?'A brother in arms':b>=50?'A real friend':b>=25?'Friendly':b>=10?'An acquaintance':'Barely knows you';
+const pbar=(v,lo,col)=>{lo=lo==null?-100:lo;const p=(clamp(v,lo,100)-lo)/(100-lo)*100;if(lo<0){const z=-lo/(100-lo)*100;return `<div class="pbar"><i style="left:${Math.min(z,p)}%;width:${Math.abs(p-z)}%;background:${v>=0?'#5a9a4a':'#c8322a'}"></i><b style="left:${z}%"></b></div>`}return `<div class="pbar"><i style="left:0;width:${p}%;background:${col||(v>=50?'#5a9a4a':v>=25?'#c8a030':'#8a6a48')}"></i></div>`};
+const memList=(o,n)=>(o.mem||[]).slice(-(n||40)).reverse().map(m=>`<div><span class="mono muted" style="font-size:11px">${typeof dateStr==='function'?dateStr(m.d,1):'Day '+m.d}</span> ${m.v>0?'<b class="good">+</b>':m.v<0?'<b class="bad">−</b>':'·'} ${esc(m.t)}</div>`).join('')||'<div class="muted">Nothing yet.</div>';
+const portN=pid=>PORTMAP[pid]?PORTMAP[pid].name:'a far port';
+const relSay=(m,s)=>{toast(s);return s};
+
+// ---------- governors (and the head of the council in pirate ports) ----------
+function govOf(pid){if(!G||!PORTMAP[pid])return null;const st=PS(pid);G.govs=G.govs||{};const P0=ppl();if(st.owner==='player'){const o=P0[G.govs[pid]];if(o&&!o.former&&!o.dead){o.former=true;o.left=G.day}return null}let g=P0[G.govs[pid]];
+  if(g&&g.fac!==st.faction){g.former=true;g.left=G.day;remember(g,`Lost ${portN(pid)} when the town changed hands.`);g=null}
+  if(!g||g.dead){const old=g;g=mkGov(pid,st.faction);if(old&&old.dead&&old.avenge){g.aff=-55;remember(g,`Sworn to avenge ${old.name}, whom you hanged.`,-55)}}return g}
+function mkGov(pid,f){const fem=f==='pirates'?Math.random()<.3:Math.random()<.12,T=TITLES[f]||['',''],nm=relUnique(relName(f==='pirates'?pick(POWERS.filter(x=>x!=='pirates')):f,fem),()=>relName(f==='pirates'?pick(POWERS.filter(x=>x!=='pirates')):f,fem));
+  const L=f==='pirates'?randomLook('pirates','captain'):npcLookFor('gov',f);L.g=fem?1:0;if(fem)L.fh=0;
+  const id='gov'+(G.nextGov=(G.nextGov||0)+1);const g={id,kind:'gov',port:pid,fac:f,fem,name:`${T[fem?1:0]} ${nm}`,short:nm.split(' ').slice(-1)[0],look:L,pers:pick(GOV_PERS),likes:pick(Object.keys(LIKES)),
+    aff:clamp(Math.round((G.rep[f]||0)*.5),-40,30),known:{},mem:[],since:G.day};
+  if(G.allegiance===f)g.aff=Math.max(g.aff,15);if(bountyOf(f)>0)g.aff=Math.min(g.aff,-10);ppl()[id]=g;G.govs[pid]=id;return g}
+const govTitle=g=>g.fac==='pirates'?`Head of the Brethren council at ${portN(g.port)}`:`Governor of ${portN(g.port)} for ${FACTIONS[g.fac].name}`;
+const govHim=g=>g.fem?'her':'him',govHe=g=>g.fem?'she':'he',govHis=g=>g.fem?'her':'his';
+const govsOf=f=>Object.values(ppl()).filter(p=>p.kind==='gov'&&!p.former&&!p.dead&&p.fac===f);
+function govMul(f){const g=S.port&&PS(S.port).faction===f?govOf(S.port):null;return g?clamp(1-g.aff/250,.6,1.4):1}
+function govLine(g){const a=g.aff,P0=g.pers,me=G.player.name.split(' ')[0];if(g.vowed&&a<-40)return `"I have sworn before God and Crown to see you hang. And yet here you stand. Say your piece."`;
+  if(a<=-35)return pick([`"You have a nerve, coming to my house."`,`"Speak quickly. My guards are listening."`,`"I know what you are. Everyone in ${portN(g.port)} knows."`]);
+  const by={greedy:[`"Business is business, captain. Bring me something worth my while."`,`"Sugar, silver, favours: the world runs on trade."`],pious:[`"I pray for every sailor who passes the harbour mouth. Even you."`,`"Mercy is the mark of a Christian captain. Remember it."`],
+    ambitious:[`"Bring me victories, captain, and I will see your name in the dispatches."`,`"London, Madrid, Paris: they only notice the bold."`],cruel:[`"We hanged six pirates last week. The crows are fat."`,`"Show no mercy and you will get none."`],
+    fair:[`"An honest captain is rare. Be one."`,`"I keep my word, captain. I expect the same."`],vain:[`"You admire the portrait? Painted in Seville. A fair likeness, they say."`,`"A man of taste can always find a friend in me."`]}[P0]||['"Captain."'];
+  if(a>=50)return pick([`"${me}! Sit, sit. Wine?"`,`"My friend. What can ${portN(g.port)} do for you?"`,...by]);return pick(by)}
+function govRevealed(g){return g.known.pers?PERS[g.pers].n:'Unknown temperament'}
+
+function govAct(g,k,x){if(!g)return '';const f=g.fac,size=PORTMAP[g.port].size||2;g.met=g.met||G.day;
+  if(k==='respect'){if(g.talk===G.day)return relSay(g,`${g.name} has seen you already today.`);g.talk=G.day;g.talks=(g.talks||0)+1;
+    let v=3+(G.rep[f]>=15?3:0)+(g.pers==='vain'?3:0)-(G.rep[f]<0?3:0)-(g.aff>40?2:0);v=Math.max(1,v);if(g.aff<-35)v=1;affNudge(g,v);
+    if(g.talks===2&&!g.known.pers){g.known.pers=true;return relSay(g,`${govLine(g)} You begin to take ${govHis(g)} measure: ${PERS[g.pers].n.toLowerCase()}. ${PERS[g.pers].d}`)}
+    if(g.talks===4&&!g.known.likes){g.known.likes=true;return relSay(g,`${govLine(g)} ${capf(govHe(g))} lets slip a weakness for ${LIKES[g.likes].n}.`)}
+    if(g.talks===1)remember(g,'You first paid your respects.');return relSay(g,govLine(g))}
+  if(k==='gift'){const c=giftCost(g);if(G.gold<c)return relSay(g,'You cannot afford a gift fit for a governor.');if((g.giftDay||-99)>G.day-7)return relSay(g,`${g.name} is still admiring your last gift.`);G.gold-=c;g.giftDay=G.day;g.known.likes=true;
+    const v=(g.pers==='greedy'?20:g.pers==='vain'?17:g.pers==='pious'?14:g.pers==='fair'?7:9)+(g.likes&&Math.random()<.5?4:0);affNudge(g,v,g.pers==='pious'?`You gave ${c} gold to ${govHis(g)} charity for the poor.`:`You gave ${govHim(g)} ${LIKES[g.likes].g}.`);
+    return relSay(g,g.pers==='pious'?`The money goes to the orphans of ${portN(g.port)}. ${g.name} blesses you.`:g.pers==='fair'?`${g.name} accepts, a little stiffly. Gifts do not move ${govHim(g)} much.`:`${g.name} is delighted with ${LIKES[g.likes].g}.`)}
+  if(k==='fav'){const F=FAVOURS[x];if(!F||!F.ok(g))return '';if(g.aff<F.need)return relSay(g,`${g.name} is not yet fond enough of you to grant that.`);const r=F.go(g);affNudge(g,-F.cost,`${F.n}.`);g.favDay=G.day;return relSay(g,r)}
+  if(k==='errand'){if(g.errand)return '';g.errand=mkErrand(g);g.errand.on=false;return ''}
+  if(k==='accept'){if(!g.errand)return '';g.errand.on=true;g.errand.until=G.day+g.errand.days;remember(g,`You agreed to ${g.errand.short}.`);log(`Governor's errand: ${g.errand.short} (for ${g.name}, by ${dateStr(g.errand.until)}).`,'good');return relSay(g,`"I knew I could count on you."`)}
+  if(k==='decline'){if(!g.errand)return '';g.errand=null;g.errNext=G.day+20;affNudge(g,-2);return relSay(g,`"Pity. Another time, perhaps."`)}
+  if(k==='handin'){const e=g.errand;if(!e||!e.on||!errandReady(g))return '';return errandDone(g)}
+  if(k==='ball'){return ''}
+  return ''}
+const giftCost=g=>Math.round((80+(PORTMAP[g.port].size||2)*60)*(g.fac==='pirates'?.8:1));
+const FAVOURS={
+  posters:{n:'You asked to have the wanted posters taken down',need:30,cost:25,ok:g=>g.fac!=='pirates'&&bountyOf(g.fac)>0,l:g=>`Have the posters taken down (halves ${FACTIONS[g.fac].adj} bounty)`,
+    go:g=>{G.bounty[g.fac]=Math.floor(bountyOf(g.fac)/2);return `${g.name} murmurs to a clerk. By morning half the posters in ${FACTIONS[g.fac].name}'s ports have "fallen down".`}},
+  intro:{n:'You asked for a letter of introduction',need:25,cost:12,ok:g=>PORTS.some(p=>p.id!==g.port&&PS(p.id).faction===g.fac&&PS(p.id).owner!=='player'),l:g=>`A letter of introduction to another governor of ${g.fac==='pirates'?'the Brethren':FACTIONS[g.fac].name}`,
+    go:g=>{const ps=PORTS.filter(p=>p.id!==g.port&&PS(p.id).faction===g.fac&&PS(p.id).owner!=='player');const p=pick(ps),o=govOf(p.id);affNudge(o,20,`Received a warm letter about you from ${g.name}.`);return `${g.name} writes to ${o.name} at ${p.name}, calling you "a captain of rare quality". You will be welcome there.`}},
+  loan:{n:'You borrowed money',need:40,cost:8,ok:g=>!g.loan&&g.fac!=='pirates',l:g=>`A private loan of ${fmt(loanAmt(g))} gold (repay ${fmt(Math.round(loanAmt(g)*1.15))} within 60 days)`,
+    go:g=>{const n=loanAmt(g);g.loan={n:Math.round(n*1.15),due:G.day+60};G.gold+=n;log(`${g.name} lends you ${fmt(n)} gold. Repay ${fmt(g.loan.n)} by ${dateStr(g.loan.due)}.`,'good');return `A strongbox is carried down to your boat. "Between friends, captain. Sixty days."`}},
+  tip:{n:'You asked for inside word on a prize',need:20,cost:6,ok:g=>(g.tipDay||-99)<G.day-30,l:()=>'Ask for inside word on rich prizes',
+    go:g=>{g.tipDay=G.day;const en=POWERS.filter(f=>f!=='pirates'&&f!==g.fac&&(g.fac==='pirates'||atWar(g.fac,f)));const tf=en.length?pick(en):pick(POWERS.filter(f=>f!=='pirates'&&f!==g.fac));
+      const hp=PORTS.filter(p=>PS(p.id).faction===tf);const s=spawnShip('merchant',tf,pick(hp.length?hp:PORTS).id);if(s){s.gold=(s.gold||200)*3;s.name=s.name||'merchantman';const[x,y]=findWater(G.x+rand(-220,220),G.y+rand(-220,220));s.x=x;s.y=y;s.special=true}
+      return `${capf(govHe(g))} leans close. "A fat ${FACTIONS[tf].adj} merchantman sails these waters this week, heavy with silver. I never said so."`}},
+  secret:{n:'You used the secret you know to squeeze a favour',need:-100,cost:0,ok:g=>!!g.secret,l:g=>`Remind ${govHim(g)} of the letter you read (a favour he cannot refuse)`,
+    go:g=>{g.secret=false;const n=200+(PORTMAP[g.port].size||2)*150;G.gold+=n;if(g.fac!=='pirates')repAdd(g.fac,6);return `${g.name} goes pale, then very polite. ${fmt(n)} gold and a word in the right ears. You will not get this twice.`}}
+};
+const loanAmt=g=>500+(PORTMAP[g.port].size||2)*250;
+
+// governor errands
+function mkErrand(g){const f=g.fac,others=PORTS.filter(p=>p.id!==g.port&&welcome(PS(p.id).faction)&&PS(p.id).owner!=='player');const size=PORTMAP[g.port].size||2;
+  const ks=['letter','goods','hunt'];const k=pick(ks);
+  if(k==='letter'&&others.length){const p=pick(others),fem=Math.random()<.5;return{k,to:p.id,who:relName(PS(p.id).faction==='pirates'?'england':PS(p.id).faction,fem),fem,days:45,reward:120+size*60,short:`deliver a sealed letter to ${p.name}`,
+    text:`"I need a discreet captain. This letter must reach ${p.name}, unopened, by your own hand. There is a name on it. Ask no questions."`,secret:pick(['love','powder','plot'])}}
+  if(k==='hunt'){const tf=f==='pirates'?pick(POWERS.filter(x=>x!=='pirates')):pick(POWERS.filter(x=>x!==f&&(x==='pirates'||atWar(f,x))))||'pirates';return{k:'hunt',tf,n:2,got:0,days:60,reward:300+size*120,merit:6,short:`take or sink 2 ${tf==='pirates'?'pirate':FACTIONS[tf].adj} ships`,
+    text:tf==='pirates'?`"Pirates are strangling our trade. Take or sink two of their ships and I will make it worth your while."`:`"The ${FACTIONS[tf].adj} grow bold off our coast. Take or sink two of their ships. Quietly, if you can. Loudly, if you must."`}}
+  const gd=pick(['cloth','spice','cocoa','tobacco']),n=ri(10,20);return{k:'goods',g:gd,n,days:60,reward:Math.round(GOODS[gd].p*n*1.6),short:`bring ${n} ${GOODS[gd].n.toLowerCase()} to ${portN(g.port)}`,
+    text:g.pers==='vain'?`"I am giving a banquet. ${n} measures of ${GOODS[gd].n.toLowerCase()}, the best you can find. The whole town will talk of it."`:`"Our warehouses are bare and the merchants rob us blind. Bring me ${n} ${GOODS[gd].n.toLowerCase()} and I will pay you better than any market."`}}
+function errandReady(g){const e=g.errand;if(!e)return false;if(e.k==='goods')return S.port===g.port&&(G.cargo[e.g]||0)>=e.n;if(e.k==='hunt')return S.port===g.port&&e.got>=e.n;return false}
+function errandDone(g){const e=g.errand;if(e.k==='goods')G.cargo[e.g]-=e.n;G.gold+=e.reward;if(e.merit&&g.fac!=='pirates')addMerit(g.fac,e.merit);if(g.fac!=='pirates')repAdd(g.fac,3);g.done=(g.done||0)+1;
+  affNudge(g,g.pers==='fair'?30:24,`You did what you promised: ${e.short}.`);g.errand=null;g.errNext=G.day+15;addXP(40);log(`${g.name} pays you ${fmt(e.reward)} gold for your service.`,'good');
+  return relSay(g,`${g.name} pays you ${fmt(e.reward)} gold. "${g.pers==='fair'?'You keep your word. That is rarer than silver.':'Splendid. Simply splendid.'}"`)}
+
+// ---------- mayors of the towns you hold ----------
+function mayorOf(pid){const st=PS(pid);if(st.owner!=='player')return null;G.mayors=G.mayors||{};const P0=ppl();let m=P0[G.mayors[pid]];if(!m){const f=PORT_ORIG(pid),fem=Math.random()<.2;const L=townsfolkLook(f==='pirates'?'england':f);L.g=fem?1:0;if(fem)L.fh=0;
+  const id='may'+(G.nextGov=(G.nextGov||0)+1);m={id,kind:'mayor',port:pid,fac:f,fem,name:relName(f==='pirates'?'england':f,fem),look:L,pers:pick(['greedy','pious','fair','ambitious']),aff:-20,known:{pers:true},mem:[],since:G.day};remember(m,'Appointed mayor of the town you took. Wary of you.',-20);P0[id]=m;G.mayors[pid]=id}return m}
+const PORT_ORIG=pid=>{const p=PORTMAP[pid];return p&&p.faction0?p.faction0:'england'};
+const mayorMul=m=>m?clamp(1+m.aff/250,.75,1.3):1;
+function mayorAct(m,k){m.met=m.met||G.day;if(k==='talk'){if(m.talk===G.day)return relSay(m,'You have already heard the town\'s business today.');m.talk=G.day;affNudge(m,3);const P0=pick(PETITIONS);m.pet=P0.id;return relSay(m,`${m.name} has a petition: ${P0.t}`)}
+  if(k==='petYes'||k==='petNo'){const P0=PETITIONS.find(p=>p.id===m.pet);if(!P0)return '';m.pet=null;if(k==='petYes'){const c=P0.c*(PORTMAP[m.port].size||2);if(G.gold<c)return relSay(m,'You cannot afford it.');G.gold-=c;affNudge(m,P0.v,`You paid for ${P0.s}.`);return relSay(m,`The town cheers. ${P0.yes}`)}affNudge(m,-4,`You refused to pay for ${P0.s}.`);return relSay(m,P0.no)}return ''}
+const PETITIONS=[{id:'well',t:'the town well has gone foul and the people want a new one.',s:'a new well',c:40,v:12,yes:'Clean water by the end of the month.',no:'The people grumble and boil their water.'},
+  {id:'church',t:'the church roof leaks on the faithful every Sunday.',s:'a new church roof',c:50,v:12,yes:'The priest names you in his prayers.',no:'The congregation brings umbrellas.'},
+  {id:'wall',t:'raiders could walk in through the broken sea wall.',s:'the sea wall',c:70,v:14,yes:'Masons work day and night.',no:'The mayor says nothing, very loudly.'},
+  {id:'feast',t:'the town wants a feast for its saint\'s day, at your expense.',s:'the saint\'s day feast',c:30,v:10,yes:'Your name is toasted in every house.',no:'A thin saint\'s day. People remember.'}];
+
+// ---------- sweethearts and spouse ----------
+function suitorExt(st,pid){if(!st)return st;if(!st.pers){st.pers=pick(LOVE_PERS);st.likes=pick(Object.keys(LIKES));st.trust=st.trust||10;st.known={};st.mem=st.mem||[];st.port=pid;st.status=st.status||''}return st}
+{const _sf=suitorFor;suitorFor=function(pid){return suitorExt(_sf(pid),pid)}}
+const suitors=()=>Object.entries(G.court||{}).map(([pid,st])=>suitorExt(st,pid)).filter(st=>st.a>0||st.status);
+const sweethearts=ex=>suitors().filter(s=>s.a>=50&&!s.status&&s!==ex);
+const isPirateLife=()=>G.allegiance==='pirates'||G.player.nation==='pirates';
+function loveLine(st){const a=st.a;if(st.hurt)return pick([`"Don't. I heard about ${st.hurt}."`,`"How many ports, captain? How many of us?"`]);
+  if(a>=100)return pick(['"I dream about your ship coming in."','"Every sail on the horizon, I think it is you."','"Stay. Just one more day."']);
+  const by={romantic:['"Did you think of me, out there?"','"Write to me. Every port. Promise."'],adventurous:['"Tell me about the storms. All of it."','"I would give anything to see the Spanish Main."'],jealous:['"Who else do you visit, in all those ports?"','"I saw how the fishwife looked at you."'],
+    shy:['"Oh. Captain. I... hello."','"I kept the flower you gave me. That is silly, I know."'],pious:['"Do you pray, at sea?"','"Father says sailors have no souls. I told him he was wrong."'],ambitious:['"They say you will be a great captain. Will you?"','"My cousin married a merchant. He has a carriage."'],vain:['"Do you like my new gown? It came from Paris."','"Half the officers in town are in love with me, you know."']}[st.pers]||['"Captain."'];
+  return pick(by)}
+function courtDo(pid,k,x){const st=suitorFor(pid);if(!st)return '';st.met=st.met||G.day;if(st.status==='ended'&&!spouse())st.status='';const f=PS(pid).faction;const said=t=>{st.seen=G.day;return relSay(st,t)};
+  if(st.status==='jilted'&&k!=='apology')return said(`${st.name} turns away. "You chose someone else. Go."`);
+  if(k==='walk'||k==='tales'){if(st.day===G.day)return said(`${st.name} smiles. "Again so soon? Tomorrow, captain."`);st.day=G.day;st.walks=(st.walks||0)+1;
+    let g=Math.round(14+lead()*2+G.player.lvl+(G.rep[f]>=15?8:G.rep[f]<0?-8:0)+(bountyOf(f)>0?-6:0));
+    if(st.pers==='romantic')g*=1.15;if(st.pers==='shy')g*=.7;if(st.pers==='ambitious')g+=Math.min(12,Math.floor(G.gold/2000)*2+(G.rank||0)*2);if(st.pers==='vain')g*=.9;
+    let tr=st.pers==='shy'?7:4;
+    if(k==='tales'){if(st.pers==='adventurous')g+=10;else if(st.pers==='pious'&&isPirateLife()){g-=14;tr-=4}else if(st.pers==='shy')g-=2;else g+=2}
+    if(st.hurt){g=Math.min(g,3);tr=0}
+    st.a=clamp(st.a+Math.max(2,Math.round(g)),0,120);st.trust=clamp((st.trust||0)+tr,0,100);
+    let extra='';if(st.walks===2&&!st.known.likes){st.known.likes=true;extra=` ${st.fem?'She':'He'} tells you how much ${st.fem?'she':'he'} loves ${LIKES[st.likes].n}.`}else if(st.walks===3&&!st.known.pers){st.known.pers=true;extra=` You are beginning to know ${st.fem?'her':'him'}: ${PERS[st.pers].n.toLowerCase()}.`}
+    if(st.walks===1)remember(st,`You first walked out together in ${portN(pid)}.`,5);
+    if(k==='tales'&&st.pers==='pious'&&isPirateLife())remember(st,'Your tales of plunder frightened '+(st.fem?'her':'him')+'.',-8);
+    jealousyCheck(st,pid);
+    if(!st.req&&st.a>=50&&!st.reqDone&&Math.random()<.5)st.req=mkLoveReq(st,pid);
+    return said(`${loveLine(st)}${k==='tales'?(st.pers==='adventurous'?' Your tale of the last boarding has '+(st.fem?'her':'him')+' breathless.':st.pers==='pious'&&isPirateLife()?' The talk of plunder makes '+(st.fem?'her':'him')+' go quiet.':' '+(st.fem?'She':'He')+' listens, chin in hand.'):''}${extra}`)}
+  if(k==='gift'){const gc=80+G.player.lvl*25;if(G.gold<gc)return said('You cannot afford a fitting gift.');if(st.giftDay===G.day)return said(`"Another? You will spoil me."`);G.gold-=gc;st.giftDay=G.day;
+    const match=st.known.likes||Math.random()<1/6,gt=match?LIKES[st.likes].g:pick(Object.values(LIKES).filter(l=>l!==LIKES[st.likes])).g;const v=match?(st.pers==='vain'?38:32):(st.pers==='vain'?16:10);
+    st.a=clamp(st.a+(st.hurt?Math.round(v/2):v),0,120);if(match){st.known.likes=true;remember(st,`You gave ${st.fem?'her':'him'} ${gt}. Perfect.`,v)}if(st.hurt&&match){st.hurt=null;st.trust=clamp(st.trust+5,0,100);remember(st,'Your gift and apology were accepted, for now.',5)}
+    return said(match?`${st.name} gasps at ${gt}. "How did you know?"`:`${st.name} thanks you politely for ${gt}. Perhaps not quite to ${st.fem?'her':'his'} taste.`)}
+  if(k==='dance'){if(st.a<30)return '';if(st.danceDay===G.day)return said('You have danced the soles off your boots already tonight.');if(G.gold<20)return said('You need 20 gold for the fiddlers and the wine.');G.gold-=20;st.danceDay=G.day;
+    const v=st.pers==='adventurous'?20:st.pers==='shy'?8:st.pers==='vain'?18:14;st.a=clamp(st.a+v,0,120);st.trust=clamp(st.trust+(st.pers==='shy'?10:3),0,100);if(!st.danced){st.danced=1;remember(st,'You danced together at the tavern until the candles guttered.',v)}
+    return said(st.pers==='shy'?`${st.name} treads on your feet twice and laughs so hard ${st.fem?'she':'he'} has to sit down. Then asks for another dance.`:`You dance until the fiddler begs for mercy. ${st.name} does not want the night to end.`)}
+  if(k==='confide'){if(st.confided||st.a<60||st.trust<40)return '';st.confided=G.day;st.trust=clamp(st.trust+20,0,100);st.a=clamp(st.a+10,0,120);remember(st,'You told '+(st.fem?'her':'him')+' the truth about your past. '+(st.fem?'She':'He')+' held your hand.',10);
+    return said(`You tell ${st.name} things you have never told anyone: ${G.player.bg?'where you came from, ':''}what you have done, what you are afraid of. ${st.fem?'She':'He'} listens to all of it, and does not let go of your hand.`)}
+  if(k==='apology'){if(st.status==='jilted'){if(G.family&&G.family.spouse)return said(`"You have a ${G.family.spouse.fem?'wife':'husband'}. Go home to ${G.family.spouse.fem?'her':'him'}."`);st.status='';st.a=30;st.trust=5;remember(st,'You came back and begged forgiveness.',5);return said(`${st.name} looks at you for a long time. "One chance. Only one."`)}
+    if(!st.hurt)return '';if(st.trust<10){st.hurt=null;st.a=Math.min(st.a,20);remember(st,'Accepted your apology coldly. Things are not the same.',-5);return said(`"Fine. But I don't believe you."`)}st.hurt=null;st.trust=clamp(st.trust-5,0,100);remember(st,'Forgave you, this once.',0);return said(`${st.name} wipes ${st.fem?'her':'his'} eyes. "Once. I forgive you once."`)}
+  if(k==='req'){const r=st.req;if(!r)return '';return loveReqDo(st,pid)}
+  if(k==='propose'){if(G.family&&G.family.spouse)return '';if(st.a<100)return '';if(st.trust<25)return said(`${st.name} hesitates. "I don't know you well enough yet. Not truly."`);propose(pid);return '__modal'}
+  return ''}
+function jealousyCheck(st,pid){const others=sweethearts(st).filter(o=>o.port!==pid);const sp=G.family&&G.family.spouse;if(!others.length&&!sp)return;
+  const chance=(st.pers==='jealous'?.22:.08)*(others.length+(sp?1:0));if(st.hurt||Math.random()>chance)return;const who=sp&&Math.random()<.5?`your ${sp.fem?'wife':'husband'} in ${portN(sp.home)}`:`${(others[0]||{}).name||'someone'} in ${portN((others[0]||{}).port)}`;
+  st.hurt=who;st.trust=clamp(st.trust-(st.pers==='jealous'?35:22),0,100);st.a=clamp(st.a-(st.pers==='jealous'?25:15),0,120);remember(st,`Heard about ${who}.`,-25);log(`${st.name} of ${portN(pid)} has heard gossip about ${who}.`,'bad')}
+function mkLoveReq(st,pid){const opts=['gift','father'];if(st.pers==='adventurous')opts.push('voyage','voyage');if(st.pers!=='shy')opts.push('duel');const k=pick(opts);
+  if(k==='gift'){const gd=pick(['cloth','spice','cocoa']);return{k,g:gd,n:5,t:`"Bring me ${GOODS[gd].n.toLowerCase()} from your voyages. Five measures. I want to make something beautiful."`}}
+  if(k==='voyage'){const to=pick(PORTS.filter(p=>p.id!==pid&&welcome(PS(p.id).faction)))||pick(PORTS);return{k,to:to.id,t:`"Take me with you. Just once. I want to see ${to.name} with my own eyes."`}}
+  if(k==='father'){return{k,t:`"My ${pick(['father','mother','uncle'])} has forbidden me to see a sea captain. Win ${pick(['him','her','him'])} over, or we are finished."`}}
+  return{k:'duel',rival:`${pick(['Lieutenant','Ensign','Señor','Mister','Captain'])} ${relName(PS(pid).faction==='pirates'?'england':PS(pid).faction,false).split(' ').slice(-1)[0]}`,t:''}}
+function loveReqText(st){const r=st.req;if(!r)return '';if(r.k==='duel')return `${r.rival}, a rival for ${st.name}'s hand, has challenged you to a duel at dawn.`;if(r.k==='voyage'&&r.aboard)return `${st.name} is aboard, longing to see ${portN(r.to)}.`;return r.t}
+function loveReqDo(st,pid){const r=st.req,fem=st.fem;
+  if(r.k==='gift'){if((G.cargo[r.g]||0)<r.n)return relSay(st,`You need ${r.n} ${GOODS[r.g].n.toLowerCase()} in your hold.`);G.cargo[r.g]-=r.n;st.a=clamp(st.a+25,0,120);st.trust=clamp(st.trust+10,0,100);st.req=null;st.reqDone=G.day;remember(st,`You brought the ${GOODS[r.g].n.toLowerCase()} ${fem?'she':'he'} asked for.`,25);return relSay(st,`${st.name} runs ${fem?'her':'his'} hands through the ${GOODS[r.g].n.toLowerCase()} and kisses you in front of the whole street.`)}
+  if(r.k==='voyage'){if(r.aboard)return '';r.aboard=true;r.since=G.day;remember(st,`Came aboard to sail to ${portN(r.to)} with you.`,5);log(`${st.name} comes aboard, bound for ${portN(r.to)}.`,'good');return relSay(st,`${st.name} steps aboard with one small trunk and a very big smile. The crew start behaving like gentlemen.`)}
+  if(r.k==='father'){const c=200+G.player.lvl*40,f=PS(pid).faction;if(G.rep[f]>=20||G.player.lvl>=6){st.a=clamp(st.a+20,0,120);st.trust+=8;st.req=null;st.reqDone=G.day;remember(st,'Your good name won over '+(fem?'her':'his')+' family.',20);return relSay(st,`Your reputation goes before you. The family receives you for dinner, and you leave with their blessing.`)}
+    if(G.gold<c)return relSay(st,`The family wants proof you can provide: ${c} gold, or a better name in ${portN(pid)}.`);G.gold-=c;st.a=clamp(st.a+15,0,120);st.req=null;st.reqDone=G.day;remember(st,`You paid ${c} gold to soften ${fem?'her':'his'} family.`,15);return relSay(st,`A dowry gift of ${c} gold, a bottle of brandy and a long dinner. The family relents.`)}
+  if(r.k==='duel'){st.req=null;st.reqDone=G.day;const p=G.player,sk=(p.st&&p.st.sword)||0,ch=clamp(.4+sk*.06+p.lvl*.02,.25,.88);if(Math.random()<ch){st.a=clamp(st.a+30,0,120);st.trust+=10;addXP(30);remember(st,`You beat ${r.rival} in a duel for ${fem?'her':'him'}.`,30);log(`You win your duel with ${r.rival}.`,'good');return relSay(st,`Steel rings in the misty square. ${r.rival} yields with a cut across the arm. ${st.name} throws ${fem?'herself':'himself'} into your arms.`)}
+    p.hp=Math.max(1,Math.round(p.hp-p.maxhp*.35));st.a=clamp(st.a+8,0,120);remember(st,`You lost a duel to ${r.rival}, but fought for ${fem?'her':'him'}.`,8);log(`${r.rival} wounds you in a duel.`,'bad');return relSay(st,`${r.rival} is faster than you thought. You walk away bleeding, but ${st.name} nurses the wound ${fem?'herself':'himself'}.`)}
+  return ''}
+function declineDuel(pid){const st=suitorFor(pid);if(!st.req||st.req.k!=='duel')return '';st.req=null;st.a=clamp(st.a-20,0,120);st.trust=clamp(st.trust-10,0,100);remember(st,'You refused to fight for '+(st.fem?'her':'him')+'.',-20);return relSay(st,`${st.name} hears you would not fight. "I see."`)}
+
+// marriage: the sweetheart becomes your spouse, the others are jilted
+{const _pr=propose;propose=function(pid){const st=suitorFor(pid);const others=sweethearts(st);_pr(pid);const sp=G.family&&G.family.spouse;if(!sp)return;
+  Object.assign(sp,{pers:st.pers,likes:st.likes,known:Object.assign({},st.known),trust:Math.max(40,st.trust||0),aff:70,mem:(st.mem||[]).slice(-8),lastHome:G.day,lastLetter:G.day});remember(sp,`You were married in ${portN(pid)}.`,20);st.status='spouse';
+  for(const o of others){o.status='jilted';o.a=Math.min(o.a,10);o.trust=0;remember(o,`Heard you married ${st.name}.`,-40);log(`${o.name} of ${portN(o.port)} hears you married ${st.name}. ${o.pers==='jealous'?'They say the shouting carried to the harbour.':'They say '+(o.fem?'she':'he')+' wept for a week.'}`,'bad')}}}
+const spouse=()=>G&&G.family&&G.family.spouse&&!G.family.spouse.left?G.family.spouse:null;
+function spouseExt(sp){if(sp&&sp.aff==null){sp.aff=60;sp.trust=sp.trust||50;sp.pers=sp.pers||pick(LOVE_PERS);sp.likes=sp.likes||pick(Object.keys(LIKES));sp.known=sp.known||{pers:true,likes:true};sp.mem=sp.mem||[];sp.lastHome=sp.lastHome||G.day;sp.lastLetter=sp.lastLetter||G.day}return sp}
+const marriageWord=sp=>sp.hurt?['Hurt: '+sp.hurt,'bad']:sp.aff>=70?['A happy marriage','good']:sp.aff>=40?['Content','good']:sp.aff>=10?['Lonely','']:sp.aff>-25?['Strained','bad']:['On the edge of leaving you','bad'];
+function spouseDo(k){const sp=spouseExt(spouse());if(!sp)return '';const fem=sp.fem;
+  if(k==='letter'){if((sp.lastLetter||-99)>G.day-10)return relSay(sp,'You wrote only days ago. The packet boat is slower than your heart.');sp.lastLetter=G.day;affNudge(sp,sp.pers==='romantic'?6:4);return relSay(sp,`You write a long letter to ${sp.name}. It will reach ${portN(sp.home)} on the next packet.`)}
+  if(k==='gift'){const gc=80+G.player.lvl*25;if(G.gold<gc)return relSay(sp,'You cannot afford a fitting gift.');if(sp.giftDay===G.day)return '';G.gold-=gc;sp.giftDay=G.day;affNudge(sp,12,`You brought ${fem?'her':'him'} ${LIKES[sp.likes].g}.`);return relSay(sp,`${sp.name} turns ${LIKES[sp.likes].g} over in ${fem?'her':'his'} hands. "You remembered."`)}
+  if(k==='swear'){if(!sp.hurt)return '';const o=suitors().find(s=>s.a>=50&&!s.status);if(o){o.status='ended';o.a=10;remember(o,'You ended it. You chose your marriage.',-30);log(`You end things with ${o.name} of ${portN(o.port)}.`)}sp.hurt=null;sp.trust=clamp(sp.trust+12,0,100);affNudge(sp,8,'You swore the affair was over, and meant it.');return relSay(sp,`"Then come home more often." ${sp.name} does not quite smile, but does not leave the room either.`)}
+  if(k==='deny'){if(!sp.hurt)return '';if(Math.random()<.35+lead()*.05){sp.hurt=null;sp.trust=clamp(sp.trust+3,0,100);remember(sp,'Believed your denial.',0);return relSay(sp,`${sp.name} searches your face, then lets it go. For now.`)}sp.trust=clamp(sp.trust-20,0,100);affNudge(sp,-12,'Caught you in a lie.');return relSay(sp,`"Don't lie to me as well." The door slams.`)}
+  return ''}
+{const _hr=homeRest;homeRest=function(){const fam=G.family,before=fam&&fam.restDay;_hr();const sp=spouseExt(spouse());if(sp&&fam.restDay===G.day&&before!==G.day){sp.lastHome=G.day;affNudge(sp,6);sp.trust=clamp(sp.trust+3,0,100);if(!sp.homeMem||sp.homeMem<G.day-30){sp.homeMem=G.day;remember(sp,'You came home and stayed the night.',6)}}}}
+// letters reflect the marriage
+{const _fd=familyDay;familyDay=function(){const fam=G.family,sp=spouseExt(spouse());if(sp&&fam&&G.t>=fam.letter){fam.letter=G.t+rand(35,55);const a=sp.aff,nm=sp.name;
+    log(`A letter from ${nm} in ${portN(sp.home)}: ${a>=70?pick(['"I count the days. Come home safe, my love."','"The house is too quiet without you."','"I saw your name in the gazette and was so proud."']):a>=40?pick(['"The roof leaks again. Bring money, and yourself."','"The little ones play at pirates all day."','"Come home when you can."']):a>=10?pick(['"You have been gone a long time."','"Do you even think of us?"','"The neighbours ask where my husband is. I have stopped answering."'].map(x=>sp.fem?x:x.replace('husband','wife'))):pick(['"I do not know who I married."','"If you do not come home soon, do not bother coming home at all."','"This is the last letter I will write until I see you."'])}`,a>=40?'good':a<10?'bad':'')}_fd()}}
+
+// ---------- the nemesis: hatred and respect ----------
+function rivExt(){const R0=G.rival;if(!R0)return null;if(R0.hate==null){R0.hate=50;R0.resp=10;R0.mem=R0.mem||[];R0.next2=G.day+ri(12,25)}return R0}
+const rivalWord=R0=>R0.truce?['An uneasy truce','good']:R0.hate>=80&&R0.resp<30?['Consumed by hatred','bad']:R0.hate>=60&&R0.resp>=40?['A bitter, respectful enemy','bad']:R0.resp>=60?['Grudging respect','']:R0.hate>=60?['Hates you','bad']:['A rival','bad'];
+{const _rb=rivalBeaten;rivalBeaten=function(sunk){const R0=rivExt();const was=R0&&R0.alive;_rb(sunk);if(!R0||!was)return;
+  if(R0.alive){R0.hate=clamp(R0.hate+(sunk?22:12),0,100);R0.resp=clamp(R0.resp+(sunk?8:18),0,100);remember(R0,sunk?'You burned his ship from under him; he swam for it.':'You beat him and let him limp away.',0);
+    if(R0.kidnap){kidnapRescued()}
+    if(R0.resp>=55&&R0.beat>=2&&R0.hate<=75&&!R0.truceAsked){R0.truceAsked=G.day;EVQ.push(()=>showEvent('A Bottle of Brandy',`A fishing boat brings a bottle of very old brandy and a note in ${R0.full}'s hand: "You have beaten me ${R0.beat} times and let me live. I begin to think we are more alike than not. A truce, captain? The sea is wide enough for two."`,[
+      {l:'Accept the truce',f:()=>{R0.truce=G.day;R0.hate=Math.max(10,R0.hate-30);R0.resp=clamp(R0.resp+10,0,100);remember(R0,'You agreed to a truce.',0);return `You drink the brandy on the quarterdeck and send back your own bottle. For now, ${R0.short} will hunt other prey.`}},
+      {l:'Throw it overboard',f:()=>{R0.hate=clamp(R0.hate+15,0,100);remember(R0,'You threw his peace offering in the sea.',0);mor(3);return `The crew cheer as the bottle smashes on the rocks. Somewhere, ${R0.short} will hear of it.`}}]))}}
+  else if(R0.kidnap){kidnapRescued()}}}
+{const _rt=rivalTick;rivalTick=function(){const R0=rivExt();if(R0&&R0.truce&&R0.alive&&!R0.kidnap)return;_rt()}}
+function kidnapRescued(){const R0=G.rival,k=R0.kidnap;if(!k)return;R0.kidnap=null;const v=lovedOne(k.who);if(v){v.a!=null?(v.a=clamp(v.a+40,0,120)):affNudge(v,35);v.trust=clamp((v.trust||0)+30,0,100);v.hurt=null;remember(v,'You came for me. You fought for me.',40)}
+  log(`You free ${k.name} from ${R0.short}'s hold.`,'good');EVQ.push(()=>showEvent('Rescued',`They bring ${k.name} up from ${R0.short}'s hold, bruised and filthy and furious. ${k.name} looks at the wreckage, then at you, and says only: "You came." The crew pretend not to see what happens next.`,[{l:'Take them home',f:()=>{mor(8);return ''}}]))}
+const lovedOne=w=>w==='spouse'?spouseExt(spouse()):(G.court&&G.court[w])?suitorFor(w):null;
+function rivalScheme(){const R0=rivExt();if(!R0||!R0.alive||R0.truce||G.day<(R0.next2||0))return;R0.next2=G.day+ri(18,32);const sp=spouse(),sw=sweethearts();
+  if(!R0.kidnap&&R0.hate>=65&&R0.beat>=1&&(sp||sw.length)&&Math.random()<.35){const who=sp?'spouse':sw[0].port,v=sp||sw[0];R0.kidnap={who,name:v.name,until:G.day+40};R0.next=0;remember(R0,`Took ${v.name} hostage.`,0);
+    EVQ.push(()=>showEvent('Black Wax',`A letter sealed with black wax, in a hand you know too well: "I have ${v.name}. ${sp?'Your '+(sp.fem?'wife':'husband')+' is':'Your sweetheart is'} quite safe, for now. Come and find me, if you are captain enough. You have forty days." ${R0.full}`,[{l:'Hunt him down',f:()=>{mor(-4);return `Every hand aboard knows what is at stake. The ${R0.shipName} is out there. Find her before the forty days run out.`}}]));log(`${R0.full} has taken ${v.name} hostage. Defeat ${RP().him} within 40 days.`,'bad');return}
+  const govs=Object.values(ppl()).filter(p=>p.kind==='gov'&&p.met&&!p.former&&!p.dead);if(govs.length&&Math.random()<.4){const g=pick(govs);affNudge(g,-8,`${R0.full} has been spreading poison about you.`);log(`Word reaches you that ${R0.full} has been slandering you to ${g.name}.`,'bad');return}
+  const L=[`"I drank to your death in ${pick(PORTS).name} last night. Premature, but pleasant."`,`"Every scar you gave me, I will give back twice."`,`"Your crew will sing my name when you are fish food."`];if(R0.resp>=40)L.push(`"You fought well last time. It will not save you."`,`"I have started to look forward to our meetings. That worries me."`);
+  log(`A letter from ${R0.full}: ${pick(L)}`,'bad')}
+function kidnapTick(){const R0=G.rival;if(!R0||!R0.kidnap)return;const k=R0.kidnap;if(!R0.alive){kidnapRescued();return}if(G.day<k.until)return;R0.kidnap=null;const v=lovedOne(k.who);
+  if(v){if(v.a!=null){v.a=clamp(v.a-40,0,120);v.trust=clamp(v.trust-30,0,100)}else{affNudge(v,-40);v.trust=clamp(v.trust-30,0,100)}remember(v,'You never came. '+R0.short+' let me go in the end, to spite you.',-40)}
+  log(`${R0.short} sets ${k.name} ashore, unharmed but changed. You did not come in time, and ${k.name} will not forget it.`,'bad')}
+
+// ---------- crewmates: bonds and personal stories ----------
+const ARCS={
+  debt:{n:'An old debt',port:true,intro:(m,a)=>`fled ${portN(a.port)} owing ${fmt(a.n)} gold to a moneylender called ${a.lender}. The interest is eating ${m.he} alive.`,ask:(m,a)=>`"If you'd clear it next time we're in ${portN(a.port)}, captain, I'd sail into hell for you."`},
+  brother:{n:'A lost brother',fac:true,intro:(m,a)=>`has a younger brother, ${a.who}, pressed into the ${FACTIONS[a.fac].adj} navy two years ago.`,ask:(m,a)=>`"Every ${FACTIONS[a.fac].adj} man-of-war we take, let me look among the crew. Please."`},
+  home:{n:'One last look at home',port:true,intro:(m,a)=>`was born in ${portN(a.port)} and has not seen ${m.his} mother in twenty years.`,ask:(m,a)=>`"Put in at ${portN(a.port)} one day? Just to see her, once."`},
+  love:{n:'A sweetheart ashore',port:true,intro:(m,a)=>`has had someone waiting in ${portN(a.port)} for six years: ${a.who}.`,ask:(m,a)=>`"If we put in at ${portN(a.port)}, I'd marry ${a.fem?'her':'him'} proper. Would you stand witness, captain?"`},
+  deserter:{n:'A deserter\'s secret',fac:true,intro:(m,a)=>`deserted from the ${FACTIONS[a.fac].adj} navy. If they catch ${m.him}, ${m.he} hangs.`,ask:(m,a)=>`"If anyone in a ${FACTIONS[a.fac].adj} port recognises me... you won't hand me over. Will you?"`},
+  revenge:{n:'An old score',fac:true,intro:(m,a)=>`was flogged half to death by a ${FACTIONS[a.fac].adj} captain. The scars still split in cold weather.`,ask:(m,a)=>`"Take a ${FACTIONS[a.fac].adj} man-of-war, captain. Any of them. I'll be your man till I die."`},
+  faith:{n:'Prayers for the dead',intro:(m,a)=>`lost every friend ${m.he} had when ${m.his} last ship went down, and was the only one pulled out alive.`,ask:(m,a)=>`"I'd like to pay for masses for them, at a proper church. A hundred gold. I'll pay you back from my share."`},
+  command:{n:'A ship of one\'s own',intro:(m,a)=>`dreams of commanding a ship. Talks about it on every night watch.`,ask:(m,a)=>`"When we take a prize worth keeping, give me a chance to command her. That's all I ask."`}
+};
+const mates=()=>[...(G.officers||[]).map(o=>mateExt(o,'off')),...roster().map(h=>mateExt(h,'hand'))];
+function mateExt(m,kind){m._k=kind;if(m.bond==null){m.bond=kind==='off'?15:ri(0,12);m.mem=m.mem||[]}if(!m.arc){const ks=Object.keys(ARCS).filter(k=>k!=='command'||kind==='off'||Math.random()<.3);const k=m.trait==='devout'&&Math.random()<.5?'faith':pick(ks);
+    const ports=PORTS.filter(p=>PS(p.id).owner!=='player');const nat=pick(POWERS.filter(f=>f!=='pirates'));m.arc={k,step:0,port:pick(ports).id,fac:nat,n:ri(15,40)*10,lender:pick(['Isaac Mendes','Old Mother Haddock','Señor Ruiz','Jan Brouwer','Mr. Pettigrew']),who:pick(FIRST),fem:Math.random()<.6}}return m}
+const mateName=m=>m._k==='off'?m.name:hn(m);
+const mateG=m=>{const fem=m._k==='off'?(m.look&&m.look.g):(m.look&&m.look.g);return{he:fem?'she':'he',him:fem?'her':'him',his:fem?'her':'his',He:fem?'She':'He'}};
+const mateLookKey=m=>(m._k==='off'?'off:':'hand:')+m.id;
+const findMate=id=>mates().find(m=>m.id===id);
+function mateTalk(m,how){if(!m)return '';if(m.talkDay===G.day)return relSay(m,`You have already spent time with ${mateName(m)} today.`);
+  if(how==='drink'){if((G.cargo.rum||0)<2)return relSay(m,'There is no rum to spare.');G.cargo.rum-=2}
+  m.talkDay=G.day;const g=mateG(m),before=m.bond;let v=5+Math.round(lead())+(how==='drink'?5:0)+(m.trait==='drunkard'&&how==='drink'?6:0)+(m.trait==='yarner'||m.trait==='songbird'?2:0)-(m.trait==='greedy'?2:0);
+  m.bond=clamp(m.bond+v,0,100);if(m._k==='hand')m.loy=clamp((m.loy||50)+2,0,100);
+  const a=m.arc,A=ARCS[a.k];let t='';
+  if(a.step===0&&m.bond>=25){a.step=1;t=`Over the ${how==='drink'?'rum':'night watch'}, ${mateName(m)} opens up: ${g.he} ${A.intro(g,a)}`;remember(m,`Told you: ${g.he} ${A.intro(g,a)}`,0)}
+  else if(a.step===1&&m.bond>=50){a.step=2;a.asked=G.day;t=`${mateName(m)} has something to ask. ${A.ask(g,a)}`;remember(m,'Asked you for help.',0);log(`${mateName(m)} asks a favour: ${ARCS[a.k].n.toLowerCase()}. See the People screen.`,'good')}
+  else t=mateChat(m,g);
+  if(before<75&&m.bond>=75&&!m.sworn&&a.step<2)t+=` You realise ${g.he} would follow you anywhere.`;return relSay(m,t)}
+function mateChat(m,g){const n=mateName(m);const T=m.trait;const pool=[`${n} tells you about a whale ${g.he} saw off Hispaniola, twice the length of the ship. It grows a little every time.`,`You and ${n} watch the phosphorescence in the wake without saying much. It is enough.`,
+  `${n} wants to know what you'll do when you're rich. You tell ${g.him} the truth. ${g.He} laughs, then doesn't.`,`${n} shows you a scrimshaw tooth ${g.he}'s carving: your ship, in full sail.`,`${n} grumbles about the food, the weather and the bosun, and seems happier for it.`];
+  if(T==='drunkard')pool.push(`${n} finishes ${g.his} rum and yours, and sings you a very rude song about a bishop.`);if(T==='devout')pool.push(`${n} says a prayer for you. You did not ask, but you don't mind.`);if(T==='cardsharp')pool.push(`${n} teaches you a card trick, and takes three shillings off you learning it.`);
+  if(T==='hothead')pool.push(`${n} wants to know when the next fight is. ${g.He} is bored. Bored is dangerous.`);if(T==='lucky')pool.push(`${n} lets you rub ${g.his} lucky coin. "Don't tell the others."`);if(m.friend&&hById(m.friend))pool.push(`${n} can't stop talking about ${hn(hById(m.friend))}, ${g.his} best mate aboard.`);
+  if(m.grudge&&hById(m.grudge))pool.push(`${n} warns you that ${hn(hById(m.grudge))} is trouble. You suspect the feeling is mutual.`);return pick(pool)}
+function swearMate(m,why){const g=mateG(m);m.sworn=G.day;m.arc.step=3;m.bond=clamp(m.bond+25,0,100);if(m._k==='hand')m.loy=Math.max(m.loy||0,90);remember(m,why,25);mor(3);log(`${mateName(m)} is sworn to you now. ${why}`,'good')}
+// actions available for a mate's story right here, right now
+function mateActs(m){const a=m.arc;if(!a||a.step!==2||m.sworn)return [];const k=a.k,here=S.port,inP=!!here&&S.inPort,acts=[];const g=mateG(m),n=mateName(m);
+  if(k==='debt'&&inP&&here===a.port){acts.push({k:'pay',l:`Pay ${n}'s debt (${fmt(a.n)} gold)`,ok:G.gold>=a.n});acts.push({k:'lean',l:`Lean on the moneylender`,ok:true})}
+  if(k==='home'&&inP&&here===a.port)acts.push({k:'leave',l:`Give ${n} a day ashore`,ok:true});
+  if(k==='love'&&inP&&here===a.port)acts.push({k:'wed',l:`Stand witness at the wedding (50 gold for the feast)`,ok:G.gold>=50});
+  if(k==='faith'&&inP&&PS(here).faction!=='pirates')acts.push({k:'mass',l:`Pay for masses for the dead (100 gold)`,ok:G.gold>=100});
+  if(k==='command'&&(G.fleet||[]).length)for(const s of G.fleet.slice(0,3))acts.push({k:'cmd',s:s.id,l:`Give ${n} command of the ${s.name}`,ok:true});
+  if(k==='deserter'&&a.seen&&inP&&PS(here).faction===a.fac){acts.push({k:'protect',l:`Bribe the officer to forget ${g.his} face (120 gold)`,ok:G.gold>=120},{k:'refuse',l:'Refuse to hand '+g.him+' over',ok:true},{k:'handover',l:'Hand '+g.him+' over',ok:true})}
+  return acts}
+function mateDo(m,k,x){const a=m&&m.arc;if(!a)return '';const g=mateG(m),n=mateName(m);
+  if(k==='pay'){if(G.gold<a.n)return '';G.gold-=a.n;swearMate(m,`You paid off ${g.his} debt to ${a.lender}.`);return relSay(m,`You count ${fmt(a.n)} gold onto ${a.lender}'s table and tear up the note. ${n} doesn't say anything. ${g.He} doesn't need to.`)}
+  if(k==='lean'){if(Math.random()<.4+lead()*.06){swearMate(m,`You frightened ${a.lender} into forgiving ${g.his} debt.`);return relSay(m,`You and six of the hardest hands pay ${a.lender} a visit. The debt is "forgiven". ${n} grins all the way back to the ship.`)}a.n=Math.round(a.n*1.2);if(PS(S.port).faction!=='pirates')repAdd(PS(S.port).faction,-4);return relSay(m,`${a.lender} has friends in the watch. You are thrown out, and the debt is now ${fmt(a.n)}.`)}
+  if(k==='leave'){passHours(24);const dead=Math.random()<.3;swearMate(m,dead?`You took ${g.him} home; ${g.his} mother had died, but ${g.he} saw her grave.`:`You took ${g.him} home to see ${g.his} mother.`);if(dead)mor(-2);return relSay(m,dead?`${n} comes back at dawn with red eyes. ${g.His} mother died last winter. "At least I know," ${g.he} says. "Thank you for bringing me."`:`${n} comes back at dawn smelling of ${g.his} mother's cooking, with a basket of pies for the whole watch.`)}
+  if(k==='wed'){if(G.gold<50)return '';G.gold-=50;mor(6);swearMate(m,`You stood witness at ${g.his} wedding to ${a.who}.`);return relSay(m,`${n} marries ${a.who} in a little chapel by the harbour, with you as witness and the whole crew roaring drunk outside.`)}
+  if(k==='mass'){if(G.gold<100)return '';G.gold-=100;swearMate(m,'You paid for masses for '+g.his+' drowned shipmates.');return relSay(m,`Candles are lit for every name ${n} can remember. ${g.He} kneels a long time.`)}
+  if(k==='cmd'){const sh=(G.fleet||[]).find(f=>String(f.id)===String(x));if(!sh)return '';sh.captain=n;sh.capt=m.id;remember(m,`You gave ${g.him} command of the ${sh.name}.`,30);
+    if(m._k==='off')G.officers=G.officers.filter(o=>o!==m);else loseHand(m,'put ashore');G.morale=clamp(G.morale+4,0,100);log(`${n} takes command of the ${sh.name}. ${g.He} will sail in your wake as long as ${g.he} lives.`,'good');return relSay(m,`${n} climbs aboard the ${sh.name} as her captain. ${g.He} salutes you across the water, and the whole crew cheer.`)}
+  if(k==='protect'){if(G.gold<120)return '';G.gold-=120;a.seen=false;swearMate(m,'You bribed the navy officer who recognised '+g.him+'.');return relSay(m,`120 gold changes hands. The officer suddenly cannot remember ${n}'s face at all.`)}
+  if(k==='refuse'){a.seen=false;repAdd(a.fac,-6);swearMate(m,'You refused to hand '+g.him+' over to the navy.');return relSay(m,`"Not while I command this ship." The officer leaves, promising consequences. ${n} will never forget it.`)}
+  if(k==='handover'){a.seen=false;repAdd(a.fac,8);for(const h of roster())if(h!==m)h.loy=clamp(h.loy-8,0,100);if(m._k==='off')G.officers=G.officers.filter(o=>o!==m);else loseHand(m,'hanged by the navy');log(`You hand ${n} over to the ${FACTIONS[a.fac].adj} navy. The crew will not look at you.`,'bad');return relSay(m,`The marines march ${n} away in irons. Nobody aboard speaks to you for a week.`)}
+  return ''}
+// at-sea story beats: ships taken
+function mateShipTaken(s){for(const m of mates()){const a=m.arc;if(!a||a.step!==2||m.sworn)continue;const g=mateG(m),n=mateName(m);
+  if(a.k==='brother'&&s.faction===a.fac&&s.kind==='navy'){if(Math.random()<.55){const b=hx(mkHand('hand'));b.first=a.who;b.nick=pick(['Little','Young','Quiet']);b.friend=m._k==='hand'?m.id:null;if(m._k==='hand')m.friend=b.id;hands().push(b);b.loy=80;
+      swearMate(m,`You found ${g.his} brother ${a.who} among the prisoners.`);EVQ.push(()=>showEvent('Brothers',`Among the prisoners, a thin young sailor cries out a name. ${n} pushes through the crowd and the two of them hold each other on the bloody deck for a long time. ${a.who} signs your articles before the hour is out.`,[{l:'Welcome aboard',f:()=>{mor(5);return ''}}]))}
+    else log(`${n} searches every face among the prisoners. ${a.who} is not there.`)}
+  if(a.k==='revenge'&&s.faction===a.fac&&s.kind==='navy')swearMate(m,`You took a ${FACTIONS[a.fac].adj} man-of-war for ${g.him}.`)}}
+{const _ml=mutLeader;mutLeader=function(){const sw=roster().filter(h=>h.sworn);const keep=sw.map(h=>h.loy);sw.forEach(h=>h.loy=101);try{return _ml()}finally{sw.forEach((h,i)=>h.loy=Math.max(keep[i],80))}}}
+{const _lh=loseHand;loseHand=function(h,how){const was=h&&hands().includes(h);_lh(h,how);if(!was||!h||how==='put ashore'||how==='retired')return;mateExt(h,'hand');if(h.bond>=40){mor(h.sworn?-6:-3);log(h.sworn?`You have lost ${hn(h)}, who was sworn to you. Part of you goes over the side with ${mateG(h).him}.`:`You have lost a friend in ${hn(h)}.`,'bad');const F=(G.fallen||[]);const f=F[F.length-1];if(f)f.friend=true}}}
+{const _uo=unitFromOfficer;unitFromOfficer=function(o){const u=_uo(o);if(o&&o.sworn){u.maxhp=Math.round(u.maxhp*1.15);u.hp=Math.round(u.hp*1.15);u.mel=u.mel.map(v=>v*1.1)}return u}}
+{const _up=unitFromPlayer;unitFromPlayer=function(){const u=_up();const who=heartAnchor();if(who){u.maxhp=Math.round(u.maxhp*1.1);u.hp=Math.round(u.hp*1.1);u.anchor=who}return u}}
+function heartAnchor(){const sp=spouse();if(sp&&spouseExt(sp).aff>=60)return sp.name;const sw=suitors().find(s=>s.a>=100&&!s.status&&!s.hurt);return sw?sw.name:null}
+
+// ---------- the world reacts ----------
+{const _fs=finishShip;finishShip=function(s){try{relShip(s)}catch(e){console.error(e)}_fs(s)}}
+function relShip(s){const f=s.faction;if(!f)return;for(const g of Object.values(ppl())){if(g.kind!=='gov'||g.former||g.dead)continue;
+    if(g.fac===f){affNudge(g,g.met?-3:-2);if(g.met&&!g.angry){g.angry=G.day;remember(g,`You attacked ${f==='pirates'?'Brethren':FACTIONS[f].adj} ships.`,-3)}}
+    else if(f==='pirates'&&g.fac!=='pirates')affNudge(g,g.pers==='cruel'?3:1);
+    else if(g.fac!=='pirates'&&atWar(g.fac,f))affNudge(g,g.pers==='ambitious'?3:1);
+    const e=g.errand;if(e&&e.on&&e.k==='hunt'&&e.tf===f){e.got++;if(e.got===e.n)log(`Errand for ${g.name}: done. Return to ${portN(g.port)} to report.`,'good')}}
+  mateShipTaken(s)}
+{const _jd=jobDone;jobDone=function(q){_jd(q);try{for(const g of govsOf(q.f))affNudge(g,2);const g=S.port&&PS(S.port).faction===q.f?govOf(S.port):null;if(g){affNudge(g,5,'You completed a commission for '+(q.f==='pirates'?'the Brethren':FACTIONS[q.f].name)+'.');if(g.aff>=40){const b=Math.round(q.reward*.15);G.gold+=b;log(`${g.name} adds ${fmt(b)} gold of ${govHis(g)} own, as a friend.`,'good')}}}catch(e){console.error(e)}}}
+{const _pd=ACT.pardon;ACT.pardon=function(d){const f=d&&d.f,b=f?bountyOf(f):0;_pd(d);if(f&&b>0&&bountyOf(f)===0){const g=S.port?govOf(S.port):null;if(g&&g.fac===f)affNudge(g,10,'You bought a royal pardon from '+govHim(g)+'.')}}}
+{const _le=liberateEnd;liberateEnd=function(win){_le(win);if(!win)return;for(const g of Object.values(ppl()))if(g.kind==='gov'&&!g.former&&!g.dead){if(g.pers==='pious')affNudge(g,10,'You freed the slaves of the Iron Ring.');else if(g.pers==='greedy')affNudge(g,-5)}}}
+// a town falls: its governor faces you
+{const _re=raidEnd;raidEnd=function(win){const pid=R&&R.id,g=pid?govOf(pid):null;_re(win);if(!win||!g)return;const f=g.fac;affNudge(g,-70,`You stormed ${portN(pid)}.`);for(const o of govsOf(f))if(o!==g)affNudge(o,-15,`You stormed ${portN(pid)}.`);
+  setTimeout(()=>EVQ.push(()=>govCaptured(g,pid)),900)}}
+function govCaptured(g,pid){if(!G||G.over||g.dead||g.former)return;const ran=300*(PORTMAP[pid].size||2);
+  showEvent('The Governor',`Your men drag ${g.name} out of the cellar of the residence, in a nightshirt and one shoe. ${capf(govHe(g))} has heard what pirates do to governors. ${g.pers==='cruel'?'This one has hanged a few dozen of your kind.':g.pers==='pious'?capf(govHe(g))+' is praying, very quietly.':capf(govHe(g))+' is trying very hard not to shake.'}`,[
+    {l:`Ransom ${govHim(g)} (${fmt(ran)} gold)`,f:()=>{G.gold+=ran;affNudge(g,-30,'You held '+govHim(g)+' for ransom.');g.vowed=true;return `The town pays ${fmt(ran)} gold for ${govHis(g)} return. ${g.name} spits at your feet as ${govHe(g)} goes. You have made a lifelong enemy.`}},
+    {l:'Release with honour',f:()=>{affNudge(g,35,'You spared '+govHim(g)+' and treated '+govHim(g)+' with honour.');if(g.fac!=='pirates')repAdd(g.fac,5);g.honour=true;return `You return ${govHis(g)} sword and ${govHis(g)} dignity. ${g.name} looks at you strangely. "I will remember this, captain. Whatever else you are."`}},
+    {l:`Hang ${govHim(g)}`,f:()=>{g.dead=G.day;g.avenge=true;remember(g,'Hanged by you in the square.',-100);for(const o of govsOf(g.fac))affNudge(o,-25,`You hanged ${g.name}.`);if(G.rep.pirates!=null)repAdd('pirates',8);mor(6);if(g.fac!=='pirates')addBounty(g.fac,800,'hanged a governor');
+      return `${g.name} hangs from the residence balcony at noon. The crew cheer. Every governor in the Caribbean will hear of it by the new moon, and none of them will forgive it.`}}])}
+
+// ---------- the daily tick ----------
+{const _nd=newDay;newDay=function(){_nd();if(!G||G.over)return;try{relDay()}catch(e){console.error(e)}}}
+function relDay(){
+  // governors: grudges harden, loans come due
+  for(const g of Object.values(ppl())){if(g.kind!=='gov'||g.former||g.dead)continue;
+    if(g.aff<=-60&&!g.vowed&&g.fac!=='pirates'&&g.met){g.vowed=true;addBounty(g.fac,400+(PORTMAP[g.port].size||2)*150,`${g.name}'s personal price`);remember(g,'Swore to see you hang, and paid for the posters.',0);log(`${g.name} of ${portN(g.port)} has put a personal price on your head.`,'bad')}
+    if(g.loan&&G.day>=g.loan.due&&!g.loan.late){g.loan.late=true;affNudge(g,-35,'You did not repay '+govHis(g)+' loan.');log(`Your loan from ${g.name} is overdue. ${capf(govHe(g))} is not pleased.`,'bad')}
+    if(g.errand&&g.errand.on&&G.day>g.errand.until){remember(g,`You failed to ${g.errand.short}.`,-15);affNudge(g,-15);log(`You failed ${g.name}'s errand: ${g.errand.short}.`,'bad');g.errand=null;g.errNext=G.day+30}
+    if(g.aff>0&&!g.met)g.aff=Math.max(0,g.aff-.05)}
+  // sweethearts: absence, letters
+  for(const st of suitors()){if(st.status||st.a<25)continue;const away=G.day-(st.seen||st.met||G.day),lim=st.pers==='romantic'?30:st.pers==='shy'?60:45;
+    if(away>lim&&G.day%3===0){st.a=clamp(st.a-1,0,120);if(st.a===49)remember(st,'Has stopped writing as often.',-5)}
+    if(st.a>=50&&G.day-(st.lastLetter||st.met||0)>=ri(18,26)){st.lastLetter=G.day;log(`A letter from ${st.name} in ${portN(st.port)}: ${away>lim?pick(['"Have you forgotten me?"','"Every ship that comes in, I look for your colours. Every ship."','"Mother says I am a fool to wait."']):pick(['"I keep your letters under my pillow."','"Come back soon. The town is so dull without you."','"I dreamt you were shipwrecked. Write and tell me you are not."'])}`)}
+    const sp=spouse();if(sp&&st.a>=50&&!sp.hurt&&Math.random()<.012){spouseExt(sp);sp.hurt=`your affair with ${st.name} in ${portN(st.port)}`;sp.trust=clamp(sp.trust-30,0,100);affNudge(sp,-25,`Heard about ${st.name} in ${portN(st.port)}.`);log(`A furious letter from ${sp.name}: ${sp.fem?'she':'he'} has heard about ${st.name}.`,'bad')}
+    const r=st.req;if(r&&r.k==='voyage'&&r.aboard&&G.day-r.since>90){r.aboard=false;st.req=null;st.a=clamp(st.a-15,0,120);remember(st,`You never took ${st.fem?'her':'him'} to ${portN(r.to)}. ${st.fem?'She':'He'} went home on a packet boat.`,-15)}}
+  // spouse: absence, anniversaries, breaking point
+  const sp=spouseExt(spouse());if(sp){const away=G.day-Math.max(sp.lastHome||0,(sp.lastLetter||0)-25),lim=sp.pers==='romantic'?45:70;if(away>lim&&G.day%2===0)sp.aff=clamp(sp.aff-1,-100,100);
+    if(sp.aff>=60&&G.day%5===0)mor(1);
+    const wed=G.family.wed||0;if(wed&&G.day>wed&&(G.day-wed)%365===0){if(S.port===sp.home||G.day-(sp.lastHome||0)<=3){affNudge(sp,15,`You were home for your anniversary.`)}else{affNudge(sp,sp.pers==='romantic'?-15:-8,'You missed your anniversary.');log(`You have missed your wedding anniversary. ${sp.name} noticed.`,'bad')}}
+    if(sp.aff<=-50&&sp.trust<25&&!sp.left){sp.left=G.day;remember(sp,'Left you.',-100);G.family.ex=sp;G.family.spouse=null;log(`${sp.name} has left you, and taken the house in ${portN(sp.home)}. A short, cold letter says not to follow.`,'bad');EVQ.push(()=>showEvent('An Empty House',`The letter is three lines long. ${sp.name} has gone to ${sp.fem?'her':'his'} family. ${G.family.kids&&G.family.kids.length?'The children are with '+(sp.fem?'her':'him')+'. ':''}"You married the sea. I hope it keeps you warm."`,[{l:'Fold the letter away',f:()=>{mor(-8);return ''}}]))}}
+  rivalScheme();kidnapTick();
+  // crew: the sworn stay steady, deserters are recognised
+  for(const m of mates()){if(m.sworn&&m._k==='hand')m.loy=Math.max(m.loy,80);const a=m.arc;if(a&&a.k==='deserter'&&a.step===2&&!m.sworn&&a.asked&&G.day-a.asked>80)swearMate(m,'Nobody came for '+mateG(m).him+'. '+mateG(m).He+' sleeps easy at last, and knows who kept '+mateG(m).his+' secret.')}
+}
+// arriving in port
+{const _op=openPort;openPort=function(id){const st0=PS(id),mm=st0.owner==='player'?mayorOf(id):null,due=st0.owner==='player'&&G.t>=st0.tributeAt,g0=G.gold;_op(id);try{
+  if(mm&&due&&G.gold>g0){const tr=G.gold-g0,bonus=Math.round(tr*(mayorMul(mm)-1));if(bonus){G.gold+=bonus;log(bonus>0?`Mayor ${mm.name} adds ${fmt(bonus)} gold: the town prospers under ${mm.fem?'her':'him'}.`:`The tribute is ${fmt(-bonus)} gold short. Mayor ${mm.name} blames the harvest.`,bonus>0?'good':'bad')}}
+  relArrive(id)}catch(e){console.error(e)}}}
+function relArrive(id){if(!S.inPort||S.port!==id)return;const notes=[];const g=govOf(id);
+  if(g){const e=g.errand;if(e&&e.on&&errandReady(g))notes.push(`report to ${g.name}`);if(S.visit&&g.aff>=45&&g.met&&G.day-(g.ball||-99)>=60&&!g.vowed){S.visit.ball=g.id;notes.push(`an invitation to ${g.name}'s ball`)}}
+  for(const o of Object.values(ppl()))if(o.kind==='gov'&&o.errand&&o.errand.on&&o.errand.k==='letter'&&o.errand.to===id)notes.push(`a letter to deliver`);
+  for(const st of suitors()){const r=st.req;if(r&&r.k==='voyage'&&r.aboard&&r.to===id){st.req=null;st.reqDone=G.day;st.a=clamp(st.a+35,0,120);st.trust=clamp(st.trust+15,0,100);remember(st,`You showed ${st.fem?'her':'him'} ${portN(id)}.`,35);log(`${st.name} walks the streets of ${portN(id)} wide-eyed, holding your arm the whole day, then takes the packet home.`,'good')}}
+  if(G.court&&G.court[id]){const st=suitorFor(id);if(st.a>=50&&!st.status)notes.push(`${st.name} heard your ship came in`)}
+  for(const m of mates()){const a=m.arc;if(!a||a.step!==2||m.sworn)continue;if(a.k==='deserter'&&PS(id).faction===a.fac&&!a.seen&&Math.random()<.3){a.seen=true;notes.push(`a ${FACTIONS[a.fac].adj} officer has recognised ${mateName(m)}`)}else if(mateActs(m).length)notes.push(`${mateName(m)}'s business`)}
+  if(notes.length)setTimeout(()=>{if(S.inPort&&S.port===id)toast(`People: ${notes.slice(0,3).join(' · ')}`)},900)}
+
+// ---------- the governor's ball ----------
+function ballDo(g,k){if(!g||!S.visit||S.visit.ball!==g.id)return '';S.visit.ball=null;g.ball=G.day;const st=G.court&&G.court[S.port]?suitorFor(S.port):null;
+  if(k==='dance'){if(st&&!st.status){st.a=clamp(st.a+18,0,120);remember(st,`You danced together at ${g.name}'s ball.`,18);affNudge(g,4,'You came to '+govHis(g)+' ball.');return relSay(g,`You dance every dance with ${st.name}. Half the room is scandalised and the other half is jealous.`)}affNudge(g,6,'You came to '+govHis(g)+' ball.');mor(2);return relSay(g,`You dance with every lady and gentleman in ${portN(S.port)}. Your feet will never recover.`)}
+  if(k==='politic'){if(g.fac!=='pirates'){repAdd(g.fac,5);addMerit(g.fac,3)}affNudge(g,8,'You charmed '+govHis(g)+' guests.');return relSay(g,`You spend the night in corners with colonels and bishops. By dawn, ${g.fac==='pirates'?'the council':FACTIONS[g.fac].name} think rather better of you.`)}
+  if(k==='cards'){const w=Math.random()<.5+lead()*.03,n=ri(100,300);G.gold=Math.max(0,G.gold+(w?n:-n));affNudge(g,w&&g.pers==='greedy'?-3:2);return relSay(g,w?`You take ${n} gold off a sugar planter who does not take it well.`:`You lose ${n} gold at faro to a smiling widow. Very smoothly done.`)}
+  if(k==='drink'){if(Math.random()<.5){affNudge(g,-10,'You got roaring drunk at '+govHis(g)+' ball and insulted the bishop.');mor(4);return relSay(g,'You remember the punch. You remember the bishop. You do not remember the fountain, but everybody else does.')}affNudge(g,5,'You were the life of '+govHis(g)+' ball.');return relSay(g,'You are the life of the party, and somehow nobody falls in the fountain.')}return ''}
+// governor's letter errand: delivery at the destination
+function letterDo(g,k){const e=g&&g.errand;if(!e||e.k!=='letter'||S.port!==e.to)return '';
+  if(k==='open'){e.opened=true;const T={love:`It is a love letter from ${g.name} to ${e.who}, who is very much married to someone else.`,powder:`It is an order for powder and shot, from ${g.name}, to be sold quietly to pirates. Treason.`,plot:`It is a plan, in ${g.name}'s hand, to have a rival official recalled on forged charges.`}[e.secret];remember(g,'You read '+govHis(g)+' private letter. '+capf(govHe(g))+' does not know.',0);return relSay(g,`You break the seal by candlelight. ${T}`)}
+  if(k==='deliver'){G.gold+=e.reward;affNudge(g,24,`You delivered ${govHis(g)} letter${e.opened?'':' unopened'}.`);if(e.opened)g.secret=true;g.errand=null;g.errNext=G.day+15;addXP(30);log(`You deliver ${g.name}'s letter to ${e.who}, who pays you ${fmt(e.reward)} gold for your discretion.`,'good');return relSay(g,`${e.who} reads it, pales, and presses ${fmt(e.reward)} gold into your hand. "You never came here."`)}
+  if(k==='sell'){if(!e.opened)return '';const n=400+(PORTMAP[g.port].size||2)*150;G.gold+=n;g.errand=null;affNudge(g,-60,'You sold '+govHis(g)+' secret.');g.vowed=g.fac!=='pirates';if(g.fac!=='pirates')addBounty(g.fac,300,`betrayed ${g.name}`);log(`You sell ${g.name}'s letter for ${fmt(n)} gold. ${capf(govHe(g))} will know who did it.`,'bad');return relSay(g,`A printer, a rival and a lawyer bid for it. You walk away ${fmt(n)} gold richer, and with a governor who would cut your throat.`)}return ''}
+
+// ---------- port tab: People ----------
+{const _rp=renderPort;renderPort=function(keep){_rp(keep);const tabs=document.querySelector('#mp .tabs');if(!tabs)return;if(!tabs.querySelector('[data-t="ppl"]')){const b=document.createElement('button');b.className='tab'+(S.tab==='ppl'?' on':'');b.dataset.a='ptab';b.dataset.t='ppl';b.textContent='People';const gv=tabs.querySelector('[data-t="gov"]');tabs.insertBefore(b,gv?gv.nextSibling:null)}
+  if(S.tab==='ppl'){tabs.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.t==='ppl'));const mb=document.querySelector('#mp .mb');if(mb){mb.innerHTML=pplPortTab(S.port);paintLooks(mb)}}}}
+const relHead=(look,name,sub,lbl)=>`<div class="row" style="gap:10px;flex-wrap:nowrap;align-items:flex-start"><canvas class="porbig" data-look="${look}" data-por="1" width="56" height="56"></canvas><div style="min-width:0"><b>${esc(name)}</b><div class="muted" style="font-size:13px">${sub}</div>${lbl?`<div style="font-size:13px">${lbl}</div>`:''}</div></div>`;
+const rbtn=(a,l,ok,extra)=>`<button class="btn sm${a.pri?' pri':''}" data-a="rel" ${Object.entries(a).filter(([k])=>k!=='pri').map(([k,v])=>`data-${k}="${esc(String(v))}"`).join(' ')} ${ok===false?'disabled':''}${extra||''}>${l}</button>`;
+function pplPortTab(pid){const st0=PS(pid),f=st0.faction;let h='<div class="cards rgrid">';
+  if(st0.owner==='player'){const m=mayorOf(pid);m.met=m.met||G.day;const P0=m.pet&&PETITIONS.find(p=>p.id===m.pet),[w,c]=regard(m.aff);
+    h+=`<div class="card rcard">${relHead('ppl:'+m.id,'Mayor '+m.name,`Runs ${portN(pid)} in your name · ${PERS[m.pers].n}`,`<b class="${c}">${w}</b>`)}${pbar(m.aff)}<p class="muted" style="font-size:12px;margin:2px 0">A happy mayor sends more tribute (${Math.round((mayorMul(m)-1)*100)>=0?'+':''}${Math.round((mayorMul(m)-1)*100)}% now).</p>
+      ${P0?`<p style="font-size:13px">Petition: ${esc(P0.t)}</p><div class="row">${rbtn({who:'mayor',k:'petYes',id:pid,pri:1},`Pay for it (${P0.c*(PORTMAP[pid].size||2)} gold)`,G.gold>=P0.c*(PORTMAP[pid].size||2))}${rbtn({who:'mayor',k:'petNo',id:pid},'Refuse')}</div>`:`<div class="row">${rbtn({who:'mayor',k:'talk',id:pid},'Hear the town\'s business',m.talk!==G.day)}</div>`}</div>`}
+  const g=govOf(pid);if(g){const [w,c]=regard(g.aff);const e=g.errand,hostile=g.aff<=-35;
+    let act='';if(!hostile)act+=rbtn({who:'gov',k:'respect',id:pid},'Pay your respects',g.talk!==G.day);act+=rbtn({who:'gov',k:'gift',id:pid},`${g.pers==='pious'&&g.known.pers?'Give to '+govHis(g)+' charity':'Send a gift'} (${giftCost(g)} gold)`,G.gold>=giftCost(g)&&(g.giftDay||-99)<=G.day-7);
+    let fav='';if(!hostile&&g.met){const ks=Object.keys(FAVOURS).filter(k=>FAVOURS[k].ok(g));if(ks.length)fav=`<details style="margin-top:6px"><summary class="muted" style="cursor:pointer;font-size:13px">Ask a favour (spends goodwill)</summary>${ks.map(k=>`<div class="row" style="justify-content:space-between;margin-top:4px;gap:6px;flex-wrap:nowrap"><span style="font-size:13px">${esc(FAVOURS[k].l(g))}</span>${rbtn({who:'gov',k:'fav',x:k,id:pid},'Ask',g.aff>=FAVOURS[k].need)}</div>`).join('')}</details>`}
+    let er='';if(!hostile){if(e&&e.on)er=`<p style="font-size:13px;margin:6px 0 2px"><b>Your errand:</b> ${esc(e.short)}${e.k==='hunt'?` (${e.got}/${e.n})`:''}, by ${dateStr(e.until)}.</p>${errandReady(g)?rbtn({who:'gov',k:'handin',id:pid,pri:1},'Report success'):''}`;
+      else if(e)er=`<p class="prose" style="font-size:13px">${esc(e.text)}</p><p class="muted" style="font-size:12px">Reward: ${fmt(e.reward)} gold · ${e.days} days</p><div class="row">${rbtn({who:'gov',k:'accept',id:pid,pri:1},'Agree')}${rbtn({who:'gov',k:'decline',id:pid},'Decline')}</div>`;
+      else if(g.met&&g.aff>=5&&G.day>=(g.errNext||0))er=rbtn({who:'gov',k:'errand',id:pid},`Ask if ${govHe(g)} needs anything`)}
+    let ball='';if(S.visit&&S.visit.ball===g.id)ball=`<div class="card" style="margin-top:6px;background:rgba(216,168,48,.12)"><b>${esc(g.name)} invites you to a ball tonight.</b><div class="row" style="margin-top:4px">${rbtn({who:'ball',k:'dance',id:pid,pri:1},'Dance')}${rbtn({who:'ball',k:'politic',id:pid},'Talk politics')}${rbtn({who:'ball',k:'cards',id:pid},'Play cards')}${rbtn({who:'ball',k:'drink',id:pid},'Hit the punch bowl')}</div></div>`;
+    h+=`<div class="card rcard">${relHead('ppl:'+g.id,g.name,govTitle(g),`<b class="${c}">${w}</b>${g.known.pers?` · ${PERS[g.pers].n}`:''}${g.known.likes?` · likes ${LIKES[g.likes].n}`:''}`)}${pbar(g.aff)}
+      <p class="muted" style="font-size:12px;margin:2px 0">${hostile?`${capf(govHe(g))} will not receive you. A gift might soften ${govHim(g)}.`:g.aff>=15?`Friendship means cheaper pardons${g.aff>=40?', bonus pay for commissions':''} and favours.`:'Win '+govHis(g)+' friendship for cheaper pardons, favours and errands.'}</p>
+      ${g.mem.length?`<p style="font-size:12px;margin:2px 0" class="muted">Remembers: ${esc(g.mem[g.mem.length-1].t)}</p>`:''}<div class="row" style="margin-top:4px">${act}</div>${er}${fav}${ball}</div>`}
+  for(const o of Object.values(ppl())){const e=o.errand;if(o.kind==='gov'&&e&&e.on&&e.k==='letter'&&e.to===pid)h+=`<div class="card rcard"><b>A sealed letter</b><p style="font-size:13px">${esc(o.name)}'s letter, addressed to ${esc(e.who)}.${e.opened?' You know what it says.':''}</p><div class="row">${rbtn({who:'letter',k:'deliver',g:o.id,pri:1},'Deliver it')}${e.opened?rbtn({who:'letter',k:'sell',g:o.id},'Sell the secret'):rbtn({who:'letter',k:'open',g:o.id},'Break the seal')}</div></div>`}
+  const sp=spouseExt(spouse());if(sp&&sp.home===pid)h+=spouseCard(sp,true);
+  if(f!=='pirates'||G.court&&G.court[pid]){const married=!!sp;const has=G.court&&G.court[pid];if(!married||has&&G.court[pid].a>0){const st=suitorFor(pid);if(st.status!=='spouse')h+=suitorCard(st,pid,true)}}
+  for(const m of mates()){const A=mateActs(m);if(!A.length)continue;const g2=mateG(m);h+=`<div class="card rcard">${relHead(mateLookKey(m),mateName(m),ARCS[m.arc.k].n,'')}<p style="font-size:13px">${m.arc.k==='deserter'?`A ${FACTIONS[m.arc.fac].adj} naval officer has recognised ${mateName(m)} and demands ${g2.he} be handed over.`:esc(ARCS[m.arc.k].ask(g2,m.arc))}</p><div class="row">${A.map(a=>rbtn({who:'mate',k:a.k,id:m.id,x:a.s||''},a.l,a.ok)).join('')}</div></div>`}
+  h+='</div>';return `<p class="prose" style="margin-top:0">The people of ${esc(portN(pid))} who matter to you, and to whom you matter. <button class="btn sm" data-a="people">All your people</button></p>`+h}
+function suitorCard(st,pid,inPort){const [w,c]=loveWord(st.a,st),married=!!spouse(),r=st.req;let act='';
+  if(inPort){if(st.status==='jilted')act=rbtn({who:'suit',k:'apology',id:pid},'Beg forgiveness');else if(st.hurt)act=rbtn({who:'suit',k:'apology',id:pid},'Apologise')+rbtn({who:'suit',k:'gift',id:pid},`A peace offering (${80+G.player.lvl*25} gold)`,G.gold>=80+G.player.lvl*25);
+    else{act=rbtn({who:'suit',k:'walk',id:pid},st.a>=50?'Walk out together':'Pay your respects',st.day!==G.day)+rbtn({who:'suit',k:'tales',id:pid},'Tell tales of the sea',st.day!==G.day)+rbtn({who:'suit',k:'gift',id:pid},`${st.known.likes?'Give '+LIKES[st.likes].g.replace(/^a /,'a ').split(' ').slice(0,4).join(' '):'Bring a gift'} (${80+G.player.lvl*25})`,G.gold>=80+G.player.lvl*25&&st.giftDay!==G.day);
+      if(st.a>=30)act+=rbtn({who:'suit',k:'dance',id:pid},'Dance at the tavern (20)',st.danceDay!==G.day&&G.gold>=20);if(st.a>=60&&st.trust>=40&&!st.confided)act+=rbtn({who:'suit',k:'confide',id:pid},'Tell the truth about your past');
+      if(st.a>=100&&!married)act+=rbtn({who:'suit',k:'propose',id:pid,pri:1},'Propose marriage',st.trust>=25)}}
+  const req=r&&!st.status?`<p style="font-size:13px;margin:6px 0 2px"><b>${st.fem?'She':'He'} asks:</b> ${esc(loveReqText(st))}</p>${inPort&&!(r.k==='voyage'&&r.aboard)?`<div class="row">${rbtn({who:'suit',k:'req',id:pid,pri:1},r.k==='duel'?'Accept the duel':r.k==='voyage'?'Take '+(st.fem?'her':'him')+' aboard':r.k==='father'?'Call on the family':'Give the '+GOODS[r.g].n.toLowerCase(),r.k==='gift'?(G.cargo[r.g]||0)>=r.n:true)}${r.k==='duel'?rbtn({who:'suit',k:'noduel',id:pid},'Decline'):''}</div>`:''}`:'';
+  return `<div class="card rcard">${relHead('suit:'+pid,st.name,`${st.fem?'A lady':'A gentleman'} of ${esc(portN(pid))}${st.known.pers?' · '+PERS[st.pers].n:''}${st.known.likes?' · loves '+LIKES[st.likes].n:''}`,`<b class="${c}">${w}</b>`)}${pbar(Math.min(100,st.a),0)}
+    <div class="muted" style="font-size:12px">Trust ${Math.round(st.trust||0)}${st.a>=100&&!married&&(st.trust||0)<25?' · needs more trust before a proposal':''}${married&&st.a>=50&&!st.status?' · <b class="bad">an affair</b>':''}</div>
+    ${inPort&&!st.status?`<p style="font-size:13px;margin:4px 0;font-style:italic">${esc(loveLine(st))}</p>`:''}${req}<div class="row" style="margin-top:4px">${act}</div></div>`}
+function spouseCard(sp,inPort){const [w,c]=marriageWord(sp),fam=G.family,away=G.day-(sp.lastHome||G.day);let act=rbtn({who:'sp',k:'letter'},'Write a letter',(sp.lastLetter||-99)<=G.day-10);
+  if(inPort)act+=rbtn({who:'sp',k:'rest',pri:1},'Spend the evening at home',fam.restDay!==G.day)+rbtn({who:'sp',k:'gift'},`Bring ${LIKES[sp.likes].g.split(' ').slice(0,3).join(' ')} (${80+G.player.lvl*25})`,G.gold>=80+G.player.lvl*25&&sp.giftDay!==G.day);
+  if(sp.hurt)act+=rbtn({who:'sp',k:'swear'},'Swear it is over')+rbtn({who:'sp',k:'deny'},'Deny everything');
+  return `<div class="card rcard">${relHead('spouse',sp.name,`Your ${sp.fem?'wife':'husband'} · at home in ${esc(portN(sp.home))} · ${PERS[sp.pers].n}`,`<b class="${c}">${esc(w)}</b>`)}${pbar(sp.aff)}
+    <div class="muted" style="font-size:12px">Trust ${Math.round(sp.trust)} · ${away<=0?'home with you':`last home ${away} day${away===1?'':'s'} ago`}${fam.kids&&fam.kids.length?` · ${fam.kids.length} child${fam.kids.length>1?'ren':''}`:''}${sp.aff>=60?' · <b class="good">you fight harder with '+(sp.fem?'her':'him')+' to come home to</b>':''}</div><div class="row" style="margin-top:4px">${act}</div></div>`}
+
+// ---------- the People screen ----------
+function pplModal(tab){S.pplTab=tab=tab||S.pplTab||'heart';S.pplOn=true;const T=[['heart','Heart'],['crew','Crew'],['powers','Governors'],['foes','Enemies']];let b='';
+  if(tab==='heart'){const sp=spouseExt(spouse());const sw=suitors().filter(s=>s.status!=='spouse').sort((a,c)=>c.a-a.a);if(sp)b+=spouseCard(sp,!!S.inPort&&S.port===sp.home);
+    const k=G.rival&&G.rival.kidnap;if(k)b+=`<div class="card rcard" style="border-color:#c8322a"><b class="bad">${esc(k.name)} is held by ${esc(G.rival.full)}</b><p style="font-size:13px">Defeat the ${esc(G.rival.shipName)} before ${dateStr(k.until)}.</p></div>`;
+    b+=sw.map(st=>suitorCard(st,st.port,!!S.inPort&&S.port===st.port)).join('');if(G.family&&G.family.ex)b+=`<div class="card rcard muted">${esc(G.family.ex.name)} left you on ${dateStr(G.family.ex.left)}.</div>`;
+    if(!b)b=`<p class="muted">No one has caught your eye yet. Most ports have someone eligible: walk the town, or look in the People tab when you make port.</p>`}
+  if(tab==='crew'){const M=mates().sort((a,c)=>(c.sworn?1:0)-(a.sworn?1:0)||c.bond-a.bond);b=M.map(mateCard).join('')||'<p class="muted">No crew to speak of.</p>'}
+  if(tab==='powers'){const Gs=Object.values(ppl()).filter(p=>(p.kind==='gov'||p.kind==='mayor')&&p.met&&!p.former&&!p.dead).sort((a,c)=>c.aff-a.aff);b=Gs.map(govCard).join('')||'<p class="muted">You have not paid your respects to any governor yet. Visit the People tab in port.</p>';
+    const old=Object.values(ppl()).filter(p=>p.kind==='gov'&&(p.former||p.dead)&&p.met);if(old.length)b+=`<p class="muted" style="grid-column:1/-1;font-size:13px">Gone: ${old.map(o=>`${esc(o.name)} (${o.dead?'hanged':'replaced'})`).join(', ')}</p>`}
+  if(tab==='foes'){const R0=rivExt();if(R0)b+=rivalCard(R0);const H=Object.values(ppl()).filter(p=>p.kind==='gov'&&!p.former&&!p.dead&&p.aff<=-35).sort((a,c)=>a.aff-c.aff);b+=H.map(govCard).join('');
+    const gr=roster().filter(h=>h.grudge&&hById(h.grudge));if(gr.length)b+=`<div class="card rcard"><b>Feuds aboard</b><p style="font-size:13px">${[...new Set(gr.map(h=>[h.id,h.grudge].sort().join('|')))].map(k=>{const[a,c]=k.split('|');return `${esc(hn(hById(a)))} and ${esc(hn(hById(c)))}`}).join('; ')}</p></div>`;if(!b)b='<p class="muted">No enemies worth the name. Yet.</p>'}
+  openModal(`<div class="mh"><div><div class="lbl">Those who know your name</div><h2>People</h2></div><button class="btn" data-a="pplClose">Close</button></div><div class="tabs">${T.map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-a="pplTab" data-t="${t[0]}">${t[1]}</button>`).join('')}</div><div class="mb"><div class="cards rgrid">${b}</div></div>`,S.pplKeep);S.pplKeep=false}
+function memBox(id,o){const open=S.pplMem===id;return `<button class="btn sm" data-a="pplMem" data-id="${esc(id)}" style="margin-top:4px">${open?'Hide':'History'} (${(o.mem||[]).length})</button>${open?`<div class="memo" style="margin-top:4px">${memList(o)}</div>`:''}`}
+function mateCard(m){const a=m.arc,A=ARCS[a.k],g=mateG(m);const story=a.step===0?`<span class="muted">${g.He} keeps ${g.his} past to ${g.him}self.</span>`:a.step===1?`${capf(g.he)} ${esc(A.intro(g,a))}`:a.step===2&&!m.sworn?`<b>${esc(A.n)}:</b> ${esc(A.ask(g,a))}${mateHint(m)}`:`<b class="good">Sworn to you</b>`;
+  return `<div class="card rcard">${relHead(mateLookKey(m),mateName(m),m._k==='off'?`Officer · ${CLASSES[m.cls]?CLASSES[m.cls].n:m.cls}`:`${m.post?POSTS[m.post].n+' · ':''}${capf(HAND_ROLES[m.r]||'sailor')}${m.trait&&TRAITS[m.trait]?' · '+TRAITS[m.trait].n:''}`,`${m.sworn?'<b class="good">Sworn</b> · ':''}${bondWord(m.bond)}`)}${pbar(m.bond,0)}
+    <p style="font-size:13px;margin:4px 0">${story}</p><div class="row">${rbtn({who:'mate',k:'talk',id:m.id},'Talk',m.talkDay!==G.day)}${rbtn({who:'mate',k:'drink',id:m.id},'Share a drink (2 rum)',m.talkDay!==G.day&&(G.cargo.rum||0)>=2)}</div>${memBox('m'+m.id,m)}</div>`}
+function mateHint(m){const a=m.arc;return ` <span class="muted">${{debt:`(Pay it in ${portN(a.port)}.)`,home:`(Visit ${portN(a.port)}.)`,love:`(Visit ${portN(a.port)}.)`,faith:'(Any church in a colonial port.)',brother:`(Take ${FACTIONS[a.fac].adj} warships.)`,revenge:`(Take a ${FACTIONS[a.fac].adj} warship.)`,deserter:`(Stand by ${mateG(m).him} if ${mateG(m).he} is recognised.)`,command:'(Needs a consort ship in your fleet.)'}[a.k]}</span>`}
+function govCard(g){const [w,c]=regard(g.aff);const e=g.errand;return `<div class="card rcard">${relHead('ppl:'+g.id,g.kind==='mayor'?'Mayor '+g.name:g.name,g.kind==='mayor'?`Mayor of ${esc(portN(g.port))}`:govTitle(g),`<b class="${c}">${w}</b>${g.known.pers?' · '+PERS[g.pers].n:''}${g.vowed&&g.aff<0?' · <b class="bad">has sworn to see you hang</b>':''}`)}${pbar(g.aff)}
+  ${e&&e.on?`<p style="font-size:13px;margin:4px 0"><b>Errand:</b> ${esc(e.short)}${e.k==='hunt'?` (${e.got}/${e.n})`:''}, by ${dateStr(e.until)}.</p>`:''}${g.loan&&!g.loan.paid?`<p style="font-size:13px;margin:4px 0">You owe ${govHim(g)} ${fmt(g.loan.n)} gold${g.loan.late?' (<b class="bad">overdue</b>)':`, due ${dateStr(g.loan.due)}`}. ${S.inPort&&S.port===g.port?rbtn({who:'gov',k:'repay',id:g.port},'Repay',G.gold>=g.loan.n):''}</p>`:''}${g.secret?'<p class="muted" style="font-size:12px">You know a secret of '+govHis(g)+'s.</p>':''}${memBox(g.id,g)}</div>`}
+function rivalCard(R0){const [w,c]=rivalWord(R0);return `<div class="card rcard">${relHead('rival',R0.full,`Captain of the ${esc(R0.shipName)} · ${R0.alive?`beaten ${R0.beat} time${R0.beat===1?'':'s'}, beat you ${R0.won||0}`:esc(R0.fate||'gone')}`,`<b class="${c}">${w}</b>`)}
+  <div class="muted" style="font-size:12px">Hatred</div>${pbar(R0.hate,0,'#c8322a')}<div class="muted" style="font-size:12px">Respect</div>${pbar(R0.resp,0)}<p class="muted" style="font-size:12px">${R0.truce?'He hunts other prey while the truce holds.':R0.resp>=55?'Spare him enough times and he may offer a truce.':'Beat him and let him live, and respect may grow. Sink him, and hatred will.'}</p>${memBox('rival',R0)}</div>`}
+// actions
+ACT.people=()=>{S.pplMem=null;pplModal(S.pplTab||'heart')};
+ACT.pplTab=d=>{S.pplMem=null;pplModal(d.t)};
+ACT.pplClose=()=>{S.pplOn=false;if(S.port&&S.inPort){S.tab='ppl';renderPort()}else closeModal()};
+ACT.pplMem=d=>{S.pplMem=S.pplMem===d.id?null:d.id;S.pplKeep=true;if(S.pplOn&&!document.querySelector('#mp [data-t="ppl"].on'))pplModal(S.pplTab);else renderPort(true)};
+ACT.rel=d=>{let r='';const pid=d.id;
+  if(d.who==='gov'){const g=govOf(pid);if(d.k==='repay'){if(g&&g.loan&&G.gold>=g.loan.n){G.gold-=g.loan.n;const late=g.loan.late;g.loan=null;affNudge(g,late?5:8,'You repaid '+govHis(g)+' loan'+(late?' late':' on time')+'.');r=relSay(g,`"${late?'Late, but paid.':'On time, to the day.'}" ${g.name} looks pleased.`)}}else r=govAct(g,d.k,d.x)}
+  else if(d.who==='mayor')r=mayorAct(mayorOf(pid),d.k);
+  else if(d.who==='ball')r=ballDo(govOf(pid),d.k);
+  else if(d.who==='letter')r=letterDo(ppl()[d.g],d.k);
+  else if(d.who==='suit')r=d.k==='noduel'?declineDuel(pid):courtDo(pid,d.k);
+  else if(d.who==='sp')r=d.k==='rest'?(homeRest(),''):spouseDo(d.k);
+  else if(d.who==='mate'){const m=findMate(d.id);r=d.k==='talk'||d.k==='drink'?mateTalk(m,d.k):mateDo(m,d.k,d.x)}
+  if(r!=='__modal')relRefresh()};
+function relRefresh(){if(!S.modal)return;if(S.pplOn&&!document.querySelector('#mp .tabs [data-t="ppl"]')){S.pplKeep=true;pplModal(S.pplTab)}else if(S.port&&S.inPort)renderPort(true)}
+{const _oc=ACT.openCaptain;ACT.openCaptain=function(){S.pplOn=false;return _oc.apply(this,arguments)}}
+{const _cm=closeModal;closeModal=function(){S.pplOn=false;return _cm()}}
+// keyboard, menus
+addEventListener('keydown',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;if(S.modal||!G||e.metaKey||e.ctrlKey)return;if((S.screen==='map'||S.screen==='walk')&&e.key.toLowerCase()==='p')ACT.people()});
+{const sd=document.querySelector('#side [data-a="openQuests"]');if(sd)sd.insertAdjacentHTML('afterend','<button class="btn" data-a="people">People</button>')}
+{const _ps=ACT.pause;ACT.pause=function(){_ps();const m=document.querySelector('#mp .pmenu');const q=m&&m.querySelector('[data-a="crewRoster"]');if(q&&!m.querySelector('[data-a="people"]'))q.insertAdjacentHTML('afterend','<button class="btn big" data-a="people">People</button>')}}
+// crew roster cards gain the bond and a talk button
+{const _rc=rosterCard;rosterCard=function(h){const m=mateExt(h,'hand');return _rc(h).replace(/<\/div>$/,`<div class="muted" style="font-size:12px;margin-top:4px">${m.sworn?'<b class="good">Sworn to you</b> · ':''}${bondWord(m.bond)}</div>${pbar(m.bond,0)}<div class="row">${rbtn({who:'mate',k:'talk',id:m.id},'Talk',m.talkDay!==G.day)}</div></div>`)}}
+// portraits
+{const _rl=resolveLook;resolveLook=function(cv){const k=cv.dataset.look;if(G&&k){if(k.startsWith('ppl:')){const p=ppl()[k.slice(4)];return p&&{L:p.look,emo:p.aff>=40?'happy':p.aff<=-35?'angry':'neutral'}}
+  if(k.startsWith('suit:')){const st=G.court&&G.court[k.slice(5)];return st&&{L:st.look,emo:st.hurt||st.status==='jilted'?'hurt':st.a>=50?'happy':'neutral'}}}return _rl(cv)}}
+// walking the town: the governor is a person now, and sweethearts have more to say
+{const _gg=genGov;genGov=function(pid,b,ST,f){const s=_gg(pid,b,ST,f);try{const g=govOf(pid),n=s.npcs.find(x=>x.short==='the governor');if(g&&n){n.name=g.name;n.look=g.look;n.role=govTitle(g);n.emo=g.aff>=40?'happy':g.aff<=-35?'angry':'neutral';n.line=()=>govLine(g);
+  const o0=n.opts;n.opts=()=>[{l:'Pay your respects',f:()=>{govAct(g,'respect')}},{l:'Speak privately',f:()=>openService('ppl')},...(o0?o0():[])]}}catch(e){console.error(e)}return s}}
+{const _as=addSuitor;addSuitor=function(s,pid){_as(s,pid);const st=G.court&&G.court[pid];if(!st)return;suitorExt(st,pid);const n=s.npcs.find(x=>x.name===st.name);if(!n)return;n.line=()=>loveLine(st);
+  n.opts=()=>{const o=[{l:st.a>=50?'Walk out together':'Pay your respects',f:()=>courtDo(pid,'walk')},{l:'Tell tales of the sea',f:()=>courtDo(pid,'tales')},{l:`Bring a gift (${80+G.player.lvl*25} gold)`,f:()=>courtDo(pid,'gift')}];if(st.a>=30)o.push({l:'Dance at the tavern (20)',f:()=>courtDo(pid,'dance')});o.push({l:'More...',f:()=>openService('ppl')});return o}}}
+{const _ad=addSpouse;addSpouse=function(s,pid){_ad(s,pid);const sp=spouse();if(!sp||sp.home!==pid)return;spouseExt(sp);const n=s.npcs.find(x=>x.name===sp.name);if(!n)return;const o0=n.opts;
+  n.line=()=>sp.hurt?`"I know about ${sp.hurt.replace(/^your affair with /,'')}."`:sp.aff>=60?pick(['"You came home!"','"The children ask about you every day."','"Stay a while. The sea will wait."']):sp.aff>=20?pick(['"You\'re back, then."','"How long this time?"']):pick(['"Oh. It\'s you."','"I had stopped expecting you."']);
+  n.opts=()=>[...(o0?o0():[]),{l:'Bring a gift',f:()=>spouseDo('gift')},{l:'More...',f:()=>openService('ppl')}]}}
+{const css=document.createElement('style');css.textContent=`.pbar{position:relative;height:6px;background:rgba(0,0,0,.15);border-radius:3px;margin:5px 0 3px}.pbar i{position:absolute;top:0;bottom:0;border-radius:3px}.pbar b{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(60,30,10,.55)}.rcard details summary::-webkit-details-marker{color:#8a6a48}`;document.head.appendChild(css)}
 // ================= event queue: pop-ups raised while sailing wait their turn =================
 const EVQ=[];
 {const _us=updateSailing;updateSailing=function(dt){S._tick=true;try{_us(dt)}finally{S._tick=false}}}
