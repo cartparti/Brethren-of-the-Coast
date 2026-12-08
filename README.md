@@ -64,6 +64,19 @@ Battle: A/D steer, W/S sails, Q/E fire broadsides, 1–3 ammo, B to board (on-sc
 - Words change how people feel, but only a little each day: rudeness hurts, and charm, honesty and the things they love help. Someone pushed too far will end the conversation until tomorrow.
 - Moments worth remembering go into their memory. Each person keeps their conversation in your save.
 - People away from you get letters instead. You can also talk to governors, sweethearts and your spouse face to face while walking the town ("Talk freely").
+**Conversations, all inside the game.** Chat no longer uses Claude or an API key, so nothing is ever billed.
+- **Dozens of things to say.** Small talk, jokes, compliments, boasts, apologies and threats. Ask anyone about themselves, the news, trade, legends or other people. Sweethearts and spouses have romance and family topics, crew talk about the ship and the men, governors about politics and the Crown, and your nemesis trades taunts by letter. You can still type your own words; the game works out what you mean.
+- **Answers come from your real game.** News comes from the actual news log and wars. Trade tips use real prices. Advice points at your actual problems: short supplies, a damaged hull, unspent skill points, a pending errand or a kidnapping.
+- **Everyone has a life story.** Their hometown, family, dreams and fears come out one piece at a time as trust grows. Close friends will tell you a secret.
+- **Gossip is useful.** Townsfolk and crew reveal a governor's personality and what a sweetheart loves.
+- **Promises matter.** Promise your spouse or sweetheart you'll be back within the month. Keep it and they're overjoyed; break it and they remember.
+- **More people to talk to.** Anyone you meet walking a town now has a Chat option: barkeeps, merchants, priests, drunks and more. They remember you when you come back.
+- **People reach out first.**
+  - Crew come to you at sea with worries, stories and questions to answer.
+  - Your spouse and sweethearts write letters.
+  - Friendly governors send invitations, hostile ones send threats, and your nemesis taunts you.
+- A new **Conversations** tab in People lists everyone, newest first, and a red badge on the People button counts unread messages.
+- Talk still changes feelings only a little each day. Gifts and deeds count for more.
 - **Treasure expeditions.** Row ashore on the island your chart marks, find the landmark, pace out the clue and dig, with warmer and colder hints, and fight off rival hunters for gold and legendary weapons.
 - **Hurricanes.** Great spinning storms cross the map, wrecking ships and battering yours. Get clear or run for harbour; if you wreck, a consort may save you, or you are cast away.
 - **Family and legacy.** Court someone in port with walks and gifts, marry, and raise children at your home port. Rest at home between voyages, and when your captain falls, your heir takes up the sword, ship and feuds.
